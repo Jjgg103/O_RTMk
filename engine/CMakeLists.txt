@@ -20,6 +20,9 @@ add_library(ortmk_core STATIC
         src/Simulator.cpp
         src/Numerics.cpp
         src/Analysis.cpp
+        src/Design.cpp
+        src/LaserOptics.cpp
+        src/Thermal.cpp
         include/ortmk/Json.hpp
         include/ortmk/Optics.hpp
         include/ortmk/Sample.hpp
@@ -27,7 +30,10 @@ add_library(ortmk_core STATIC
         include/ortmk/Raytrace.hpp
         include/ortmk/Simulator.hpp
         include/ortmk/Numerics.hpp
-        include/ortmk/Analysis.hpp)
+        include/ortmk/Analysis.hpp
+        include/ortmk/Design.hpp
+        include/ortmk/LaserOptics.hpp
+        include/ortmk/Thermal.hpp)
 target_include_directories(ortmk_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(ortmk_core PRIVATE -Wall -Wextra -Wpedantic)
@@ -40,6 +46,8 @@ target_link_libraries(ortmk PRIVATE ortmk_core)
 # --- pruebas -----------------------------------------------------------------------------
 enable_testing()
 add_executable(ortmk_tests tests/test_main.cpp)
+target_compile_definitions(ortmk_tests PRIVATE ORTMK_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(ortmk_tests PRIVATE ortmk_core)
 add_test(NAME ortmk_tests COMMAND ortmk_tests)
 add_test(NAME ortmk_demo COMMAND ortmk medir --muestra sacarosa:20 --T 25)
+add_test(NAME ortmk_m1_optica COMMAND ortmk optica --diseno ${CMAKE_CURRENT_SOURCE_DIR}/../modelos/M1_minimo/diseno.json --muestra sacarosa:20)

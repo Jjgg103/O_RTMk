@@ -1,0 +1,431 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:ORTMk"
+        xmlns:m="clr-namespace:ORTMk.Modelos"
+        xmlns:v="clr-namespace:ORTMk.Vistas"
+        mc:Ignorable="d"
+        x:Class="ORTMk.MainWindow"
+        x:DataType="local:MainViewModel"
+        Title="O_RTMk — refractómetro casero (M1 mínimo)"
+        Width="1440" Height="920">
+    <Window.Styles>
+        <Style Selector="TextBlock.sec">
+            <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="TextBlock.th">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="11" />
+        </Style>
+        <Style Selector="TextBlock.td">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style Selector="Border.marco">
+            <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="ClipToBounds" Value="True" />
+        </Style>
+    </Window.Styles>
+    <DockPanel>
+        <!-- Barra superior: diseño y apariencia -->
+        <Border DockPanel.Dock="Top" Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" Padding="8">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+                    <TextBlock Classes="etq" Text="Tema" />
+                    <ComboBox ItemsSource="{Binding Temas}" SelectedItem="{Binding TemaSel}" Width="110" />
+                    <TextBlock Classes="etq" Text="Acento" Margin="8,0,8,0" />
+                    <ComboBox ItemsSource="{Binding Acentos}" SelectedItem="{Binding AcentoSel}" Width="140" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Classes="etq" Text="Diseño:" ToolTip.Tip="diseno.json exportado del CAD" />
+                    <TextBox Text="{Binding RutaDiseno}" Width="330" IsReadOnly="True" />
+                    <Button Content="Abrir…" Click="AbrirDiseno_Click" />
+                    <Button Content="Recargar" Command="{Binding RecargarDisenoCommand}" />
+                    <Button Content="Exportar desde el CAD" Command="{Binding ExportarDesdeCadCommand}"
+                            ToolTip.Tip="Ejecuta exportar_diseno.py con freecadcmd sobre el .FCStd y recarga" />
+                    <Button Content="Abrir en FreeCAD" Command="{Binding AbrirEnFreeCadCommand}" />
+                    <ProgressBar IsIndeterminate="True" IsVisible="{Binding Ocupado}" Width="80" VerticalAlignment="Center" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+        <!-- Barra de estado -->
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" Padding="8,4">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding InfoEscena}" Classes="mono" MaxWidth="900" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding Estado}" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+        </Border>
+
+        <TabControl Margin="4">
+            <!-- ============================ DISEÑO CAD ============================ -->
+            <TabItem Header="Diseño CAD">
+                <Grid ColumnDefinitions="*,560">
+                    <Grid RowDefinitions="Auto,*" Margin="0,0,6,0">
+                        <StackPanel Orientation="Horizontal" Spacing="10" Margin="2,0,0,6">
+                            <TextBlock Classes="etq" Text="Vista" />
+                            <ComboBox ItemsSource="{Binding Vistas}" SelectedItem="{Binding DisVista}" Width="160" />
+                            <CheckBox Content="Perspectiva cónica" IsChecked="{Binding Conica}" IsVisible="{Binding Dis3D}" />
+                            <CheckBox Content="Cortar por el plano del láser" IsChecked="{Binding DisCorte}" IsVisible="{Binding Dis3D}" />
+                            <CheckBox Content="Ver láser y pantalla" IsChecked="{Binding VerTodoDiseno}" IsVisible="{Binding DisPlano}" />
+                        </StackPanel>
+                        <Border Grid.Row="1" Classes="marco">
+                            <Panel>
+                                <v:Vista3D IsVisible="{Binding Dis3D}" Diseno="{Binding Diseno}" Preset="{Binding DisVista}" Conica="{Binding Conica}"
+                                           Corte="{Binding DisCorte}" Info="{Binding InfoEscena, Mode=OneWayToSource}" />
+                                <v:Escena IsVisible="{Binding DisPlano}" Diseno="{Binding Diseno}" VerTodo="{Binding VerTodoDiseno}"
+                                          Info="{Binding InfoEscena, Mode=OneWayToSource}" />
+                            </Panel>
+                        </Border>
+                    </Grid>
+                    <ScrollViewer Grid.Column="1">
+                        <StackPanel Margin="6,0">
+                            <TextBlock Classes="h" Margin="0,0,0,4" Text="Piezas del CAD y materiales" />
+                            <Grid ColumnDefinitions="18,96,96,46,48,46,52,52,52">
+                                <TextBlock Grid.Column="1" Classes="th" Text="pieza" />
+                                <TextBlock Grid.Column="2" Classes="th" Text="material" />
+                                <TextBlock Grid.Column="3" Classes="th" Text="k W/mK" />
+                                <TextBlock Grid.Column="4" Classes="th" Text="ρ kg/m³" />
+                                <TextBlock Grid.Column="5" Classes="th" Text="c J/kgK" />
+                                <TextBlock Grid.Column="6" Classes="th" Text="α mm²/s" />
+                                <TextBlock Grid.Column="7" Classes="th" Text="masa g" />
+                                <TextBlock Grid.Column="8" Classes="th" Text="C J/K" />
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding FilasPiezas}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="local:FilaPieza">
+                                        <Grid ColumnDefinitions="18,96,96,46,48,46,52,52,52" Margin="0,2" Background="Transparent" ToolTip.Tip="{Binding Descripcion}">
+                                            <Border Width="12" Height="12" CornerRadius="2" Background="{Binding Muestra}" BorderThickness="1"
+                                                    BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" HorizontalAlignment="Left" />
+                                            <TextBlock Grid.Column="1" Classes="td" Text="{Binding Nombre}" />
+                                            <TextBlock Grid.Column="2" Classes="td" Text="{Binding Material}" />
+                                            <TextBlock Grid.Column="3" Classes="td" Text="{Binding K}" />
+                                            <TextBlock Grid.Column="4" Classes="td" Text="{Binding Rho}" />
+                                            <TextBlock Grid.Column="5" Classes="td" Text="{Binding C}" />
+                                            <TextBlock Grid.Column="6" Classes="td" Text="{Binding Difusividad}" />
+                                            <TextBlock Grid.Column="7" Classes="td" Text="{Binding Masa}" />
+                                            <TextBlock Grid.Column="8" Classes="td" Text="{Binding Capacidad}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Classes="sec" Margin="0,6,0,0"
+                                       Text="Pase el ratón por una fila o por una pieza de la vista 3D para ver qué es y cómo se fabrica. C = m·c es la capacidad calorífica (julios para subir la pieza 1 K); α = k/(ρc) es la difusividad (cuanto mayor, antes se iguala la temperatura dentro de la pieza)." />
+                            <TextBlock Classes="h" Text="Óptica e instrumentación" />
+                            <TextBlock Text="{Binding ResumenDiseno}" TextWrapping="Wrap" />
+                            <TextBlock Classes="h" Text="Hoja «Parametros» del CAD" />
+                            <ItemsControl ItemsSource="{Binding ParametrosCad}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <TextBlock Text="{Binding}" Classes="mono" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+
+            <!-- ============================ MONTAJE ============================ -->
+            <TabItem Header="Montaje">
+                <Grid ColumnDefinitions="460,*">
+                    <ScrollViewer Margin="0,0,8,0">
+                        <StackPanel Spacing="6">
+                            <Expander Header="Cómo es el montaje, herramientas y plantillas" HorizontalAlignment="Stretch">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="{Binding GuiaCabecera}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding GuiaMateriales}" TextWrapping="Wrap" FontSize="12" />
+                                    <Button Content="Abrir las plantillas para imprimir (PDF)" Command="{Binding AbrirPlantillasCommand}" />
+                                </StackPanel>
+                            </Expander>
+                            <ListBox ItemsSource="{Binding Pasos}" SelectedItem="{Binding PasoSel}" MaxHeight="300">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="m:PasoMontaje">
+                                        <TextBlock Text="{Binding Titulo}" TextTrimming="CharacterEllipsis" />
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button Content="◀ Anterior" Command="{Binding PasoAnteriorCommand}" />
+                                <Button Content="Siguiente ▶" Command="{Binding PasoSiguienteCommand}" />
+                            </StackPanel>
+                            <Border Classes="marco" Padding="10" IsVisible="{Binding PasoSel, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="{Binding PasoSel.Titulo}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding PasoSel.Texto}" TextWrapping="Wrap" LineHeight="20" />
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="Comprobación" FontWeight="SemiBold" Foreground="{DynamicResource SystemControlHighlightAccentBrush}" />
+                                        <TextBlock Text="{Binding PasoSel.Comprobacion}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <StackPanel Spacing="2" IsVisible="{Binding PasoSel.HayPrecaucion}">
+                                        <TextBlock Text="⚠ Precaución" FontWeight="SemiBold" Foreground="#E0701B" />
+                                        <TextBlock Text="{Binding PasoSel.Precaucion}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <TextBlock Classes="sec" Text="{Binding PasoSel.PiezasTexto, StringFormat='Piezas resaltadas: {0}'}" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                    <Grid Grid.Column="1" RowDefinitions="Auto,*">
+                        <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,0,0,6">
+                            <CheckBox Content="Perspectiva cónica" IsChecked="{Binding Conica}" />
+                            <TextBlock Classes="sec" VerticalAlignment="Center"
+                                       Text="Las piezas del paso aparecen en color y con su nombre; el resto, atenuado. Arrastre para girar." />
+                        </StackPanel>
+                        <Border Grid.Row="1" Classes="marco">
+                            <v:Vista3D Diseno="{Binding Diseno}" Preset="{Binding VistaPaso}" Resaltar="{Binding PiezasPaso}" Etiquetas="True"
+                                       Conica="{Binding Conica}" Info="{Binding InfoEscena, Mode=OneWayToSource}" />
+                        </Border>
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <!-- ============================ ÓPTICA ============================ -->
+            <TabItem Header="Óptica">
+                <Grid ColumnDefinitions="300,*">
+                    <ScrollViewer Grid.Column="0">
+                        <StackPanel Margin="6" Spacing="6">
+                            <TextBlock Classes="h" Text="Muestra" />
+                            <AutoCompleteBox Text="{Binding OptMuestra}" ItemsSource="{Binding MuestrasEjemplo}" FilterMode="None" MinimumPrefixLength="0" />
+                            <TextBlock Classes="sec" Text="agua · sacarosa:&lt;°Bx&gt; · n:&lt;nD20&gt;[:V[:dn/dT[:k]]] · aire" />
+                            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" Margin="0,4">
+                                <TextBlock Classes="etq" Text="T muestra (°C)" />
+                                <TextBox Grid.Column="1" Text="{Binding OptT}" />
+                                <TextBlock Grid.Row="1" Classes="etq" Text="T prisma (°C)" />
+                                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding OptTp}" Watermark="= T muestra" Margin="0,4,0,0" />
+                                <TextBlock Grid.Row="2" Classes="etq" Text="Rayos del abanico" />
+                                <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding OptRayos}" Margin="0,4,0,0"
+                                         ToolTip.Tip="Número de rayos con que se reconstruye el abanico continuo (más = más suave)" />
+                            </Grid>
+                            <CheckBox Content="Ver láser y pantalla completos" IsChecked="{Binding OptVerTodo}" IsVisible="{Binding OptPlano}" />
+                            <Button Content="Calcular la óptica" Command="{Binding SimularOpticaCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                            <TextBlock Classes="h" Text="Resultado" />
+                            <TextBlock Text="{Binding OptTexto}" TextWrapping="Wrap" FontSize="12" />
+                            <TextBlock Classes="h" Text="Cómo leerlo" />
+                            <TextBlock Classes="sec"
+                                       Text="El láser, abierto en abanico por la varilla, ilumina la cara de medida (raya amarilla) con muchos ángulos. Lo que llega más inclinado que el ángulo crítico se refleja totalmente; lo menos inclinado pasa en gran parte a la muestra. En la pantalla aparece un quiebre claro/oscuro cuya posición en la regla depende del índice de la muestra. El abanico se dibuja como una lámina de luz: roja y más opaca donde llega más potencia a la pantalla, naranja donde la luz se pierde." />
+                        </StackPanel>
+                    </ScrollViewer>
+                    <Grid Grid.Column="1" RowDefinitions="Auto,*,220">
+                        <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,0,0,6">
+                            <TextBlock Classes="etq" Text="Vista" />
+                            <ComboBox ItemsSource="{Binding Vistas}" SelectedItem="{Binding OptVista}" Width="160" />
+                            <CheckBox Content="Perspectiva cónica" IsChecked="{Binding Conica}" IsVisible="{Binding Opt3D}" />
+                            <CheckBox Content="Cortar por el plano del láser" IsChecked="{Binding OptCorte}" IsVisible="{Binding Opt3D}" />
+                        </StackPanel>
+                        <Border Grid.Row="1" Classes="marco">
+                            <Panel>
+                                <v:Escena IsVisible="{Binding OptPlano}" Diseno="{Binding Diseno}" Optica="{Binding Optica}" VerTodo="{Binding OptVerTodo}"
+                                          Info="{Binding InfoEscena, Mode=OneWayToSource}" />
+                                <v:Vista3D IsVisible="{Binding Opt3D}" Diseno="{Binding Diseno}" Optica="{Binding Optica}" Preset="{Binding OptVista}"
+                                           Conica="{Binding Conica}" Corte="{Binding OptCorte}" Info="{Binding InfoEscena, Mode=OneWayToSource}" />
+                            </Panel>
+                        </Border>
+                        <v:Grafica Grid.Row="2" Margin="0,6,0,0" Series="{Binding Perfil}" Titulo="Perfil de intensidad sobre la regla de la pantalla"
+                                   EjeX="s (mm en la regla)" EjeY="intensidad relativa" MarcaX="{Binding BordeCursor}" />
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <!-- ============================ TÉRMICO ============================ -->
+            <TabItem Header="Térmico">
+                <Grid ColumnDefinitions="290,*">
+                    <ScrollViewer Grid.Column="0">
+                        <StackPanel Margin="6" Spacing="4">
+                            <TextBlock Classes="h" Text="Escenario" />
+                            <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                                <TextBlock Grid.Row="0" Classes="etq" Text="Muestra" />
+                                <AutoCompleteBox Grid.Row="0" Grid.Column="1" Text="{Binding TerMuestra}" ItemsSource="{Binding MuestrasEjemplo}" FilterMode="None" MinimumPrefixLength="0" />
+                                <TextBlock Grid.Row="1" Classes="etq" Text="T muestra inicial (°C)" />
+                                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding TerTMuestra}" Margin="0,3" />
+                                <TextBlock Grid.Row="2" Classes="etq" Text="T ambiente (°C)" />
+                                <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding TerTAmb}" Margin="0,3" />
+                                <TextBlock Grid.Row="3" Classes="etq" Text="Humedad relativa (%)" />
+                                <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding TerHR}" Margin="0,3" />
+                                <TextBlock Grid.Row="4" Classes="etq" Text="h convección (W/m²K)" />
+                                <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding TerH}" Margin="0,3" />
+                                <TextBlock Grid.Row="5" Classes="etq" Text="Material de la placa" />
+                                <ComboBox Grid.Row="5" Grid.Column="1" ItemsSource="{Binding MaterialesPlaca}" SelectedItem="{Binding TerPlaca}" HorizontalAlignment="Stretch" Margin="0,3" />
+                                <TextBlock Grid.Row="6" Classes="etq" Text="Duración (s)" />
+                                <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding TerDuracion}" Margin="0,3" />
+                                <TextBlock Grid.Row="7" Classes="etq" Text="Paso de tiempo (s)" />
+                                <TextBox Grid.Row="7" Grid.Column="1" Text="{Binding TerPaso}" Margin="0,3" />
+                                <TextBlock Grid.Row="8" Classes="etq" Text="Malla (mm)" />
+                                <TextBox Grid.Row="8" Grid.Column="1" Text="{Binding TerMalla}" Margin="0,3" />
+                                <TextBlock Grid.Row="9" Classes="etq" Text="Absorción láser" />
+                                <TextBox Grid.Row="9" Grid.Column="1" Text="{Binding TerAbsorcion}" Margin="0,3" ToolTip.Tip="Fracción (0–1) de la luz que entra en la muestra y se convierte en calor" />
+                                <TextBlock Grid.Row="10" Classes="etq" Text="Dedos en el prisma (s)" />
+                                <TextBox Grid.Row="10" Grid.Column="1" Text="{Binding TerMano}" Margin="0,3" ToolTip.Tip="Segundos que se sujeta el prisma con los dedos (34 °C) al montar" />
+                            </Grid>
+                            <CheckBox Content="Pasta térmica prisma–placa y sonda" IsChecked="{Binding TerPasta}" />
+                            <CheckBox Content="Tapa sobre el pocillo" IsChecked="{Binding TerTapa}" />
+                            <CheckBox Content="Evaporación de la muestra" IsChecked="{Binding TerEvaporacion}" />
+                            <CheckBox Content="Termómetro metido en la muestra" IsChecked="{Binding TerTermEnMuestra}" />
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <CheckBox Content="Calentar la placa (W)" IsChecked="{Binding TerCalentar}" />
+                                <TextBox Text="{Binding TerPotencia}" Width="60" MinWidth="50" />
+                            </StackPanel>
+                            <Button Content="Simular" Command="{Binding SimularTermicoCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,6" />
+                            <TextBlock Text="{Binding ResumenTermico}" TextWrapping="Wrap" FontSize="12" />
+                        </StackPanel>
+                    </ScrollViewer>
+                    <Grid Grid.Column="1" ColumnDefinitions="*,*" RowDefinitions="Auto,*,Auto,215,215">
+                        <WrapPanel Grid.ColumnSpan="2" Orientation="Horizontal" Margin="4">
+                            <ComboBox ItemsSource="{Binding Vistas}" SelectedItem="{Binding TerVista}" Width="150" Margin="0,0,8,4" />
+                            <CheckBox Content="Cónica" IsChecked="{Binding Conica}" IsVisible="{Binding Ter3D}" Margin="0,0,8,4" />
+                            <CheckBox Content="Corte" IsChecked="{Binding TerCorte}" IsVisible="{Binding Ter3D}" Margin="0,0,8,4" />
+                            <ComboBox ItemsSource="{Binding Campos}" SelectedIndex="{Binding CampoIndice}" Width="250" Margin="0,0,8,4" />
+                            <TextBlock Classes="etq" Text="Capa:" />
+                            <ComboBox ItemsSource="{Binding Capas}" SelectedItem="{Binding CapaSel}" Width="115" Margin="0,0,8,4" />
+                            <ToggleButton Content="▶ / ❚❚" IsChecked="{Binding Reproduciendo}" Margin="0,0,8,4" />
+                            <Slider Minimum="0" Maximum="{Binding InstantaneaMax}" Value="{Binding Instantanea}" Width="200" IsSnapToTickEnabled="True" TickFrequency="1" />
+                            <TextBlock Classes="etq" Text="{Binding TiempoTexto}" MinWidth="60" Margin="8,0,0,0" />
+                        </WrapPanel>
+                        <Border Grid.Row="1" Classes="marco">
+                            <Panel>
+                                <v:Escena IsVisible="{Binding TerPlano}" Diseno="{Binding Diseno}" Termico="{Binding Termico}" Instantanea="{Binding Instantanea}"
+                                          Campo="{Binding Campo}" Capa="{Binding Capa}" Info="{Binding InfoEscena, Mode=OneWayToSource}" />
+                                <v:Vista3D IsVisible="{Binding Ter3D}" Diseno="{Binding Diseno}" Termico="{Binding Termico}" Instantanea="{Binding Instantanea}"
+                                           Campo="{Binding Campo}" Capa="{Binding Capa}" Preset="{Binding TerVista}" Conica="{Binding Conica}"
+                                           Corte="{Binding TerCorte}" Info="{Binding InfoEscena, Mode=OneWayToSource}" />
+                            </Panel>
+                        </Border>
+                        <ScrollViewer Grid.Row="1" Grid.Column="1" Margin="6,0,0,0">
+                            <StackPanel>
+                                <TextBlock Classes="h" Margin="0,0,0,4" Text="Capacidad calorífica y energía por pieza (en el instante elegido)" />
+                                <Grid ColumnDefinitions="70,78,54,74,36,50,62,66,46">
+                                    <TextBlock Grid.Column="0" Classes="th" Text="pieza" />
+                                    <TextBlock Grid.Column="1" Classes="th" Text="material" />
+                                    <TextBlock Grid.Column="2" Classes="th" Text="masa" />
+                                    <TextBlock Grid.Column="3" Classes="th" Text="C = m·c" />
+                                    <TextBlock Grid.Column="4" Classes="th" Text="T₀" />
+                                    <TextBlock Grid.Column="5" Classes="th" Text="T media" />
+                                    <TextBlock Grid.Column="6" Classes="th" Text="ganada" ToolTip.Tip="Energía almacenada respecto al inicio: C·ΔT" />
+                                    <TextBlock Grid.Column="7" Classes="th" Text="al ambiente" ToolTip.Tip="Energía cedida al aire (convección + radiación + evaporación)" />
+                                    <TextBlock Grid.Column="8" Classes="th" Text="τ difus." ToolTip.Tip="Tiempo de difusión dentro de la pieza ≈ A/α" />
+                                </Grid>
+                                <ItemsControl ItemsSource="{Binding FilasTermicas}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="local:FilaTermica">
+                                            <Grid ColumnDefinitions="70,78,54,74,36,50,62,66,46" Margin="0,1">
+                                                <TextBlock Grid.Column="0" Classes="td" Text="{Binding Pieza}" />
+                                                <TextBlock Grid.Column="1" Classes="td" Text="{Binding Material}" />
+                                                <TextBlock Grid.Column="2" Classes="td" Text="{Binding Masa}" />
+                                                <TextBlock Grid.Column="3" Classes="td" Text="{Binding Capacidad}" />
+                                                <TextBlock Grid.Column="4" Classes="td" Text="{Binding T0}" />
+                                                <TextBlock Grid.Column="5" Classes="td" Text="{Binding TAhora}" />
+                                                <TextBlock Grid.Column="6" Classes="td" Text="{Binding Energia}" />
+                                                <TextBlock Grid.Column="7" Classes="td" Text="{Binding Perdidas}" />
+                                                <TextBlock Grid.Column="8" Classes="td" Text="{Binding Tau}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Classes="h" Text="Calor transferido entre piezas (positivo: en el sentido de la flecha)" />
+                                <Grid ColumnDefinitions="170,100,100">
+                                    <TextBlock Grid.Column="0" Classes="th" Text="contacto" />
+                                    <TextBlock Grid.Column="1" Classes="th" Text="potencia ahora" />
+                                    <TextBlock Grid.Column="2" Classes="th" Text="acumulado" />
+                                </Grid>
+                                <ItemsControl ItemsSource="{Binding FilasFlujos}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="local:FilaFlujo">
+                                            <Grid ColumnDefinitions="170,100,100" Margin="0,1">
+                                                <TextBlock Grid.Column="0" Classes="td" Text="{Binding Par}" />
+                                                <TextBlock Grid.Column="1" Classes="td" Text="{Binding Ahora}" />
+                                                <TextBlock Grid.Column="2" Classes="td" Text="{Binding Acumulado}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Classes="sec" Margin="0,8,0,0"
+                                           Text="La placa (capa de disipación) tiene mucha más capacidad calorífica que la muestra: actúa como depósito y fija la temperatura de la cara de medida. Elija «Capa: base» para ver solo la placa, o el campo |q| para ver por dónde circula el calor. En 3D, el mapa se dibuja en el plano del láser con las piezas cortadas y translúcidas." />
+                            </StackPanel>
+                        </ScrollViewer>
+                        <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding TextoInstante}" Margin="4,6" FontWeight="SemiBold" />
+                        <v:Grafica Grid.Row="3" Grid.Column="0" Margin="0,0,3,3" Series="{Binding SeriesTemperatura}" MarcaX="{Binding CursorT}"
+                                   Titulo="Temperaturas" EjeX="t (s)" EjeY="°C" />
+                        <v:Grafica Grid.Row="3" Grid.Column="1" Margin="3,0,0,3" Series="{Binding SeriesFlujos}" MarcaX="{Binding CursorT}"
+                                   Titulo="Calor que fluye entre piezas y al ambiente (escala sin el pico inicial)" EjeX="t (s)" EjeY="mW" Robusta="True" />
+                        <v:Grafica Grid.Row="4" Grid.Column="0" Margin="0,3,3,0" Series="{Binding SeriesEnergia}" MarcaX="{Binding CursorT}"
+                                   Titulo="Energía almacenada (C·ΔT)" EjeX="t (s)" EjeY="J" />
+                        <v:Grafica Grid.Row="4" Grid.Column="1" Margin="3,3,0,0" Series="{Binding SeriesBrix}" MarcaX="{Binding CursorT}"
+                                   Titulo="Error de la medida por la temperatura" EjeX="t (s)" EjeY="°Bx" />
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <!-- ============================ MEDIDA ============================ -->
+            <TabItem Header="Medida">
+                <Grid ColumnDefinitions="420,*" Margin="6">
+                    <StackPanel Spacing="4">
+                        <TextBlock Classes="h" Text="1. Cero con agua destilada" />
+                        <Grid ColumnDefinitions="190,*" RowDefinitions="Auto,Auto">
+                            <TextBlock Classes="etq" Text="Borde con agua (mm)" />
+                            <TextBox Grid.Column="1" Text="{Binding MedAgua}" Watermark="opcional" />
+                            <TextBlock Grid.Row="1" Classes="etq" Text="T del agua (°C)" />
+                            <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding MedTAgua}" Margin="0,3" />
+                        </Grid>
+                        <TextBlock Classes="h" Text="2. Muestra" />
+                        <Grid ColumnDefinitions="190,*" RowDefinitions="Auto,Auto">
+                            <TextBlock Classes="etq" Text="Borde con la muestra (mm)" />
+                            <TextBox Grid.Column="1" Text="{Binding MedPosicion}" />
+                            <TextBlock Grid.Row="1" Classes="etq" Text="T del termómetro (°C)" />
+                            <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding MedT}" Margin="0,3" />
+                        </Grid>
+                        <Expander Header="Segundo patrón (opcional: corrige la escala)" HorizontalAlignment="Stretch">
+                            <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto,Auto">
+                                <TextBlock Classes="etq" Text="Patrón (p. ej. sacarosa:20)" />
+                                <TextBox Grid.Column="1" Text="{Binding MedPatron}" />
+                                <TextBlock Grid.Row="1" Classes="etq" Text="Borde del patrón (mm)" />
+                                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding MedPosPatron}" Margin="0,3" />
+                                <TextBlock Grid.Row="2" Classes="etq" Text="T del patrón (°C)" />
+                                <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding MedTPatron}" />
+                            </Grid>
+                        </Expander>
+                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6">
+                            <Button Content="Calcular" Command="{Binding CalcularReglaCommand}" />
+                            <Button Content="Simular lecturas de la muestra →" Command="{Binding SimularLecturasCommand}"
+                                    ToolTip.Tip="El motor calcula dónde caería el borde (agua y muestra de la derecha) y lo redondea a media división" />
+                        </StackPanel>
+                        <TextBlock Classes="h" Text="Resultado" />
+                        <TextBlock Text="{Binding MedResultado}" TextWrapping="Wrap" FontSize="13" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="20,0,0,0" Spacing="4">
+                        <TextBlock Classes="h" Text="Presupuesto de incertidumbre (GUM)" />
+                        <WrapPanel Orientation="Horizontal">
+                            <TextBlock Classes="etq" Text="Muestra" />
+                            <AutoCompleteBox Text="{Binding IncMuestra}" ItemsSource="{Binding MuestrasEjemplo}" FilterMode="None" MinimumPrefixLength="0" Width="140" Margin="0,0,8,0" />
+                            <TextBlock Classes="etq" Text="T (°C)" />
+                            <TextBox Text="{Binding IncT}" Width="60" Margin="0,0,8,0" />
+                            <TextBlock Classes="etq" Text="gradiente termómetro–cara (°C)" />
+                            <TextBox Text="{Binding IncGradiente}" Width="60" Margin="0,0,8,0"
+                                     ToolTip.Tip="Diferencia típica entre lo que marca el termómetro y la cara de medida (véase la pestaña Térmico)" />
+                            <Button Content="Calcular" Command="{Binding CalcularIncertidumbreCommand}" />
+                        </WrapPanel>
+                        <ItemsControl ItemsSource="{Binding FilasIncertidumbre}" Margin="0,8,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="local:FilaIncertidumbre">
+                                    <Grid ColumnDefinitions="340,70,270,*" Margin="0,2">
+                                        <TextBlock Text="{Binding Fuente}" FontSize="12" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nota}" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Valor}" Classes="mono" />
+                                        <Border Grid.Column="2" Background="{DynamicResource SystemControlHighlightAccentBrush}" Height="12" Width="{Binding Ancho}"
+                                                HorizontalAlignment="Left" CornerRadius="2" />
+                                        <TextBlock Grid.Column="3" Text="{Binding Nota}" Classes="sec" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="{Binding IncTexto}" FontWeight="SemiBold" Margin="0,8" />
+                        <TextBlock Classes="sec"
+                                   Text="En el modelo mínimo manda la lectura a ojo de la regla: la temperatura (termómetro de ±1 °C) pesa mucho menos. Para mejorar: regla con divisiones de 0,5 mm o una pantalla más lejana (más mm por unidad de índice), varias lecturas promediadas y siempre el cero con agua a la misma temperatura que la muestra." />
+                    </StackPanel>
+                </Grid>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</Window>

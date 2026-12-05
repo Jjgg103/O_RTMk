@@ -15,13 +15,56 @@ medida, nD20 compensado (ATC) y °Brix (ICUMSA).
 | `engine/` | Motor físico en C++20, sin dependencias: materiales, óptica, radiometría, detector, análisis, calibración, CLI `ortmk` y pruebas | CLion / CMake |
 | `cad/`    | Macro de FreeCAD que construye el conjunto óptico (prisma, lente, sensor, LED, rayos) a partir de la geometría que exporta el motor; `O_RTMk.FCStd` y `O_RTMk.step` | FreeCAD 1.1 |
 | `docs/`   | `modelo_fisico.pdf` (fundamentos y verificación), `guia_tecnica.pdf` (uso, formatos, CAD, arquitectura), `figuras/` | pdfLaTeX |
+| `modelos/M1_minimo/` | Modelo casero mínimo: CAD paramétrico, exportador CAD → `diseno.json`, documentación | FreeCAD 1.1, pdfLaTeX |
+| `interfaz/` | Interfaz gráfica que toma el diseño del CAD y muestra lo que calcula el motor (óptica, calor, medida) | .NET 8, Avalonia 11 |
+
+## Modelos caseros por presupuesto
+
+| Modelo | Qué es | Estado |
+|---|---|---|
+| **M1 — mínimo** (25–45 €) | Puntero láser 650 nm + varilla de vidrio (abanico) + prisma N-BK7 + muestra en un pocillo de una placa de aluminio + regla en una pantalla. Sin control de temperatura: termómetro de sonda ±1 °C y ATC | hecho |
+| M2 — intermedio | Detector en lugar del ojo y estabilización térmica sencilla | pendiente |
+| M3 — completo | El diseño de referencia descrito arriba (TCD1304, LED 589 nm, N-SF11, termostatado) | motor hecho |
+
+En el M1 **el motor hace las cuentas sobre el CAD**: `exportar_diseno.py` corta cada pieza de
+FreeCAD por el plano de incidencia y escribe `diseno.json` (polígonos, materiales, profundidad
+efectiva = volumen/área para conservar la masa, láser, varilla, pantalla, sonda). Sobre esa
+geometría el motor traza el abanico láser hasta la regla, convierte lecturas en n/nD20/°Brix,
+calcula el presupuesto de incertidumbre y simula la transferencia de calor transitoria entre
+piezas (conducción con resistencias de contacto, convección, radiación, evaporación,
+termómetro con retardo). Resultado: ±1,5 °Bx (k = 2), dominado por la lectura a ojo; con una
+muestra de nevera hay que esperar ~2 min. Detalles en `modelos/M1_minimo/docs/m1_minimo.pdf`.
+
+**Construirlo:** `modelos/M1_minimo/montaje.json` es la guía de montaje en 12 pasos (qué hacer,
+cómo comprobarlo, precauciones); aparece en la pestaña *Montaje* de la interfaz con las piezas
+resaltadas en 3D y en la sección «Montaje paso a paso» del PDF. `fabricacion/plantillas_m1.pdf`
+contiene la plantilla de montaje 1:1, la regla de la pantalla y la plantilla de taladrado.
+
+**Interfaz:** tema claro, oscuro o el del sistema, con color de acento; el diseño se ve en 3D
+con los colores del CAD (vista isométrica, frontal, superior o lateral, cónica u ortográfica,
+corte por el plano del láser), y la óptica y el calor en la sección plana o en 3D. El abanico
+láser se dibuja como una lámina continua translúcida.
+
+```bash
+DISPLAY=:0 freecad modelos/M1_minimo/cad/m1_cad.py     # parámetros → FreeCAD con colores (+ STEP); freecadcmd: sin colores
+freecadcmd modelos/M1_minimo/cad/exportar_diseno.py    # FreeCAD → modelos/M1_minimo/diseno.json
+B=engine/cmake-build-release/ortmk; D=modelos/M1_minimo/diseno.json
+$B optica --diseno $D --muestra sacarosa:20 --T 22
+$B regla --diseno $D --agua 13.3 --T-agua 22 --posicion 25.0 --T 22
+$B incertidumbre --diseno $D --muestra sacarosa:20 --T 22
+$B termico --diseno $D --muestra sacarosa:12 --T-muestra 8 --salida termico.json
+python3 modelos/M1_minimo/fabricacion/generar_plantillas.py     # plantillas imprimibles
+python3 modelos/M1_minimo/docs/generar_montaje_tex.py           # montaje.json → sección del PDF
+python3 modelos/M1_minimo/docs/figuras/generar_figuras_m1.py    # figuras (incl. 3D)
+cd interfaz && dotnet run --project ORTMk.App -c Release   # interfaz gráfica
+```
 
 ## Compilar y probar
 
 ```bash
 cd engine
 cmake --preset release && cmake --build --preset release -j
-ctest --preset release                 # 19 pruebas + una medida de demostración
+ctest --preset release                 # 26 pruebas + dos demostraciones
 ./cmake-build-release/ortmk ayuda
 ```
 

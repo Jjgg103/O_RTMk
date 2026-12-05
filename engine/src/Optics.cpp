@@ -43,11 +43,13 @@ double Glass::abbe() const {
 
 const std::vector<Glass>& glassCatalog() {
     // Coeficientes de Sellmeier del catálogo óptico de Schott (relativos al aire, 20 °C).
-    // Los coeficientes térmicos quedan en cero: ver docs/guia_tecnica (prisma termostatado).
+    // Coeficientes térmicos: solo N-BK7 (en los demás quedan en cero; ver docs/guia_tecnica).
     static const std::vector<Glass> catalog = {
         {"N-BK7",
          {{1.03961212, 0.231792344, 1.01046945}, {0.00600069867, 0.0200179144, 103.560653}},
-         1.51680, 64.17, {}},
+         1.51680, 64.17,
+         // Coeficientes térmicos de la hoja de datos de Schott (N-BK7).
+         {1.86e-6, 1.31e-8, -1.37e-11, 4.34e-7, 6.27e-10, 0.17}},
         {"N-SF10",
          {{1.62153902, 0.256287842, 1.64447552}, {0.0122241457, 0.0595736775, 147.468793}},
          1.72828, 28.53, {}},

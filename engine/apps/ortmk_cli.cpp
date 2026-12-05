@@ -11,6 +11,9 @@
 #include <vector>
 
 #include "ortmk/Analysis.hpp"
+#include "ortmk/Design.hpp"
+#include "ortmk/LaserOptics.hpp"
+#include "ortmk/Thermal.hpp"
 #include "ortmk/Instrument.hpp"
 #include "ortmk/Json.hpp"
 #include "ortmk/Optics.hpp"
@@ -46,6 +49,18 @@ Uso: ortmk <orden> [opciones]
   repetibilidad  Desviación típica de N medidas con ruido.  --muestra S [--repeticiones 30]
   temperatura    Compensación de temperatura.  --muestra S [--desde 10 --hasta 40 --pasos 7]
   geometria      Disposición de piezas y rayos para el CAD.  [--salida ../cad/geometria.json]
+
+Modelos caseros definidos en el CAD (--diseno diseno.json, exportado de FreeCAD):
+  optica         Abanico láser, perfil en la pantalla y borde.  --muestra S [--T 20] [--Tp T]
+                 [--rayos 4001] [--dibujar 41]
+  regla          Lectura de la regla → n, nD20, °Brix.  --posicion s_mm --T T
+                 [--agua s_mm --T-agua T]  [--patron S --posicion-patron s_mm --T-patron T]
+  incertidumbre  Presupuesto de incertidumbre.  --muestra S [--T 22] [--gradiente 0.5]
+  termico        Simulación térmica transitoria.  [--escenario e.json] [--muestra S]
+                 [--T-amb 22] [--T-muestra 8] [--HR 0.5] [--duracion 600] [--paso 0.5]
+                 [--malla 0.4] [--placa aluminio] [--pasta] [--tapa] [--termometro-en muestra]
+                 [--absorcion 0] [--sin-instantaneas] [--salida r.json]
+  materiales     Catálogo de materiales térmicos (JSON).
 
 Opciones comunes:
   --config instrumento.json   instrumento (por defecto: diseño de referencia)
@@ -551,6 +566,155 @@ int cmdGeometry(const Args& a, const Instrument& in) {
     return 0;
 }
 
+
+// ---- modelos definidos en el CAD -------------------------------------------------------------
+std::size_t utf8Width(const std::string& s) {
+    std::size_t n = 0;
+    for (unsigned char c : s) n += (c & 0xC0) != 0x80;
+    return n;
+}
+
+Design loadDesign(const Args& a) {
+    if (!a.has("diseno")) throw std::runtime_error("falta --diseno diseno.json (exportado del CAD)");
+    return Design::load(a.str("diseno"));
+}
+
+int cmdOptics(const Args& a) {
+    const LaserRefractometer lr(loadDesign(a));
+    const SamplePtr s = makeSample(a.str("muestra", "agua"));
+    const double T = a.num("T", 20.0), Tp = a.num("Tp", T);
+    const LaserResult r = lr.simulate(*s, T, Tp, static_cast<int>(a.num("rayos", 4001)), static_cast<int>(a.num("dibujar", 41)));
+    if (a.has("json")) {
+        json::Value v = r.toJson();
+        v["muestra"] = s->describe();
+        v["T_C"] = T;
+        v["Tp_C"] = Tp;
+        std::cout << json::dump(v, 0) << "\n";
+        return 0;
+    }
+    std::cout << "Óptica del diseño " << lr.design().model << " (" << lr.design().source << "): " << s->describe() << "\n"
+              << "  λ = " << fmt("%.1f", r.lambda_nm) << " nm   n_prisma = " << fmt("%.6f", r.n_prism) << "   n_muestra = " << fmt("%.6f", r.n_sample) << "\n"
+              << "  ángulo crítico      " << fmt("%.3f", r.theta_c_deg) << " °   (el abanico cubre " << fmt("%.2f", r.theta_min_deg) << "–"
+              << fmt("%.2f", r.theta_max_deg) << " °)\n"
+              << "  rango medible       n = " << fmt("%.4f", r.n_min) << " – " << fmt("%.4f", r.n_max) << "\n"
+              << "  borde en la regla   " << (std::isfinite(r.edge_s) ? fmt("%.2f", r.edge_s) + " mm" : std::string("fuera de la pantalla")) << "\n"
+              << "  nitidez del borde   σ = " << fmt("%.2f", r.edge_blur_mm) << " mm   (transición 10–90 %: " << fmt("%.1f", r.edge_width_mm) << " mm)\n"
+              << "  sensibilidad        " << fmt("%.2e", r.dn_ds) << " por mm\n"
+              << "  potencia en muestra " << fmt("%.1f", 100 * r.power_into_sample) << " % del láser\n"
+              << "  zona iluminada      x = " << fmt("%.2f", r.hit_x_min) << " … " << fmt("%.2f", r.hit_x_max) << " mm\n";
+    return 0;
+}
+
+int cmdRuler(const Args& a) {
+    const LaserRefractometer lr(loadDesign(a));
+    if (!a.has("posicion")) throw std::runtime_error("regla: falta --posicion (mm leídos en la regla)");
+    RulerCalibration cal;
+    if (a.has("agua")) {
+        cal.has_water = true;
+        cal.water = {a.num("agua", 0), a.num("T-agua", a.num("T", 20))};
+    }
+    if (a.has("patron")) {
+        if (!cal.has_water) throw std::runtime_error("regla: el segundo patrón requiere también el cero con agua (--agua)");
+        cal.has_second = true;
+        cal.second_spec = a.str("patron");
+        cal.second = {a.num("posicion-patron", 0), a.num("T-patron", a.num("T", 20))};
+    }
+    const RulerResult r = interpretRuler(lr, {a.num("posicion", 0), a.num("T", 20)}, cal);
+    if (a.has("json")) {
+        std::cout << json::dump(r.toJson()) << "\n";
+        return 0;
+    }
+    std::cout << "Lectura " << fmt("%.2f", a.num("posicion", 0)) << " mm a " << fmt("%.1f", a.num("T", 20)) << " °C"
+              << (cal.has_water ? (cal.has_second ? " (calibrado con agua y " + cal.second_spec + ")" : std::string(" (cero con agua)")) : std::string(" (sin calibrar)"))
+              << "\n  n(λ láser, T)  " << fmt("%.5f", r.n_lambda_T) << "\n  nD(T)          " << fmt("%.5f", r.nD_T) << "\n  nD20 (ATC)     "
+              << fmt("%.5f", r.nD20) << "\n  Brix           " << (std::isfinite(r.brix) ? fmt("%.2f", r.brix) + " °Bx" : std::string("fuera de tabla")) << "\n";
+    return 0;
+}
+
+int cmdUncertainty(const Args& a) {
+    const LaserRefractometer lr(loadDesign(a));
+    const SamplePtr s = makeSample(a.str("muestra", "agua"));
+    const UncertaintyBudget b = uncertaintyBudget(lr, *s, a.num("T", 22.0), a.num("gradiente", 0.5));
+    if (a.has("json")) {
+        std::cout << json::dump(b.toJson()) << "\n";
+        return 0;
+    }
+    std::cout << "Presupuesto de incertidumbre: " << s->describe() << " a " << a.num("T", 22.0) << " °C\n";
+    std::size_t w = 0;
+    for (const auto& i : b.items) w = std::max(w, utf8Width(i.name));
+    for (const auto& i : b.items)
+        std::cout << "  " << i.name << std::string(w + 2 - utf8Width(i.name), ' ') << fmt("%.1e", i.u_n) << "   " << i.note << "\n";
+    std::cout << "  incertidumbre típica combinada  u(n) = " << fmt("%.1e", b.u_n) << "   U(k=2) = " << fmt("%.1e", b.U_n) << "\n"
+              << "  en °Brix                        u = " << fmt("%.2f", b.u_brix) << "   U(k=2) = " << fmt("%.2f", b.U_brix) << " °Bx\n";
+    return 0;
+}
+
+int cmdThermal(const Args& a) {
+    const Design d = loadDesign(a);
+    ThermalScenario sc = a.has("escenario") ? ThermalScenario::fromJson(json::parseFile(a.str("escenario"))) : ThermalScenario{};
+    if (!a.has("escenario")) {
+        sc.T_sample0 = 8.0;  // por defecto: muestra recién sacada de la nevera
+        sc.sample = "sacarosa:12";
+    }
+    if (a.has("muestra")) sc.sample = a.str("muestra");
+    sc.T_ambient = a.num("T-amb", sc.T_ambient);
+    if (a.has("T-muestra")) sc.T_sample0 = a.num("T-muestra", 20);
+    sc.relative_humidity = a.num("HR", sc.relative_humidity);
+    sc.duration_s = a.num("duracion", sc.duration_s);
+    sc.dt_s = a.num("paso", sc.dt_s);
+    sc.dx_mm = a.num("malla", sc.dx_mm);
+    sc.snapshots = static_cast<int>(a.num("instantaneas", sc.snapshots));
+    sc.h_conv = a.num("h", sc.h_conv);
+    sc.laser_absorptance = a.num("absorcion", sc.laser_absorptance);
+    if (a.has("tapa")) sc.lid = true;
+    if (a.has("placa")) sc.material_override["base"] = a.str("placa");
+    if (a.has("pasta")) {
+        sc.contact_resistance["base|prisma"] = 1e-5;
+        sc.contact_resistance["base|termometro"] = 1e-5;
+    }
+    if (a.has("termometro-en")) sc.thermometer_location = a.str("termometro-en");
+    const ThermalResult r = simulateThermal(d, sc);
+    const json::Value v = r.toJson(!a.has("sin-instantaneas"));
+    if (a.has("salida")) writeText(a.str("salida"), json::dump(v, 0) + "\n");
+    if (a.has("json") && !a.has("salida")) {
+        std::cout << json::dump(v, 0) << "\n";
+        return 0;
+    }
+    const std::size_t L = r.t.size() - 1;
+    std::cout << "Térmico " << d.model << ": " << sc.sample << " a " << fmt("%.1f", std::isfinite(sc.T_sample0) ? sc.T_sample0 : sc.T_ambient)
+              << " °C en ambiente de " << fmt("%.1f", sc.T_ambient) << " °C, " << fmt("%.0f", sc.duration_s) << " s (malla " << r.nx << "×" << r.nz << ")\n";
+    std::cout << "  pieza          material        masa (g)  C (J/K)   T final (°C)  energía (J)\n";
+    for (std::size_t p = 0; p < r.parts.size(); ++p) {
+        char line[200];
+        std::snprintf(line, sizeof line, "  %-14s %-15s %8.2f  %7.3f   %8.3f      %+8.2f\n", r.parts[p].role.c_str(), r.parts[p].material.c_str(),
+                      r.parts[p].mass_g, r.parts[p].heat_capacity_J_K, r.part_mean_T[p][L], r.part_stored_J[p][L]);
+        std::cout << line;
+    }
+    std::cout << "  flujos al final:";
+    for (const auto& f : r.flows) std::cout << "  " << r.parts[f.a].role << "→" << r.parts[f.b].role << " " << fmt("%+.3f", f.W[L]) << " W";
+    std::cout << "\n  T contacto " << fmt("%.2f", r.T_contact[L]) << " °C   termómetro " << fmt("%.1f", r.T_reading[L]) << " °C\n"
+              << "  °Brix real " << fmt("%.2f", r.brix_true) << "   estimado al final " << fmt("%.2f", r.brix_est[L]) << "   error < 0,1 °Bx desde t = "
+              << (r.t_brix_ok >= 0 ? fmt("%.0f", r.t_brix_ok) + " s" : std::string("nunca")) << "\n"
+              << "  balance de energía: " << fmt("%.2e", r.balance_J[L]) << " J\n";
+    if (a.has("salida")) std::cout << "  resultado completo en " << a.str("salida") << "\n";
+    return 0;
+}
+
+int cmdMaterials() {
+    json::Value v = json::Value::array();
+    for (const auto& m : thermalCatalog()) {
+        json::Value e = json::Value::object();
+        e["nombre"] = m.name;
+        e["k_W_mK"] = m.k;
+        e["rho_kg_m3"] = m.rho;
+        e["c_J_kgK"] = m.c;
+        e["emisividad"] = m.emissivity;
+        v.push(e);
+    }
+    std::cout << json::dump(v) << "\n";
+    return 0;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -561,6 +725,11 @@ int main(int argc, char** argv) {
             return a.command.empty() ? 1 : 0;
         }
         if (a.command == "diseno" || a.command == "diseño") return cmdDesign(a);
+        if (a.command == "optica" || a.command == "óptica") return cmdOptics(a);
+        if (a.command == "regla") return cmdRuler(a);
+        if (a.command == "incertidumbre") return cmdUncertainty(a);
+        if (a.command == "termico" || a.command == "térmico") return cmdThermal(a);
+        if (a.command == "materiales") return cmdMaterials();
         const Instrument in = a.has("config") ? loadInstrument(a.str("config")) : defaultInstrument();
         const Instrument cal = a.has("calibrado") ? loadInstrument(a.str("calibrado")) : in;
         if (a.command == "config") {

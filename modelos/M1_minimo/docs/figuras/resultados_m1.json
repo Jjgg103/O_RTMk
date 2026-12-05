@@ -1,0 +1,123 @@
+{
+ "optica_s20": {
+  "n_prisma": 1.51452286444,
+  "n_muestra": 1.36197515268,
+  "theta_c_deg": 64.0631574686,
+  "borde_mm": 25.1421915573,
+  "dn_por_mm": 0.00252074621696,
+  "n_min": 1.29555331808,
+  "n_max": 1.49118042623,
+  "desenfoque_borde_mm": 0.0410615757402,
+  "fraccion_potencia_en_muestra": 0.083799514786
+ },
+ "bordes": {
+  "agua": 13.319624351,
+  "sacarosa:10": 18.9647038114,
+  "sacarosa:20": 25.2164126992,
+  "sacarosa:40": 40.2107840546,
+  "sacarosa:60": 60.6311597146
+ },
+ "termico": {
+  "piezas": [
+   {
+    "rol": "prisma",
+    "material": "N-BK7",
+    "masa_g": 16.88728,
+    "capacidad_calorifica_J_K": 14.48928624,
+    "difusividad_mm2_s": 0.517278206521
+   },
+   {
+    "rol": "base",
+    "material": "aluminio",
+    "masa_g": 34.4129025666,
+    "capacidad_calorifica_J_K": 30.8339606997,
+    "difusividad_mm2_s": 69.0310846561
+   },
+   {
+    "rol": "muestra",
+    "material": "sacarosa:12",
+    "masa_g": 1.06475176204,
+    "capacidad_calorifica_J_K": 4.11616080356,
+    "difusividad_mm2_s": 0.138118105334
+   },
+   {
+    "rol": "termometro",
+    "material": "acero_inox",
+    "masa_g": 2.36448780288,
+    "capacidad_calorifica_J_K": 1.18224390144,
+    "difusividad_mm2_s": 4.05
+   }
+  ],
+  "t_ok_s": 103.5,
+  "T_contacto_final": 21.102,
+  "T_termometro_final": 21.5,
+  "balance_J": 8.60442028738e-09
+ },
+ "variantes_t_ok": {
+  "aluminio": 104,
+  "acrílico": 86,
+  "aluminio + pasta": 96,
+  "termómetro en la muestra": 52,
+  "con tapa": 102
+ },
+ "incertidumbre": {
+  "n": 1.36384,
+  "brix": 20,
+  "contribuciones": [
+   {
+    "fuente": "lectura de la regla (muestra)",
+    "u_n": 0.000727676753461,
+    "nota": "división de 1.00 mm, rectangular"
+   },
+   {
+    "fuente": "lectura de la regla (cero con agua)",
+    "u_n": 0.000727676753461,
+    "nota": "misma regla"
+   },
+   {
+    "fuente": "nitidez del borde (geometría + divergencia)",
+    "u_n": 0.00010350581171,
+    "nota": "σ del quiebre en la pantalla"
+   },
+   {
+    "fuente": "juicio visual del quiebre",
+    "u_n": 0.000727676753461,
+    "nota": "±0.50 mm, rectangular"
+   },
+   {
+    "fuente": "exactitud del termómetro (ATC)",
+    "u_n": 5.5770321582e-05,
+    "nota": "±1.00 °C, rectangular"
+   },
+   {
+    "fuente": "gradiente termómetro–cara de medida",
+    "u_n": 2.7885160791e-05,
+    "nota": "del modelo térmico"
+   },
+   {
+    "fuente": "ATC: coeficiente térmico de la muestra ≠ agua",
+    "u_n": 1.11540643164e-05,
+    "nota": "modelo con dn/dT del agua: ±10 % a priori"
+   },
+   {
+    "fuente": "longitud de onda del láser",
+    "u_n": 1.40716620067e-06,
+    "nota": "±10.0 nm"
+   },
+   {
+    "fuente": "dispersión de la muestra (650 → 589 nm con la del agua)",
+    "u_n": 0.000193795030099,
+    "nota": "modelo con la dispersión del agua: ±20 % a priori"
+   },
+   {
+    "fuente": "temperatura del prisma (±3 °C)",
+    "u_n": 1.10656918684e-07,
+    "nota": "dn/dT del vidrio"
+   }
+  ],
+  "u_n": 0.00128094678102,
+  "U_n_k2": 0.00256189356204,
+  "u_brix": 0.769078249247,
+  "U_brix_k2": 1.53815649849
+ }
+}

@@ -8,3 +8,10 @@ docs/*.toc
 docs/figuras/_datos/
 cad/__pycache__/
 *.FCBak
+interfaz/**/bin/
+interfaz/**/obj/
+modelos/**/__pycache__/
+modelos/**/docs/*.aux
+modelos/**/docs/*.log
+modelos/**/docs/*.out
+modelos/**/docs/*.toc

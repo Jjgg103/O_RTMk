@@ -1,0 +1,733 @@
+#include "ortmk/Thermal.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <sstream>
+#include <stdexcept>
+
+#include "ortmk/LaserOptics.hpp"
+#include "ortmk/Optics.hpp"
+#include "ortmk/Sample.hpp"
+
+namespace ortmk {
+
+namespace {
+constexpr double kSigma = 5.670374419e-8;  // Stefan–Boltzmann
+constexpr double kLv = 2.45e6;             // calor latente de vaporización del agua (J/kg, ~20 °C)
+constexpr double kRhoAir = 1.20, kCpAir = 1005.0, kLewis = 0.85;
+constexpr double kRv = 461.5;              // J/(kg·K), vapor de agua
+constexpr double kHLid = 2.0;              // h bajo una tapa (aire confinado)
+
+double round3(double x) { return std::round(x * 1000.0) / 1000.0; }
+
+int rolePriority(const std::string& r) {
+    if (r == "termometro") return 0;
+    if (r == "muestra") return 1;
+    if (r == "base") return 2;
+    if (r == "prisma") return 3;
+    return 4;
+}
+}  // namespace
+
+double saturationPressure(double T_C) { return 611.2 * std::exp(17.62 * T_C / (243.12 + T_C)); }
+
+const std::vector<ThermalMaterial>& thermalCatalog() {
+    // Valores típicos a 20–25 °C (k en W/m·K, ρ en kg/m³, c en J/kg·K, emisividad).
+    static const std::vector<ThermalMaterial> c = {
+        {"N-BK7", 1.114, 2510, 858, 0.92},
+        {"silice_fundida", 1.38, 2203, 740, 0.92},
+        {"agua", 0.598, 998, 4182, 0.95},
+        {"aluminio", 167, 2700, 896, 0.09},
+        {"aluminio_anodizado", 167, 2700, 896, 0.80},
+        {"cobre", 398, 8960, 385, 0.05},
+        {"laton", 109, 8530, 380, 0.10},
+        {"acero_inox", 16.2, 8000, 500, 0.30},
+        {"acrilico", 0.19, 1190, 1470, 0.90},
+        {"PLA", 0.13, 1240, 1800, 0.90},
+        {"madera_MDF", 0.12, 750, 1700, 0.90},
+    };
+    return c;
+}
+
+ThermalMaterial thermalMaterial(const std::string& name) {
+    for (const auto& m : thermalCatalog())
+        if (m.name == name) return m;
+    if (name.rfind("sacarosa", 0) == 0 || name.rfind("brix", 0) == 0) {
+        // Disolución de sacarosa: correlaciones aproximadas en función de B (% en masa).
+        const auto colon = name.find(':');
+        const double B = colon == std::string::npos ? 0.0 : std::stod(name.substr(colon + 1));
+        ThermalMaterial m{name, 0.598 * (1 - 0.0055 * B), 998 * (1 + 0.00386 * B + 1.27e-5 * B * B), 4182 * (1 - 0.0063 * B), 0.95};
+        return m;
+    }
+    if (name == "agua" || name.rfind("n:", 0) == 0 || name == "muestra") {
+        ThermalMaterial m = thermalCatalog()[2];
+        m.name = name;
+        return m;
+    }
+    std::string known;
+    for (const auto& m : thermalCatalog()) known += (known.empty() ? "" : ", ") + m.name;
+    throw std::runtime_error("material térmico desconocido «" + name + "» (" + known + ", agua, sacarosa:<°Bx>)");
+}
+
+// ---- escenario ---------------------------------------------------------------------------
+double ThermalScenario::contactResistance(const std::string& a, const std::string& b) const {
+    auto it = contact_resistance.find(a + "|" + b);
+    if (it != contact_resistance.end()) return it->second;
+    it = contact_resistance.find(b + "|" + a);
+    if (it != contact_resistance.end()) return it->second;
+    // Por defecto: contacto seco entre sólidos; los líquidos mojan (sin resistencia).
+    if (a == "muestra" || b == "muestra") return 0.0;
+    return 1.0e-3;
+}
+
+ThermalScenario ThermalScenario::fromJson(const json::Value& v) {
+    ThermalScenario s;
+    s.T_ambient = v.get("T_ambiente_C", s.T_ambient);
+    s.relative_humidity = v.get("humedad_relativa", s.relative_humidity);
+    s.h_conv = v.get("h_conveccion_W_m2K", s.h_conv);
+    s.duration_s = v.get("duracion_s", s.duration_s);
+    s.dt_s = v.get("paso_s", s.dt_s);
+    s.dx_mm = v.get("malla_mm", s.dx_mm);
+    s.snapshots = v.getInt("instantaneas", s.snapshots);
+    s.sample = v.getString("muestra", s.sample);
+    if (const auto* t = v.find("T_muestra_C"); t && t->isNumber()) s.T_sample0 = t->asNumber();
+    if (const auto* ti = v.find("T_inicial_C"))
+        for (const auto& [k, x] : ti->members()) s.T_initial[k] = x.asNumber();
+    s.lid = v.getBool("tapa", s.lid);
+    s.evaporation = v.getBool("evaporacion", s.evaporation);
+    s.radiation = v.getBool("radiacion", s.radiation);
+    s.laser_absorptance = v.get("absorcion_laser_muestra", s.laser_absorptance);
+    if (const auto* rc = v.find("resistencias_contacto_m2K_W"))
+        for (const auto& [k, x] : rc->members()) s.contact_resistance[k] = x.asNumber();
+    if (const auto* mo = v.find("materiales"))
+        for (const auto& [k, x] : mo->members()) s.material_override[k] = x.asString();
+    if (const auto* fs = v.find("fuentes"))
+        for (const auto& f : fs->items()) {
+            HeatSource h;
+            h.type = f.getString("tipo", h.type);
+            h.role = f.getString("rol", "");
+            h.value = f.get("valor", 0.0);
+            h.t_on = f.get("desde_s", 0.0);
+            h.t_off = f.get("hasta_s", h.t_off);
+            h.label = f.getString("etiqueta", h.type);
+            if (const auto* r = f.find("region"); r && r->isArray() && r->items().size() == 4) {
+                h.has_region = true;
+                h.x0 = std::min(r->items()[0].asNumber(), r->items()[2].asNumber());
+                h.x1 = std::max(r->items()[0].asNumber(), r->items()[2].asNumber());
+                h.z0 = std::min(r->items()[1].asNumber(), r->items()[3].asNumber());
+                h.z1 = std::max(r->items()[1].asNumber(), r->items()[3].asNumber());
+            }
+            if (h.type != "temperatura" && h.type != "potencia" && h.type != "flujo")
+                throw std::runtime_error("fuente de calor: tipo desconocido «" + h.type + "» (temperatura, potencia, flujo)");
+            s.sources.push_back(h);
+        }
+    s.thermometer_location = v.getString("termometro_en", s.thermometer_location);
+    s.thermometer_offset_C = v.get("sesgo_termometro_C", s.thermometer_offset_C);
+    if (!(s.dt_s > 0) || !(s.duration_s > 0) || !(s.dx_mm > 0)) throw std::runtime_error("escenario: paso, duración y malla deben ser > 0");
+    return s;
+}
+
+json::Value ThermalScenario::toJson() const {
+    json::Value v = json::Value::object();
+    v["T_ambiente_C"] = T_ambient;
+    v["humedad_relativa"] = relative_humidity;
+    v["h_conveccion_W_m2K"] = h_conv;
+    v["duracion_s"] = duration_s;
+    v["paso_s"] = dt_s;
+    v["malla_mm"] = dx_mm;
+    v["instantaneas"] = snapshots;
+    v["muestra"] = sample;
+    v["T_muestra_C"] = std::isfinite(T_sample0) ? json::Value(T_sample0) : json::Value();
+    v["tapa"] = lid;
+    v["evaporacion"] = evaporation;
+    v["radiacion"] = radiation;
+    v["absorcion_laser_muestra"] = laser_absorptance;
+    json::Value rc = json::Value::object();
+    for (const auto& [k, x] : contact_resistance) rc[k] = x;
+    v["resistencias_contacto_m2K_W"] = rc;
+    json::Value mo = json::Value::object();
+    for (const auto& [k, x] : material_override) mo[k] = x;
+    v["materiales"] = mo;
+    json::Value fs = json::Value::array();
+    for (const auto& h : sources) {
+        json::Value f = json::Value::object();
+        f["tipo"] = h.type;
+        f["rol"] = h.role;
+        f["valor"] = h.value;
+        f["desde_s"] = h.t_on;
+        f["hasta_s"] = std::isfinite(h.t_off) ? json::Value(h.t_off) : json::Value();
+        f["etiqueta"] = h.label;
+        if (h.has_region) f["region"] = json::Value::array(std::vector<double>{h.x0, h.z0, h.x1, h.z1});
+        fs.push(f);
+    }
+    v["fuentes"] = fs;
+    v["termometro_en"] = thermometer_location;
+    v["sesgo_termometro_C"] = thermometer_offset_C;
+    return v;
+}
+
+// ---- simulación --------------------------------------------------------------------------------
+ThermalResult simulateThermal(const Design& d, const ThermalScenario& sc) {
+    ThermalResult R;
+    R.scenario = sc;
+    R.sample = sc.sample;
+    const SamplePtr sample = makeSample(sc.sample);
+    const double Ta = sc.T_ambient;
+
+    // Piezas y materiales.
+    std::vector<const DesignPart*> parts;
+    for (const auto& p : d.parts) parts.push_back(&p);
+    for (const auto* p : parts) {
+        ThermalPartInfo info;
+        info.name = p->name;
+        info.role = p->role;
+        info.material = p->role == "muestra" ? sc.sample : p->material;
+        if (auto it = sc.material_override.find(p->role); it != sc.material_override.end()) info.material = it->second;
+        info.props = thermalMaterial(info.material);
+        info.depth_mm = p->depth_mm;
+        info.T0 = Ta;
+        if (p->role == "muestra" && std::isfinite(sc.T_sample0)) info.T0 = sc.T_sample0;
+        if (auto it = sc.T_initial.find(p->role); it != sc.T_initial.end()) info.T0 = it->second;
+        R.parts.push_back(info);
+    }
+    const int P = static_cast<int>(parts.size());
+
+    // Malla.
+    double xmin = 1e300, xmax = -1e300, zmin = 1e300, zmax = -1e300;
+    for (const auto* p : parts)
+        for (const auto& poly : p->polygons)
+            for (const auto& q : poly) {
+                xmin = std::min(xmin, q.x);
+                xmax = std::max(xmax, q.x);
+                zmin = std::min(zmin, q.y);
+                zmax = std::max(zmax, q.y);
+            }
+    const double h = sc.dx_mm;
+    R.dx = h;
+    R.x0 = xmin - h;
+    R.z0 = zmin - h;
+    R.nx = static_cast<int>(std::ceil((xmax - xmin) / h)) + 2;
+    R.nz = static_cast<int>(std::ceil((zmax - zmin) / h)) + 2;
+    if (static_cast<long>(R.nx) * R.nz > 400000) throw std::runtime_error("térmico: malla demasiado fina (aumente malla_mm)");
+    const int nx = R.nx, nz = R.nz, N = nx * nz;
+    R.cell_part.assign(N, -1);
+    std::vector<int> order(P);
+    for (int i = 0; i < P; ++i) order[i] = i;
+    std::stable_sort(order.begin(), order.end(), [&](int a, int b) { return rolePriority(parts[a]->role) < rolePriority(parts[b]->role); });
+    for (int j = 0; j < nz; ++j)
+        for (int i = 0; i < nx; ++i) {
+            const Vec2 c{R.x0 + (i + 0.5) * h, R.z0 + (j + 0.5) * h};
+            for (int k : order)
+                if (parts[k]->contains(c)) {
+                    R.cell_part[j * nx + i] = k;
+                    break;
+                }
+        }
+
+    const double hm = h * 1e-3;  // m
+    std::vector<double> C(N, 0.0), T(N, Ta), Tinit(N, Ta);
+    for (int c = 0; c < N; ++c) {
+        const int p = R.cell_part[c];
+        if (p < 0) continue;
+        const auto& m = R.parts[p].props;
+        C[c] = m.rho * m.c * hm * hm * (R.parts[p].depth_mm * 1e-3);
+        T[c] = Tinit[c] = R.parts[p].T0;
+    }
+    for (int p = 0; p < P; ++p) {
+        auto& info = R.parts[p];
+        int count = 0;
+        for (int c = 0; c < N; ++c) count += (R.cell_part[c] == p);
+        info.area_mm2 = count * h * h;
+        info.volume_cm3 = info.area_mm2 * info.depth_mm * 1e-3;
+        info.mass_g = info.volume_cm3 * info.props.rho * 1e-3;
+        info.heat_capacity_J_K = info.mass_g * 1e-3 * info.props.c;
+    }
+
+    // Conductancias.
+    const double TaK = Ta + 273.15;
+    std::vector<double> GE(N, 0.0), GN(N, 0.0), Gconv(N, 0.0), Grad(N, 0.0), Aevap(N, 0.0);
+    const auto depthOf = [&](int c) { return R.parts[R.cell_part[c]].depth_mm * 1e-3; };
+    const auto hrad = [&](int c) {
+        return sc.radiation ? 4.0 * R.parts[R.cell_part[c]].props.emissivity * kSigma * TaK * TaK * TaK : 0.0;
+    };
+    const auto pair = [&](int a, int b) {
+        const auto& pa = R.parts[R.cell_part[a]];
+        const auto& pb = R.parts[R.cell_part[b]];
+        const double A = hm * std::min(pa.depth_mm, pb.depth_mm) * 1e-3;
+        const double Rc = (R.cell_part[a] == R.cell_part[b]) ? 0.0 : sc.contactResistance(pa.role, pb.role);
+        return A / (hm / (2 * pa.props.k) + hm / (2 * pb.props.k) + Rc);
+    };
+    for (int j = 0; j < nz; ++j)
+        for (int i = 0; i < nx; ++i) {
+            const int c = j * nx + i;
+            if (R.cell_part[c] < 0) continue;
+            const bool isSample = parts[R.cell_part[c]]->role == "muestra";
+            const double hconv = isSample && sc.lid ? kHLid : sc.h_conv;
+            const double A = hm * depthOf(c);
+            const int nb[4] = {i + 1 < nx ? c + 1 : -1, i > 0 ? c - 1 : -1, j + 1 < nz ? c + nx : -1, j > 0 ? c - nx : -1};
+            for (int k = 0; k < 4; ++k) {
+                const int o = nb[k];
+                if (o >= 0 && R.cell_part[o] >= 0) {
+                    if (k == 0) GE[c] = pair(c, o);
+                    if (k == 2) GN[c] = pair(c, o);
+                } else {
+                    Gconv[c] += hconv * A;
+                    Grad[c] += hrad(c) * A;
+                    if (k == 2 && isSample && sc.evaporation && !sc.lid) Aevap[c] += A;
+                }
+            }
+            if (!isSample) {  // caras en ±y (aletas)
+                Gconv[c] += sc.h_conv * 2 * hm * hm;
+                Grad[c] += hrad(c) * 2 * hm * hm;
+            }
+        }
+
+    // Óptica: zona iluminada y potencia del láser que entra en la muestra.
+    int samplePart = -1, prismPart = -1;
+    for (int p = 0; p < P; ++p) {
+        if (parts[p]->role == "muestra") samplePart = p;
+        if (parts[p]->role == "prisma") prismPart = p;
+    }
+    double zoneX0 = -1e300, zoneX1 = 1e300;
+    try {
+        const LaserRefractometer lr(d);
+        const LaserResult lres = lr.simulate(*sample, Ta, Ta, 2001, 0);
+        if (lres.hit_x_max > lres.hit_x_min) {
+            zoneX0 = lres.hit_x_min;
+            zoneX1 = lres.hit_x_max;
+        }
+        R.laser_W_into_sample = d.laser.power_mW * 1e-3 * lres.power_into_sample;
+    } catch (const std::exception&) {
+    }
+    // Celdas de contacto (muestra sobre el prisma) dentro de la zona iluminada.
+    std::vector<int> contact, contactAll;
+    for (int j = 1; j < nz; ++j)
+        for (int i = 0; i < nx; ++i) {
+            const int c = j * nx + i;
+            if (R.cell_part[c] == samplePart && R.cell_part[c - nx] == prismPart) {
+                contactAll.push_back(c);
+                const double x = R.x0 + (i + 0.5) * h;
+                if (x >= zoneX0 && x <= zoneX1) contact.push_back(c);
+            }
+        }
+    if (contact.empty()) contact = contactAll;
+    R.contact_zone_x0 = std::isfinite(zoneX0) && zoneX0 > -1e299 ? zoneX0 : 0;
+    R.contact_zone_x1 = std::isfinite(zoneX1) && zoneX1 < 1e299 ? zoneX1 : 0;
+    const double laserHeat = R.laser_W_into_sample * sc.laser_absorptance;
+
+    // Celda del termómetro.
+    std::vector<int> probe;
+    if (sc.thermometer_location == "muestra" || !d.thermometer.present) {
+        for (int c = 0; c < N; ++c)
+            if (R.cell_part[c] == samplePart) probe.push_back(c);
+    } else {
+        // Punta de la sonda (y alrededores dentro de 0,8 mm, todo de la misma pieza).
+        const Vec2 tip = d.thermometer.tip;
+        const int ti = std::clamp(static_cast<int>((tip.x - R.x0) / h), 0, nx - 1);
+        const int tj = std::clamp(static_cast<int>((tip.y - R.z0) / h), 0, nz - 1);
+        int best = -1;
+        double bd = 1e300;
+        for (int j = std::max(0, tj - 6); j <= std::min(nz - 1, tj + 6); ++j)
+            for (int i = std::max(0, ti - 6); i <= std::min(nx - 1, ti + 6); ++i) {
+                const int c = j * nx + i;
+                if (R.cell_part[c] < 0) continue;
+                const double dxp = R.x0 + (i + 0.5) * h - tip.x, dzp = R.z0 + (j + 0.5) * h - tip.y;
+                const double dist = dxp * dxp + dzp * dzp;
+                if (dist < bd) {
+                    bd = dist;
+                    best = c;
+                }
+            }
+        if (best >= 0) probe.push_back(best);
+    }
+    if (probe.empty()) throw std::runtime_error("térmico: no se encontró la posición del termómetro");
+
+    // Fuentes: celdas afectadas.
+    struct ActiveSource {
+        const HeatSource* src;
+        std::vector<int> cells;
+        std::vector<double> area;  // para flujo: área expuesta de cada celda (m²)
+    };
+    std::vector<ActiveSource> srcs;
+    for (const auto& s : sc.sources) {
+        ActiveSource a{&s, {}, {}};
+        for (int j = 0; j < nz; ++j)
+            for (int i = 0; i < nx; ++i) {
+                const int c = j * nx + i;
+                if (R.cell_part[c] < 0) continue;
+                if (!s.role.empty() && parts[R.cell_part[c]]->role != s.role) continue;
+                const double x = R.x0 + (i + 0.5) * h, z = R.z0 + (j + 0.5) * h;
+                if (s.has_region && (x < s.x0 || x > s.x1 || z < s.z0 || z > s.z1)) continue;
+                if (s.type == "flujo") {
+                    double A = 0;
+                    const int nb[4] = {i + 1 < nx ? c + 1 : -1, i > 0 ? c - 1 : -1, j + 1 < nz ? c + nx : -1, j > 0 ? c - nx : -1};
+                    for (int o : nb)
+                        if (o < 0 || R.cell_part[o] < 0) A += hm * depthOf(c);
+                    if (A <= 0) continue;
+                    a.area.push_back(A);
+                }
+                a.cells.push_back(c);
+            }
+        if (a.cells.empty()) throw std::runtime_error("fuente «" + s.label + "»: no afecta a ninguna celda");
+        srcs.push_back(std::move(a));
+    }
+
+    // Pares de piezas en contacto (para los flujos).
+    std::map<std::pair<int, int>, int> flowIndex;
+    for (int c = 0; c < N; ++c) {
+        if (R.cell_part[c] < 0) continue;
+        for (int o : {c + 1, c + nx}) {
+            if (o >= N || (o == c + 1 && (c % nx) == nx - 1) || R.cell_part[o] < 0 || R.cell_part[o] == R.cell_part[c]) continue;
+            const int a = std::min(R.cell_part[c], R.cell_part[o]), b = std::max(R.cell_part[c], R.cell_part[o]);
+            if (!flowIndex.count({a, b})) {
+                flowIndex[{a, b}] = static_cast<int>(R.flows.size());
+                R.flows.push_back({a, b, {}});
+            }
+        }
+    }
+
+    // Actividad del agua (sacarosa: Raoult) para la evaporación.
+    double aw = 1.0;
+    if (const auto* ss = dynamic_cast<const SucroseSample*>(sample.get())) {
+        const double B = ss->brix();
+        const double xw = (100 - B) / 18.015 / ((100 - B) / 18.015 + B / 342.3);
+        aw = xw;
+    }
+    const double hmass = sc.h_conv / (kRhoAir * kCpAir * std::pow(kLewis, 2.0 / 3.0));  // m/s
+    const double rhoVapAir = sc.relative_humidity * saturationPressure(Ta) / (kRv * TaK);
+    const auto evapFlux = [&](double Ts) {  // W/m²
+        const double rhoVapS = aw * saturationPressure(Ts) / (kRv * (Ts + 273.15));
+        return std::max(0.0, hmass * (rhoVapS - rhoVapAir) * kLv);
+    };
+
+    // Series.
+    R.part_mean_T.assign(P, {});
+    R.part_stored_J.assign(P, {});
+    R.part_conv_W.assign(P, {});
+    R.part_rad_W.assign(P, {});
+    R.part_evap_W.assign(P, {});
+    R.part_source_W.assign(P, {});
+    const int steps = static_cast<int>(std::ceil(sc.duration_s / sc.dt_s));
+    const int every = std::max(1, steps / 400);
+    const int snapEvery = std::max(1, steps / std::max(1, sc.snapshots - 1));
+    double reading = 0;
+    for (int c : probe) reading += T[c];
+    reading /= probe.size();
+    const double tau = d.thermometer.present ? d.thermometer.tau_s : 5.0;
+    const double resT = d.thermometer.present ? d.thermometer.resolution_C : 0.1;
+    double cumulativeIn = 0;  // ∫(fuentes − pérdidas) dt
+    double E0 = 0;
+    for (int c = 0; c < N; ++c) E0 += C[c] * T[c];
+
+    R.nD20_true = sample->index(kSodiumD_um, kReferenceT_C).real();
+    R.brix_true = brixFromIndex20(R.nD20_true);
+
+    std::vector<double> diag(N), b(N), x(N), evapW(N, 0.0), srcW(N, 0.0);
+    std::vector<char> fixed(N, 0), factoredFixed;
+    std::vector<double> Lb, y(N, 0.0);
+    bool factored = false;
+    std::vector<double> Gnb(4 * static_cast<std::size_t>(N), 0.0);
+    std::vector<double> fixedT(N, 0.0);
+
+    const auto record = [&](double t, const std::vector<double>& Tc, const std::vector<double>& evap, const std::vector<double>& src,
+                            const std::vector<double>& fixedInjection, double balance) {
+        R.t.push_back(t);
+        std::vector<double> sumT(P, 0), cnt(P, 0), stored(P, 0), conv(P, 0), rad(P, 0), ev(P, 0), so(P, 0);
+        for (int c = 0; c < N; ++c) {
+            const int q = R.cell_part[c];
+            if (q < 0) continue;
+            sumT[q] += Tc[c];
+            cnt[q] += 1;
+            stored[q] += C[c] * (Tc[c] - Tinit[c]);
+            conv[q] += Gconv[c] * (Tc[c] - Ta);
+            rad[q] += Grad[c] * (Tc[c] - Ta);
+            ev[q] += evap[c];
+            so[q] += src[c] + fixedInjection[c];
+        }
+        for (int q = 0; q < P; ++q) {
+            R.part_mean_T[q].push_back(round3(cnt[q] ? sumT[q] / cnt[q] : Ta));
+            R.part_stored_J[q].push_back(stored[q]);
+            R.part_conv_W[q].push_back(conv[q]);
+            R.part_rad_W[q].push_back(rad[q]);
+            R.part_evap_W[q].push_back(ev[q]);
+            R.part_source_W[q].push_back(so[q]);
+        }
+        for (auto& f : R.flows) f.W.push_back(0.0);
+        for (int c = 0; c < N; ++c) {
+            if (R.cell_part[c] < 0) continue;
+            for (int o : {c + 1, c + nx}) {
+                if (o >= N || (o == c + 1 && (c % nx) == nx - 1) || R.cell_part[o] < 0 || R.cell_part[o] == R.cell_part[c]) continue;
+                const double G = (o == c + 1) ? GE[c] : GN[c];
+                const int a = R.cell_part[c], bb = R.cell_part[o];
+                const double q = G * (Tc[c] - Tc[o]);  // de c hacia o
+                auto& f = R.flows[flowIndex[{std::min(a, bb), std::max(a, bb)}]];
+                f.W.back() += (a < bb) ? q : -q;
+            }
+        }
+        double tc = 0;
+        for (int c : contact) tc += Tc[c];
+        tc /= contact.size();
+        double tp = 0;
+        for (int c : probe) tp += Tc[c];
+        tp /= probe.size();
+        R.T_contact.push_back(round3(tc));
+        R.T_probe.push_back(round3(tp));
+        const double shown = std::round(reading / resT) * resT + sc.thermometer_offset_C;
+        R.T_reading.push_back(round3(shown));
+        R.balance_J.push_back(balance);
+        const double nD = sample->index(kSodiumD_um, tc).real();
+        const double n20 = nD - (waterIndex(kSodiumD_um, shown) - waterIndex(kSodiumD_um, kReferenceT_C));
+        R.nD_true.push_back(nD);
+        R.nD20_est.push_back(n20);
+        R.brix_est.push_back(brixFromIndex20(n20));
+    };
+
+    std::vector<double> zeroN(N, 0.0);
+    record(0.0, T, zeroN, zeroN, zeroN, 0.0);
+    R.snapshot_t.push_back(0.0);
+    R.snapshots.emplace_back(T.begin(), T.end());
+
+    for (int step = 1; step <= steps; ++step) {
+        const double t = step * sc.dt_s, dt = sc.dt_s;
+        // Fuentes activas.
+        std::fill(srcW.begin(), srcW.end(), 0.0);
+        std::fill(fixed.begin(), fixed.end(), 0);
+        for (const auto& a : srcs) {
+            const auto& s = *a.src;
+            if (t <= s.t_on || t > s.t_off) continue;
+            if (s.type == "temperatura") {
+                for (int c : a.cells) {
+                    fixed[c] = 1;
+                    fixedT[c] = s.value;
+                }
+            } else if (s.type == "potencia") {
+                double Ctot = 0;
+                for (int c : a.cells) Ctot += C[c];
+                for (int c : a.cells) srcW[c] += s.value * C[c] / Ctot;  // reparto por volumen
+            } else {
+                for (std::size_t k = 0; k < a.cells.size(); ++k) srcW[a.cells[k]] += s.value * a.area[k];
+            }
+        }
+        if (laserHeat > 0 && !contact.empty())
+            for (int c : contact) srcW[c] += laserHeat / contact.size();
+        // Evaporación (explícita).
+        for (int c = 0; c < N; ++c) evapW[c] = Aevap[c] > 0 ? Aevap[c] * evapFlux(T[c]) : 0.0;
+
+        // Sistema A·T = b.
+        for (int c = 0; c < N; ++c) {
+            if (R.cell_part[c] < 0) {
+                diag[c] = 1;
+                b[c] = Ta;
+                continue;
+            }
+            double g = Gconv[c] + Grad[c];
+            if (c % nx != nx - 1) g += GE[c];
+            if (c % nx != 0) g += GE[c - 1];
+            if (c + nx < N) g += GN[c];
+            if (c - nx >= 0) g += GN[c - nx];
+            diag[c] = C[c] / dt + g;
+            b[c] = C[c] / dt * T[c] + (Gconv[c] + Grad[c]) * Ta + srcW[c] - evapW[c];
+        }
+        // Celdas de temperatura impuesta.
+        const auto coupling = [&](int c, int o) -> double {
+            if (o < 0 || o >= N || R.cell_part[o] < 0 || R.cell_part[c] < 0) return 0.0;
+            if (o == c + 1 && c % nx != nx - 1) return GE[c];
+            if (o == c - 1 && c % nx != 0) return GE[o];
+            if (o == c + nx) return GN[c];
+            if (o == c - nx) return GN[o];
+            return 0.0;
+        };
+        for (int c = 0; c < N; ++c) {
+            if (!fixed[c]) continue;
+            diag[c] = 1;
+            b[c] = fixedT[c];
+            for (int o : {c + 1, c - 1, c + nx, c - nx}) {
+                const double G = coupling(c, o);
+                if (G > 0 && !fixed[o]) b[o] += G * fixedT[c];
+            }
+        }
+        // Coeficientes de vecinos (0 si el vecino es aire, está fijo o la celda está fija).
+        for (int c = 0; c < N; ++c) {
+            const bool act = R.cell_part[c] >= 0 && !fixed[c];
+            const int nb[4] = {c + 1, c - 1, c + nx, c - nx};
+            for (int k = 0; k < 4; ++k) {
+                const int o = nb[k];
+                const double G = act ? coupling(c, o) : 0.0;
+                Gnb[4 * c + k] = (G > 0 && !fixed[o]) ? G : 0.0;
+            }
+        }
+        // Cholesky en banda (orden columna a columna: m = i·nz + j, semiancho de banda nz). La matriz
+        // solo cambia cuando cambia el conjunto de celdas de temperatura impuesta.
+        if (!factored || fixed != factoredFixed) {
+            const int bw = nz;
+            Lb.assign(static_cast<std::size_t>(N) * (bw + 1), 0.0);
+            const auto at = [&](int i, int k) -> double& { return Lb[static_cast<std::size_t>(i) * (bw + 1) + (i - k)]; };
+            for (int c = 0; c < N; ++c) {
+                const int m = (c % nx) * nz + c / nx;
+                at(m, m) = diag[c];
+                if (Gnb[4 * c + 1] != 0) at(m, m - nz) = -Gnb[4 * c + 1];  // vecino x−1
+                if (Gnb[4 * c + 3] != 0) at(m, m - 1) = -Gnb[4 * c + 3];   // vecino z−1
+            }
+            for (int j = 0; j < N; ++j) {
+                const int k0 = std::max(0, j - bw);
+                double sjj = at(j, j);
+                for (int k = k0; k < j; ++k) sjj -= at(j, k) * at(j, k);
+                if (!(sjj > 0)) throw std::runtime_error("térmico: matriz no definida positiva");
+                const double ljj = std::sqrt(sjj);
+                at(j, j) = ljj;
+                for (int i = j + 1; i <= std::min(N - 1, j + bw); ++i) {
+                    double sij = at(i, j);
+                    for (int k = std::max(0, i - bw); k < j; ++k) sij -= at(i, k) * at(j, k);
+                    at(i, j) = sij / ljj;
+                }
+            }
+            factored = true;
+            factoredFixed = fixed;
+        }
+        {
+            const int bw = nz;
+            const auto L = [&](int i, int k) { return Lb[static_cast<std::size_t>(i) * (bw + 1) + (i - k)]; };
+            for (int c = 0; c < N; ++c) y[(c % nx) * nz + c / nx] = b[c];
+            for (int i = 0; i < N; ++i) {
+                double v = y[i];
+                for (int k = std::max(0, i - bw); k < i; ++k) v -= L(i, k) * y[k];
+                y[i] = v / L(i, i);
+            }
+            for (int i = N - 1; i >= 0; --i) {
+                double v = y[i];
+                for (int k = i + 1; k <= std::min(N - 1, i + bw); ++k) v -= L(k, i) * y[k];
+                y[i] = v / L(i, i);
+            }
+            for (int c = 0; c < N; ++c) x[c] = y[(c % nx) * nz + c / nx];
+        }
+
+        // Energía que inyectan las celdas de temperatura impuesta (lo necesario para mantenerlas).
+        std::vector<double> inj(N, 0.0);
+        for (int c = 0; c < N; ++c) {
+            if (!fixed[c]) continue;
+            double q = C[c] * (x[c] - T[c]) / dt + (Gconv[c] + Grad[c]) * (x[c] - Ta) + evapW[c] - srcW[c];
+            for (int o : {c + 1, c - 1, c + nx, c - nx}) q += coupling(c, o) * (x[c] - (o >= 0 && o < N ? x[o] : 0));
+            inj[c] = q;
+        }
+        double power = 0;
+        for (int c = 0; c < N; ++c) {
+            if (R.cell_part[c] < 0) continue;
+            power += srcW[c] + inj[c] - evapW[c] - (Gconv[c] + Grad[c]) * (x[c] - Ta);
+        }
+        cumulativeIn += power * dt;
+        T.swap(x);
+        for (int c = 0; c < N; ++c)
+            if (R.cell_part[c] < 0) T[c] = Ta;
+
+        // Termómetro (primer orden, implícito).
+        double tp = 0;
+        for (int c : probe) tp += T[c];
+        tp /= probe.size();
+        reading = (reading + dt / tau * tp) / (1 + dt / tau);
+
+        if (step % every == 0 || step == steps) {
+            double E = 0;
+            for (int c = 0; c < N; ++c) E += C[c] * T[c];
+            record(t, T, evapW, srcW, inj, (E - E0) - cumulativeIn);
+        }
+        if (step % snapEvery == 0 || step == steps) {
+            if (R.snapshot_t.empty() || R.snapshot_t.back() < t - 1e-9) {
+                R.snapshot_t.push_back(t);
+                std::vector<float> f(N);
+                for (int c = 0; c < N; ++c) f[c] = static_cast<float>(T[c]);
+                R.snapshots.push_back(std::move(f));
+            }
+        }
+    }
+    // Instante a partir del cual el error en °Brix queda por debajo de 0,1.
+    R.t_brix_ok = -1;
+    for (std::size_t k = R.t.size(); k-- > 0;) {
+        if (!std::isfinite(R.brix_est[k]) || !std::isfinite(R.brix_true) || std::fabs(R.brix_est[k] - R.brix_true) >= 0.1) {
+            if (k + 1 < R.t.size()) R.t_brix_ok = R.t[k + 1];
+            break;
+        }
+        if (k == 0) R.t_brix_ok = 0;
+    }
+    return R;
+}
+
+json::Value ThermalResult::toJson(bool include_snapshots) const {
+    using json::Value;
+    Value v = Value::object();
+    v["escenario"] = scenario.toJson();
+    Value& g = v["malla"];
+    g["nx"] = nx;
+    g["nz"] = nz;
+    g["x0_mm"] = x0;
+    g["z0_mm"] = z0;
+    g["dx_mm"] = dx;
+    g["pieza"] = Value::array(cell_part);
+    Value ps = Value::array();
+    for (std::size_t p = 0; p < parts.size(); ++p) {
+        const auto& i = parts[p];
+        Value pj = Value::object();
+        pj["indice"] = static_cast<int>(p);
+        pj["nombre"] = i.name;
+        pj["rol"] = i.role;
+        pj["material"] = i.material;
+        pj["k_W_mK"] = i.props.k;
+        pj["rho_kg_m3"] = i.props.rho;
+        pj["c_J_kgK"] = i.props.c;
+        pj["emisividad"] = i.props.emissivity;
+        pj["difusividad_mm2_s"] = i.props.diffusivity() * 1e6;
+        pj["area_seccion_mm2"] = i.area_mm2;
+        pj["profundidad_mm"] = i.depth_mm;
+        pj["volumen_cm3"] = i.volume_cm3;
+        pj["masa_g"] = i.mass_g;
+        pj["capacidad_calorifica_J_K"] = i.heat_capacity_J_K;
+        pj["T_inicial_C"] = i.T0;
+        Value& s = pj["series"];
+        s["T_media_C"] = Value::array(part_mean_T[p]);
+        s["energia_almacenada_J"] = Value::array(part_stored_J[p]);
+        s["conveccion_W"] = Value::array(part_conv_W[p]);
+        s["radiacion_W"] = Value::array(part_rad_W[p]);
+        s["evaporacion_W"] = Value::array(part_evap_W[p]);
+        s["fuentes_W"] = Value::array(part_source_W[p]);
+        ps.push(pj);
+    }
+    v["piezas"] = ps;
+    Value fl = Value::array();
+    for (const auto& f : flows) {
+        Value fj = Value::object();
+        fj["de"] = parts[f.a].role;
+        fj["a"] = parts[f.b].role;
+        fj["W"] = Value::array(f.W);
+        fl.push(fj);
+    }
+    v["flujos_entre_piezas"] = fl;
+    Value& s = v["series"];
+    s["t_s"] = Value::array(t);
+    s["T_contacto_C"] = Value::array(T_contact);
+    s["T_sonda_C"] = Value::array(T_probe);
+    s["T_lectura_termometro_C"] = Value::array(T_reading);
+    s["balance_energia_J"] = Value::array(balance_J);
+    s["nD_real"] = Value::array(nD_true);
+    s["nD20_estimado"] = Value::array(nD20_est);
+    s["brix_estimado"] = Value::array(brix_est);
+    Value& m = v["medida"];
+    m["muestra"] = sample;
+    m["nD20_real"] = nD20_true;
+    m["brix_real"] = std::isfinite(brix_true) ? Value(brix_true) : Value();
+    m["t_error_brix_menor_0_1_s"] = t_brix_ok;
+    m["zona_contacto_mm"] = Value::array(std::vector<double>{contact_zone_x0, contact_zone_x1});
+    m["laser_W_en_muestra"] = laser_W_into_sample;
+    if (include_snapshots) {
+        Value& sn = v["instantaneas"];
+        sn["t_s"] = Value::array(snapshot_t);
+        Value fr = Value::array();
+        for (const auto& f : snapshots) {
+            Value a = Value::array();
+            for (float x : f) a.push(std::round(x * 1e5) / 1e5);  // 1e-5 °C: el campo |q| = k|∇T| lo necesita
+            fr.push(a);
+        }
+        sn["T_C"] = fr;
+    }
+    return v;
+}
+
+}  // namespace ortmk

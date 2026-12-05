@@ -8,6 +8,9 @@
 #include <vector>
 
 #include "ortmk/Analysis.hpp"
+#include "ortmk/Design.hpp"
+#include "ortmk/LaserOptics.hpp"
+#include "ortmk/Thermal.hpp"
 #include "ortmk/Instrument.hpp"
 #include "ortmk/Json.hpp"
 #include "ortmk/Numerics.hpp"
@@ -417,6 +420,150 @@ TEST(numerica_brent_y_lm) {
     const auto x = solveLinear({{2, 1}, {1, 3}}, {3, 5});
     CHECK_ABS(x[0], 0.8, 1e-14);
     CHECK_ABS(x[1], 1.4, 1e-14);
+}
+
+// ---- modelos caseros (diseño exportado del CAD) ---------------------------------------------------
+namespace {
+const std::string kM1 = std::string(ORTMK_SOURCE_DIR) + "/../modelos/M1_minimo/diseno.json";
+
+DesignPart rect(const std::string& role, const std::string& mat, double x0, double z0, double x1, double z1, double depth) {
+    DesignPart p;
+    p.name = role;
+    p.role = role;
+    p.material = mat;
+    p.depth_mm = depth;
+    p.polygons = {{{x0, z0}, {x1, z0}, {x1, z1}, {x0, z1}}};
+    return p;
+}
+}  // namespace
+
+TEST(diseno_json_y_poligonos) {
+    Design d;
+    d.parts.push_back(rect("base", "aluminio", 0, 0, 10, 4, 20));
+    d.laser.origin = {-50, 0};
+    d.laser.direction = {1, 0};
+    d.screen.origin = {50, 0};
+    d.screen.direction = {0, 1};
+    const Design e = Design::fromJson(json::parse(json::dump(d.toJson())));
+    CHECK(e.parts.size() == 1);
+    CHECK_ABS(e.parts[0].area_mm2(), 40.0, 1e-12);
+    CHECK(e.parts[0].contains({5, 2}));
+    CHECK(!e.parts[0].contains({11, 2}));
+    CHECK_ABS(polygonArea(e.parts[0].polygons[0]), 40.0, 1e-12);
+    CHECK_ABS(distanceToBoundary(e.parts[0].polygons[0], {5, 2}), 2.0, 1e-12);
+    CHECK_THROWS(e.require("prisma"));
+}
+
+TEST(m1_optica_borde_en_el_angulo_critico) {
+    const LaserRefractometer lr(Design::load(kM1));
+    for (const char* spec : {"agua", "sacarosa:20", "sacarosa:50"}) {
+        const SamplePtr s = makeSample(spec);
+        const LaserResult r = lr.simulate(*s, 20, 20, 2001, 0);
+        CHECK(std::isfinite(r.edge_s));
+        CHECK_ABS(std::sin(r.theta_c_deg * kDeg), r.n_sample / r.n_prism, 1e-12);
+        // Inversa del mapa pantalla ↔ índice.
+        CHECK_ABS(lr.indexForScreen(r.edge_s, r.lambda_nm, 20), r.n_sample, 2e-6);
+        CHECK(r.n_min < 1.33 && r.n_max > 1.45);
+        CHECK(r.edge_blur_mm < 0.5);
+    }
+    // Más índice ⇒ el borde se desplaza hacia s mayores.
+    CHECK(lr.screenForIndex(1.40, 650, 20) > lr.screenForIndex(1.35, 650, 20));
+}
+
+TEST(m1_regla_cero_con_agua) {
+    const LaserRefractometer lr(Design::load(kM1));
+    const double sw = lr.screenForIndex(makeSample("agua")->index(0.65, 22).real(), 650, 22);
+    const double ss = lr.screenForIndex(makeSample("sacarosa:15")->index(0.65, 22).real(), 650, 22);
+    RulerCalibration cal;
+    cal.has_water = true;
+    cal.water = {sw + 0.7, 22};  // la regla está corrida 0,7 mm: el cero con agua lo corrige
+    const RulerResult w = interpretRuler(lr, {sw + 0.7, 22}, cal);
+    CHECK_ABS(w.nD20, waterIndex(kSodiumD_um, 20), 1e-6);
+    const RulerResult r = interpretRuler(lr, {ss + 0.7, 22}, cal);
+    CHECK_ABS(r.brix, 15.0, 0.15);  // ATC con el coeficiente del agua y dispersión del agua
+}
+
+TEST(m1_incertidumbre_dominada_por_la_lectura) {
+    const LaserRefractometer lr(Design::load(kM1));
+    const UncertaintyBudget b = uncertaintyBudget(lr, *makeSample("sacarosa:20"), 22, 0.5);
+    CHECK(b.u_n > 3e-4 && b.u_n < 3e-3);
+    CHECK_ABS(b.U_n, 2 * b.u_n, 1e-15);
+    double s2 = 0;
+    for (const auto& i : b.items) s2 += i.u_n * i.u_n;
+    CHECK_ABS(std::sqrt(s2), b.u_n, 1e-15);
+}
+
+TEST(termico_aislado_conserva_energia_y_equilibra) {
+    Design d;
+    d.parts.push_back(rect("prisma", "N-BK7", -10, -8, 10, 0, 20));
+    d.parts.push_back(rect("base", "aluminio", -10, 0, 10, 4, 20));
+    ThermalScenario sc;
+    sc.h_conv = 0;
+    sc.radiation = false;
+    sc.evaporation = false;
+    sc.T_initial["prisma"] = 30;
+    sc.T_initial["base"] = 10;
+    sc.duration_s = 4000;
+    sc.dt_s = 2;
+    sc.dx_mm = 0.5;
+    sc.snapshots = 3;
+    const ThermalResult r = simulateThermal(d, sc);
+    const double C1 = r.parts[0].heat_capacity_J_K, C2 = r.parts[1].heat_capacity_J_K;
+    const double Teq = (30 * C1 + 10 * C2) / (C1 + C2);
+    const std::size_t L = r.t.size() - 1;
+    CHECK_ABS(r.part_mean_T[0][L], Teq, 2e-3);
+    CHECK_ABS(r.part_mean_T[1][L], Teq, 2e-3);
+    CHECK_ABS(r.part_stored_J[0][L] + r.part_stored_J[1][L], 0.0, 1e-6);
+    CHECK_ABS(r.balance_J[L], 0.0, 1e-6);
+    // Capacidades calorífica: ρ c V.
+    CHECK_ABS(C1, 2510 * 858 * (20e-3 * 8e-3 * 20e-3), 1e-9);
+    // Al principio el calor va del prisma (caliente) a la base.
+    CHECK(r.flows.size() == 1 && r.flows[0].W[1] > 0);
+}
+
+TEST(termico_estacionario_con_conveccion) {
+    // Placa de 1 mm calentada con 0,1 W: en estacionario la potencia sale toda por convección.
+    Design d;
+    d.parts.push_back(rect("base", "aluminio", -20, 0, 20, 2, 30));
+    ThermalScenario sc;
+    sc.radiation = false;
+    sc.evaporation = false;
+    sc.h_conv = 10;
+    sc.duration_s = 20000;
+    sc.dt_s = 20;
+    sc.dx_mm = 0.5;
+    sc.snapshots = 2;
+    HeatSource h;
+    h.type = "potencia";
+    h.role = "base";
+    h.value = 0.1;
+    sc.sources.push_back(h);
+    const ThermalResult r = simulateThermal(d, sc);
+    const std::size_t L = r.t.size() - 1;
+    // Área expuesta: arriba y abajo (40×30), extremos (2×30) y caras ±y de la sección (40×2).
+    const double A = (2 * 40 * 30 + 2 * 2 * 30 + 2 * 40 * 2) * 1e-6;
+    CHECK_ABS(r.part_conv_W[0][L], 0.1, 1e-3);
+    CHECK_ABS(r.part_mean_T[0][L] - sc.T_ambient, 0.1 / (10 * A), 2e-3);
+    CHECK_ABS(r.balance_J[L], 0.0, 1e-4);
+}
+
+TEST(termico_m1_muestra_fria_se_calienta) {
+    ThermalScenario sc;
+    sc.sample = "sacarosa:12";
+    sc.T_sample0 = 8;
+    sc.duration_s = 300;
+    sc.dt_s = 1;
+    sc.dx_mm = 0.5;
+    sc.snapshots = 4;
+    const ThermalResult r = simulateThermal(Design::load(kM1), sc);
+    const std::size_t L = r.t.size() - 1;
+    CHECK(r.T_contact[0] < 10 && r.T_contact[L] > 18);
+    CHECK(r.T_contact[L] < sc.T_ambient);
+    CHECK(r.snapshots.size() == 4);
+    CHECK(std::fabs(r.balance_J[L]) < 1e-5);
+    CHECK_ABS(r.brix_true, 12.0, 1e-6);
+    CHECK(std::fabs(r.brix_est[0] - 12.0) > 0.3);  // al principio el termómetro miente
+    CHECK(std::fabs(r.brix_est[L] - 12.0) < 0.1);
 }
 
 int main() {

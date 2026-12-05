@@ -1,0 +1,444 @@
+% O_RTMk — Modelo M1 (mínimo): láser, prisma, muestra y termómetro.
+% Compilar con pdfLaTeX (dos veces):  pdflatex m1_minimo.tex
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{babel}
+\babelprovide[import,main,hyphenrules=spanish nohyphenation]{spanish}
+
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage{listings}
+\usepackage{microtype}
+\usepackage[hyphens]{url}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\emergencystretch}{3em}
+\newcommand{\archivo}[1]{\texttt{\hyphenchar\font=`\-\relax #1}}
+\newcommand{\dd}{\mathrm{d}}
+\graphicspath{{figuras/}}
+\lstset{basicstyle=\ttfamily\small, columns=fullflexible, keepspaces=true, breaklines=true,
+  frame=single, framerule=0.3pt, rulecolor=\color{gray!60}, backgroundcolor=\color{gray!6},
+  extendedchars=true, inputencoding=utf8,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1 {°}{{\textdegree}}1
+           {→}{{$\to$}}1 {θ}{{$\theta$}}1 {σ}{{$\sigma$}}1 {≈}{{$\approx$}}1 {–}{{--}}1
+           {·}{{$\cdot$}}1 {²}{{$^2$}}1 {³}{{$^3$}}1 {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1}
+
+\title{\textbf{O\_RTMk — Modelo M1 (mínimo)}\\[4pt]
+  \large Refractómetro casero de láser, prisma y regla, sin control de temperatura:\\
+  diseño en CAD, cálculo del motor a partir del CAD e interfaz de visualización}
+\author{Juan José García Gil\thanks{Desarrollado con la ayuda de Claude (Anthropic), un asistente
+  de inteligencia artificial, a través de Claude Code.}}
+\date{Diciembre de 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+% =====================================================================================
+\section{Los tres modelos y el lugar del M1}
+
+O\_RTMk se plantea en tres modelos caseros que se ajustan a un presupuesto creciente:
+
+\begin{description}
+  \item[M1 — mínimo.] Un puntero láser, un prisma, la muestra en un pocillo y una regla en una
+    pantalla. No se controla la temperatura: solo se mide con un termómetro de sonda barato
+    (±1~°C) y se corrige con la compensación automática (ATC). Es el objeto de este documento.
+  \item[M2 — intermedio.] (Pendiente.) Detector lineal o cámara en lugar de la regla a ojo y
+    estabilización térmica pasiva o sencilla.
+  \item[M3 — financiación completa.] (Pendiente.) Es el diseño de referencia que ya modela el
+    motor (sensor lineal TCD1304, LED de 589~nm, prisma N-SF11, control Peltier), descrito en
+    \archivo{docs/modelo\_fisico.pdf}.
+\end{description}
+
+Lo que distingue al M1 es que \emph{el motor no inventa la geometría}: hace las cuentas sobre la
+sección que se exporta del CAD (FreeCAD). Si se mueve el láser, se cambia el pocillo o se usa
+otro material para la placa en FreeCAD, la óptica, el mapa de calor y la incertidumbre cambian
+en consecuencia.
+
+\subsection{Lista de materiales orientativa}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{lXr}
+\toprule
+Pieza & Especificación en el CAD & Coste aprox.\\
+\midrule
+Puntero láser rojo & 650~nm, $\le 5$~mW (clase 3R o inferior), haz Ø~2~mm & 5--8~€\\
+Prisma equilátero & N-BK7, 25~mm de lado y 25~mm de largo & 8--15~€\\
+Varilla de vidrio & Ø~4~mm (vale un trozo de varilla de agitar o una pipeta) & 1~€\\
+Placa base & aluminio 60×40×6~mm con taladro pasante Ø~18~mm (pocillo) y taladro lateral Ø~3,2~mm para la sonda & 3--6~€\\
+Termómetro & digital de sonda de acero inox. Ø~3~mm, ±1~°C, 0,1~°C & 4--8~€\\
+Pantalla & cartulina blanca mate con regla milimetrada impresa & $<1$~€\\
+Soportes & madera/contrachapado, pinzas, plastilina & 2--5~€\\
+\midrule
+\multicolumn{2}{l}{\textbf{Total}} & \textbf{25--45~€}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Seguridad.} Un puntero de 5~mW puede dañar la retina: no mirar nunca el haz ni sus
+reflexiones especulares, usar una pantalla mate y trabajar con el haz por debajo de la altura de
+los ojos. No usar punteros de potencia superior a la indicada.
+
+% =====================================================================================
+\section{Cómo funciona}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{m1_geometria.pdf}
+  \caption{Sección del CAD por el plano de incidencia ($y=0$) con el abanico calculado por el
+  motor para sacarosa al 20~\% a 22~°C. El láser (izquierda) atraviesa la varilla, que abre el
+  haz en abanico; los rayos inciden en la cara superior del prisma (bajo la muestra) con ángulos
+  entre 58,8° y 79,9°. Los que superan el ángulo crítico se reflejan totalmente y salen por la
+  cara derecha hacia la pantalla; los demás pasan en gran parte a la muestra (naranja).}
+  \label{fig:geo}
+\end{figure}
+
+El principio es el del refractómetro de Abbe por reflexión: en la cara de medida, la luz que
+llega desde el vidrio (índice $n_p$) con ángulo $\theta$ mayor que el crítico
+\begin{equation}
+  \theta_c = \arcsin\frac{n_s}{n_p}
+\end{equation}
+se refleja totalmente; por debajo, la mayor parte se transmite a la muestra (índice $n_s$). Con
+un haz \emph{colimado} solo habría un ángulo; la varilla de vidrio actúa como lente cilíndrica
+de foco muy corto y convierte el haz en un abanico que cubre un intervalo de ángulos. En la
+pantalla aparece así una zona brillante (reflexión total) y otra tenue separadas por un quiebre,
+cuya posición $s$ en la regla depende de $n_s$.
+
+\subsection{Del CAD al motor}
+
+\begin{enumerate}
+  \item \archivo{cad/parametros\_m1.json} contiene las cotas de partida.
+    \archivo{cad/m1\_cad.py} construye el modelo de FreeCAD con una hoja \emph{Parametros} y
+    las piezas ligadas a ella; coloca el láser, la varilla y la pantalla con óptica de rayos
+    para que el abanico cubra $n = 1{,}33$--$1{,}50$, comprueba que ninguna pieza se solapa y
+    exporta \archivo{M1\_minimo.FCStd} y \archivo{M1\_minimo.step}.
+  \item Cada objeto lleva propiedades \texttt{OrtmkRol} (prisma, muestra, base, termometro,
+    laser, varilla, pantalla) y \texttt{OrtmkMaterial}; el láser, la pantalla y la sonda llevan
+    además su especificación (longitud de onda, potencia, polarización, divergencia, división
+    de la regla, exactitud y constante de tiempo del termómetro…).
+  \item \archivo{cad/exportar\_diseno.py} lee el documento \emph{tal como esté} (aunque se haya
+    editado a mano), corta cada sólido por el plano $y=0$ y escribe
+    \archivo{diseno.json}: polígonos de la sección, posición y dirección del láser, centro y
+    radio de la varilla, origen y sentido de la regla, punta de la sonda. Como profundidad de
+    cada pieza exporta $V/A$ (volumen real del sólido entre área de la sección), con lo que el
+    modelo bidimensional conserva la masa y la capacidad calorífica reales aunque la pieza no
+    sea un prisma recto (el pocillo, los cilindros).
+  \item El motor (\texttt{ortmk optica|regla|incertidumbre|termico -{}-diseno diseno.json})
+    hace todas las cuentas sobre esa geometría. La interfaz C\# llama al motor y lo dibuja.
+  \item Cada pieza tiene además color y transparencia propios (propiedades \texttt{OrtmkColor} y
+    \texttt{OrtmkAlfa}, y una \texttt{OrtmkDescripcion} de qué es y cómo se fabrica). Para que
+    FreeCAD guarde los colores en el \archivo{.FCStd} y en el STEP, el script se ejecuta con la
+    interfaz gráfica (basta un servidor X virtual); con \texttt{freecadcmd} se genera la
+    geometría sin colores. El exportador escribe también, para cada sólido, su malla de
+    triángulos (\texttt{solidos3d}), que la interfaz y las figuras~\ref{fig:3d} dibujan en 3D.
+\end{enumerate}
+
+\begin{lstlisting}
+DISPLAY=:0 freecad modelos/M1_minimo/cad/m1_cad.py   # con colores (o freecadcmd, sin ellos)
+freecadcmd modelos/M1_minimo/cad/exportar_diseno.py  # FreeCAD → diseno.json
+engine/cmake-build-release/ortmk optica --diseno modelos/M1_minimo/diseno.json --muestra sacarosa:20 --T 22
+\end{lstlisting}
+
+% =====================================================================================
+\section{Modelo óptico del láser}
+
+\paragraph{Haz.} El puntero se modela como un haz gaussiano de diámetro $2w$ ($1/e^2$) con
+$N$ rayos (4001 por defecto) repartidos en $\pm 1{,}5\,w$ con peso
+$\exp(-2x^2/w^2)$. La divergencia del puntero (1~mrad) se trata después como desenfoque.
+
+\paragraph{Varilla, prisma y pantalla.} Cada rayo se refracta en la varilla (circunferencia de
+radio $r$, índice de su vidrio a $\lambda$) aplicando la ley de Snell y las pérdidas de Fresnel
+para la polarización del láser; entra en el prisma por el polígono exportado del CAD y se sigue
+hasta 10 interacciones: en la cara de medida, en contacto con la muestra, se aplica Fresnel con
+índice complejo de la muestra (reflexión total por encima de $\theta_c$, transmisión parcial por
+debajo, atenuación si absorbe); en caras al aire hay reflexión total o salida; en caras en
+contacto con otra pieza del CAD (la placa) el rayo se pierde. A la salida se intersecta con el
+segmento de la pantalla y se anota la coordenada $s$ de la regla. El índice del prisma incluye
+la fórmula térmica de Schott para N-BK7.
+
+\paragraph{Correspondencia $s \leftrightarrow n$.} Con la muestra sustituida por un espejo
+ideal se trazan 6001 rayos y se agrupan por ángulo interno $\theta$ para obtener $s(\theta)$
+(media ponderada) y su dispersión $\sigma_s(\theta)$, el desenfoque geométrico del quiebre: los
+rayos que llegan con el mismo $\theta$ pero por puntos distintos de la cara no caen exactamente
+en el mismo sitio. De ahí $s(n) = s(\theta = \arcsin(n/n_p))$ y su inversa, que es lo que usa la
+lectura de la regla. El perfil de intensidad en la pantalla se obtiene depositando la potencia
+de cada rayo con un núcleo gaussiano de anchura igual a dos veces el espaciado típico entre
+rayos (evita el \emph{aliasing} de un histograma).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{m1_perfiles.pdf}
+  \caption{Perfil sobre la regla a 20~°C para agua y sacarosa al 10, 20, 40 y 60~\%. La línea
+  discontinua es la posición calculada del quiebre. Por debajo del borde la intensidad no es
+  nula: la reflexión parcial de Fresnel crece al acercarse a $\theta_c$.}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lr}
+\toprule
+Magnitud (sacarosa 20~\%, 22~°C) & Valor\\
+\midrule
+$n_p$ (N-BK7, 650~nm) & 1,51452\\
+$n_s$ (650~nm) & 1,36198\\
+ángulo crítico & 64,06°\\
+intervalo medible & $n = 1{,}296$--$1{,}491$\\
+posición del borde & 25,1~mm\\
+sensibilidad $\dd n/\dd s$ & $2{,}5\times10^{-3}$ por mm ($\approx 1{,}8$~°Bx/mm)\\
+desenfoque del quiebre $\sigma$ & 0,04~mm (geometría + divergencia)\\
+luz que entra en la muestra & 8~\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Bordes calculados a 20~°C: agua 13,3~mm; 10~\% 19,0~mm; 20~\% 25,2~mm; 40~\% 40,2~mm;
+60~\% 60,6~mm.
+
+% =====================================================================================
+\section{Lectura de la regla y calibración}
+
+Se leen dos posiciones: el borde con agua destilada $s_w$ a $T_w$ y el borde con la muestra
+$s$ a $T$ (la del termómetro). El cero con agua corrige el desplazamiento de la regla (montaje,
+láser algo girado):
+\begin{equation}
+  \Delta = s_w - s_{\text{CAD}}\big(n_w(\lambda, T_w)\big), \qquad
+  n(\lambda,T) = s_{\text{CAD}}^{-1}(s - \Delta).
+\end{equation}
+Con un segundo patrón (p.~ej. sacarosa al 20~\%) se corrige además la escala (ajuste lineal de
+dos puntos). El índice a 650~nm se lleva a la línea D del sodio con la dispersión del agua y a
+20~°C con la ATC del agua:
+\begin{equation}
+  n_D(T) = n(\lambda,T) + [n_w(589,T) - n_w(\lambda,T)], \qquad
+  n_D^{20} = n_D(T) - [n_w(589,T) - n_w(589,20)],
+\end{equation}
+y los °Brix salen de la tabla ICUMSA.
+
+% =====================================================================================
+\section{Modelo térmico}
+
+\subsection{Ecuaciones}
+
+Sobre la sección del CAD se construye una malla regular de lado $\Delta x$ (0,4~mm por defecto;
+219×72 celdas). Cada celda toma el material de la pieza que la contiene (prioridad: sonda,
+muestra, placa, prisma). Para la celda $i$, de volumen $V_i = \Delta x^2 d_i$ ($d_i$ la
+profundidad efectiva de su pieza):
+\begin{equation}
+  \rho_i c_i V_i \frac{\dd T_i}{\dd t} = \sum_j G_{ij}(T_j - T_i)
+   - (G^{\text{conv}}_i + G^{\text{rad}}_i)(T_i - T_a) - q^{\text{evap}}_i + S_i .
+\end{equation}
+
+\begin{itemize}
+  \item \textbf{Conducción.} $G_{ij} = A_{ij} / \big(\tfrac{\Delta x}{2k_i} + \tfrac{\Delta x}{2k_j} + R''_{ij}\big)$
+    con $A_{ij} = \Delta x\,\min(d_i, d_j)$ y $R''_{ij}$ la resistencia de contacto entre piezas
+    distintas: $10^{-3}$~m²K/W para contacto seco entre sólidos (por defecto),
+    $10^{-5}$~m²K/W con pasta térmica, 0 con la muestra (el líquido moja).
+  \item \textbf{Convección natural} $h = 8$~W/m²K en las caras al aire (2~W/m²K bajo una tapa)
+    y \textbf{radiación} linealizada $h_r = 4\varepsilon\sigma T_a^3$ con la emisividad del
+    material (aluminio desnudo 0,09; vidrio 0,92; agua 0,95).
+  \item \textbf{Caras en $\pm y$.} Las piezas sólidas pierden además calor por sus caras
+    anterior y posterior, $2\Delta x^2 (h + h_r)$ por celda (modelo cuasi-3D tipo aleta).
+  \item \textbf{Evaporación} en la superficie libre de la muestra, por analogía de Lewis:
+    $h_m = h/(\rho_a c_{p,a} \mathrm{Le}^{2/3})$ y
+    $q'' = h_m L_v [a_w \rho_{v,\text{sat}}(T_s) - \phi\,\rho_{v,\text{sat}}(T_a)]$, con la
+    actividad del agua $a_w$ de Raoult para la sacarosa y la presión de saturación de Magnus.
+  \item \textbf{Fuentes}: potencia (W, repartida por volumen), flujo (W/m² en caras al aire) o
+    temperatura impuesta en una región y un intervalo de tiempo; la absorción del láser en la
+    muestra se reparte sobre la zona iluminada de la cara de medida.
+  \item \textbf{Termómetro}: la lectura sigue a la temperatura de la celda de la punta con un
+    retardo de primer orden ($\tau = 8$~s) y se redondea a su resolución.
+\end{itemize}
+
+\subsection{Resolución y comprobaciones}
+
+Integración implícita (Euler hacia atrás, incondicionalmente estable) con paso de 0,5~s. El
+sistema lineal es simétrico definido positivo; se resuelve con una factorización de Cholesky
+en banda (orden por columnas, semiancho $n_z$) que se calcula una vez por cada conjunto de
+celdas de temperatura impuesta y luego solo se aplica, con lo que 600~s de simulación tardan
+unos 1,5~s. El motor lleva la cuenta de la energía: $\sum C_i (T_i - T_i^0)$ menos la integral
+de fuentes y pérdidas debe ser cero, y lo es a $10^{-8}$~J. Las pruebas automáticas comprueban
+además que dos piezas aisladas llegan a la temperatura de equilibrio
+$\sum C_k T_k^0 / \sum C_k$ y que en régimen estacionario toda la potencia aplicada sale por
+convección con $\Delta T = P/(hA)$ exacto.
+
+\subsection{Escenario de referencia: muestra de nevera}
+
+Muestra de sacarosa al 12~\% a 8~°C en el pocillo, todo lo demás a 22~°C, aire al 50~\% de
+humedad. Es el caso más desfavorable habitual del M1.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{llrrr}
+\toprule
+Pieza & Material & Masa (g) & $C = mc$ (J/K) & $\alpha$ (mm²/s)\\
+\midrule
+prisma & N-BK7 & 16,9 & 14,5 & 0,52\\
+placa (base) & aluminio & 34,4 & 30,8 & 69\\
+muestra & sacarosa 12~\% & 1,06 & 4,1 & 0,14\\
+sonda & acero inox. & 2,36 & 1,2 & 4,1\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{m1_mapas.pdf}
+  \caption{Mapa de temperatura de la sección a 10, 40, 120 y 600~s. La muestra fría roba calor al
+  prisma y a la placa; la placa de aluminio, con el doble de capacidad calorífica que el prisma y
+  130 veces su difusividad, apenas se enfría y reparte el déficit de forma uniforme.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{m1_termico.pdf}
+  \caption{Izquierda: temperatura de la cara de medida en la zona iluminada, lectura del
+  termómetro (sonda en la placa) y media de cada pieza. Centro: calor que pasa entre piezas
+  (positivo en el sentido de la flecha). Derecha: error en °Brix que deja la ATC hecha con la
+  lectura del termómetro; la banda gris es $\pm0{,}1$~°Bx.}
+\end{figure}
+
+El error cae por debajo de 0,1~°Bx a los 104~s. A los 600~s la cara está a 21,1~°C y el
+termómetro marca 21,5~°C: la placa nunca está exactamente a la temperatura de la muestra porque
+esta sigue enfriándose por evaporación. Variantes (tiempo hasta error $<0{,}1$~°Bx):
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lr}
+\toprule
+Variante & $t$ (s)\\
+\midrule
+placa de aluminio (referencia) & 104\\
+placa de acrílico & 86\\
+aluminio con pasta térmica en prisma y sonda & 96\\
+termómetro metido en la muestra & 52\\
+tapa sobre el pocillo & 102\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Lo que limita la espera es la conducción dentro de la propia muestra
+($\tau \sim h^2/\alpha \approx 4^2/0{,}14 \approx 110$~s para 4~mm de altura), no la placa.
+Medir dentro de la muestra es lo que más ayuda. Que la placa de acrílico llegue algo antes al
+criterio no significa que la muestra se temple antes: el criterio compara la lectura de la sonda
+con la temperatura de la cara de medida, y con acrílico ambas se mueven juntas con el prisma. En
+cualquier caso, \textbf{esperar 2~minutos} con la muestra en el pocillo antes de leer basta para
+que el error térmico sea despreciable frente al de lectura.
+
+% =====================================================================================
+\section{Incertidumbre}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{m1_incertidumbre.pdf}
+  \caption{Contribuciones a la incertidumbre típica de $n_D^{20}$ (sacarosa 20~\%, 22~°C,
+  gradiente sonda–cara de 0,5~°C).}
+\end{figure}
+
+\begin{itemize}
+  \item Lectura de la regla (1~mm, rectangular) en la muestra y en el cero:
+    $7{,}3\times10^{-4}$ cada una. Juicio visual del quiebre ($\pm0{,}5$~mm):
+    $7{,}3\times10^{-4}$.
+  \item Dispersión 650$\to$589~nm supuesta igual a la del agua, con un $\pm20$~\% a priori:
+    $1{,}9\times10^{-4}$. Desenfoque del quiebre: $1{,}0\times10^{-4}$.
+  \item Termómetro ($\pm1$~°C): $5{,}6\times10^{-5}$; gradiente sonda–cara:
+    $2{,}8\times10^{-5}$; coeficiente térmico de la muestra distinto del del agua (±10~\% a
+    priori): $1{,}1\times10^{-5}$. La longitud de onda del láser ($\pm10$~nm) y la temperatura
+    del prisma son despreciables tras el cero con agua.
+\end{itemize}
+
+Combinadas: $u(n) = 1{,}3\times10^{-3}$, $U(k{=}2) = 2{,}6\times10^{-3}$, es decir
+\textbf{±1,5~°Bx} ($k=2$). La temperatura pesa poco en el M1: \emph{manda el ojo sobre la
+regla}. Para mejorar sin gastar: regla de 0,5~mm, pantalla más lejos (más mm por unidad de
+índice) y varias lecturas promediadas. El salto de calidad real (detector en lugar de ojo) es el
+M2.
+
+% =====================================================================================
+\input{montaje_m1.tex}
+
+% =====================================================================================
+\section{Procedimiento de medida}
+
+\begin{enumerate}
+  \item Montar el prisma sobre la placa con el pocillo centrado; encender el láser y comprobar
+    que el abanico ilumina la cara de medida y llega a la regla.
+  \item Llenar el pocillo con agua destilada; esperar 2~min; anotar el borde $s_w$ y la
+    temperatura $T_w$.
+  \item Secar, poner la muestra; esperar 2~min (más si sale de la nevera); anotar $s$ y $T$.
+  \item Opcional: repetir con un patrón de sacarosa conocido para corregir la escala.
+  \item Introducir las lecturas en la pestaña \emph{Medida} de la interfaz o usar
+    \texttt{ortmk regla -{}-diseno diseno.json -{}-agua $s_w$ -{}-T-agua $T_w$ -{}-posicion $s$ -{}-T $T$}.
+\end{enumerate}
+
+% =====================================================================================
+\section{Interfaz (C\#, Avalonia)}
+
+\archivo{interfaz/ORTMk.sln} (.NET 8, Avalonia 11.3). Lee el \archivo{diseno.json}, llama al
+motor (variable \texttt{ORTMK\_ENGINE} o \archivo{engine/cmake-build-release/ortmk}) y dibuja:
+
+En la barra superior se elige el \emph{tema} (claro, oscuro o el del sistema) y el color de
+acento; la elección se guarda en \archivo{\textasciitilde/.config/ortmk/interfaz.json}. Cada
+pestaña con dibujo tiene un selector de \emph{vista}: «Plano (sección)» o una vista 3D
+(isométrica, frontal, superior o lateral) con perspectiva cónica u ortográfica, y opción de
+cortar el conjunto por el plano del láser para ver el interior. En 3D se arrastra con el
+botón izquierdo para girar, con el derecho o el central para desplazar y con la rueda para
+acercar; al pasar el ratón por una pieza se ve qué es y cómo se fabrica.
+
+\begin{description}
+  \item[Diseño CAD.] Las piezas en 3D con los colores del CAD (o su sección), tabla de todas
+    las piezas con muestra de color, material, $k$, $\rho$, $c$, difusividad, masa ($\rho V$ con
+    el volumen real del sólido) y capacidad calorífica; especificación óptica y hoja de
+    parámetros. Botones para abrir el modelo en FreeCAD y re-exportarlo.
+  \item[Montaje.] La guía de la sección anterior paso a paso (texto, comprobación y
+    precaución), con las piezas del paso resaltadas, rotuladas y encuadradas en la vista 3D;
+    herramientas, consumibles y botón para abrir las plantillas imprimibles.
+  \item[Óptica.] El abanico se dibuja como una lámina de luz continua y translúcida (no como
+    rayos sueltos), más opaca donde llega más potencia a la pantalla y en naranja tenue donde la
+    luz se pierde; en 3D está en el plano del láser. Zona iluminada, perfil de intensidad sobre
+    la propia regla y en una gráfica, ángulo crítico, rango y sensibilidad.
+  \item[Térmico.] Escenario (muestra, temperaturas, humedad, $h$, material de la placa, pasta,
+    tapa, posición del termómetro, absorción del láser, dedos en el prisma, resistencia
+    calefactora). Mapa animado de temperatura, de incremento desde el inicio o de densidad de
+    flujo $|q| = k|\nabla T|$ (en plano o, en 3D, sobre el plano de corte con las piezas
+    translúcidas), con la posibilidad de ver una sola capa (p.~ej. la placa de
+    disipación); al pasar el ratón se lee $T$, $\Delta T$, $|q|$ y $k$ de cada punto. Tablas de
+    capacidad calorífica, energía almacenada y cedida al ambiente por pieza y de calor
+    transferido entre piezas (potencia y acumulado) en el instante elegido, y cuatro gráficas:
+    temperaturas, flujos, energía almacenada y error en °Brix.
+  \item[Medida.] Conversión de lecturas de la regla a $n$, $n_D^{20}$ y °Brix, con cero de agua
+    y segundo patrón opcionales; botón para simular las lecturas que daría una muestra; y
+    presupuesto de incertidumbre con barras.
+\end{description}
+
+\begin{lstlisting}
+cd interfaz && dotnet run --project ORTMk.App -c Release
+\end{lstlisting}
+
+% =====================================================================================
+\section{Limitaciones}
+
+\begin{itemize}
+  \item La óptica y el calor se resuelven en la sección $y=0$ (2D); la tercera dimensión entra
+    solo como profundidad efectiva y pérdidas por las caras $\pm y$.
+  \item La sacarosa usa la dispersión y el $\dd n/\dd T$ del agua (modelo ICUMSA); la
+    incertidumbre lo compensa con términos a priori.
+  \item Las propiedades térmicas son valores típicos a 20--25~°C y no dependen de la temperatura;
+    $h$ es constante.
+  \item El modelo térmico solo incluye el prisma, la placa, la muestra y la sonda. El panel y
+    los tacos de MDF ($k \approx 0{,}12$~W/mK) apenas conducen y se tratan como aislantes: su
+    efecto real es una pequeña pérdida adicional por los puntos de apoyo.
+  \item La lectura a ojo se modela como una incertidumbre rectangular; no hay modelo de la
+    percepción del contraste.
+\end{itemize}
+
+\end{document}

@@ -1,0 +1,111 @@
+{
+  "modelo": "M1 — mínimo",
+  "resumen": "Todo el instrumento se monta sobre un panel vertical de contrachapado que lleva pegada una plantilla impresa a escala 1:1 del plano del láser. Cada pieza se coloca encima de su silueta dibujada, así que no hace falta medir ángulos: basta con seguir el dibujo. La placa de aluminio con el pocillo se apoya sobre el prisma; la muestra llena el pocillo y moja la cara superior del prisma.",
+  "tiempo": "2–3 horas de trabajo más 24 h de curado de la silicona",
+  "herramientas": [
+    "Impresora (imprimir al 100 %, sin «ajustar a la página»)",
+    "Taladro (mejor de columna) con brocas de 3 y 3,2 mm y broca escalonada hasta 18 mm (o corona de 18 mm)",
+    "Granete y martillo, lima fina y papel de lija de 400",
+    "Sierra o cúter para el panel, lima de diamante o de vidrio para cortar la varilla",
+    "Escuadra, regla metálica y lápiz"
+  ],
+  "consumibles": [
+    "Cola de barra (para la plantilla) y cola blanca de carpintero (para los tacos)",
+    "Epoxi de 5 minutos",
+    "Silicona neutra transparente (no la acética: ataca el aluminio)",
+    "Alcohol isopropílico y paños sin pelusa",
+    "Bridas pequeñas y una pinza de la ropa",
+    "Pasta térmica (opcional)"
+  ],
+  "plantillas": "Ejecutar «python3 modelos/M1_minimo/fabricacion/generar_plantillas.py» genera plantillas_m1.pdf: (1) plantilla de montaje 1:1 en A4 apaisado, (2) regla de la pantalla, (3) plantilla de taladrado de la placa. Cada hoja tiene una barra de 100 mm para comprobar la escala de la impresión.",
+  "pasos": [
+    {
+      "titulo": "1. Imprimir y comprobar las plantillas",
+      "texto": "Imprima plantillas_m1.pdf al 100 % (sin ajustar a la página). Mida la barra de control de cada hoja con una regla: debe medir 100 mm exactos (±0,5 mm). Si no, revise la configuración de la impresora: un error de escala en la regla de la pantalla se traslada directamente a la medida.",
+      "comprobacion": "Barra de control = 100 mm en las tres hojas.",
+      "piezas": ["Panel"],
+      "vista": "Frontal"
+    },
+    {
+      "titulo": "2. Preparar el panel",
+      "texto": "Corte un panel de contrachapado o DM de 6 mm a 275 × 155 mm (las cotas están en la plantilla). Pegue la plantilla de montaje con cola de barra, sin arrugas, haciendo coincidir el rectángulo exterior con los bordes del panel. Esta cara será la cara delantera: todas las piezas se colocan sobre sus siluetas.",
+      "comprobacion": "La plantilla queda plana y alineada con los cantos.",
+      "piezas": ["Panel"],
+      "vista": "Frontal"
+    },
+    {
+      "titulo": "3. Mecanizar la placa de aluminio",
+      "texto": "Corte una placa de aluminio de 60 × 40 × 6 mm y lime las rebabas. Pegue encima la plantilla de taladrado y granetee el centro del pocillo. Taladre primero a 3 mm y luego abra el pocillo pasante de 18 mm con la broca escalonada, poco a poco y con unas gotas de aceite. Después, en la cara lateral derecha (la de 40 × 6 mm), granetee el punto marcado a 3 mm de altura (mitad del espesor) y taladre a 3,2 mm hasta la profundidad indicada (18,5 mm): la punta del taladro debe quedar a 2,5 mm del pocillo, sin atravesarlo. Desbarbe el pocillo por abajo con la lija sobre una superficie plana: la cara inferior debe quedar lisa para asentar sobre el prisma.",
+      "comprobacion": "Pocillo Ø18 pasante y centrado; taladro de la sonda ciego, a media altura, sin perforar el pocillo.",
+      "precaucion": "Sujete la placa con mordaza: la broca escalonada tiende a girarla.",
+      "piezas": ["Placa"],
+      "vista": "Isométrica"
+    },
+    {
+      "titulo": "4. Pegar los tacos de soporte",
+      "texto": "Corte tres tacos de madera: 6 × 8 mm con 7,5 mm de grueso (prisma), 6 × 6 mm con 7,5 mm de grueso (varilla) y 30 × 12 mm con 14 mm de grueso (láser). Péguelos con cola blanca sobre sus siluetas (rellenas de color madera en la plantilla). El taco del láser va inclinado, siguiendo el dibujo.",
+      "comprobacion": "Los tacos cubren exactamente sus siluetas; deje secar 30 min.",
+      "piezas": ["TacoPrisma", "TacoVarilla", "SoporteLaser"],
+      "vista": "Isométrica"
+    },
+    {
+      "titulo": "5. Colocar la placa",
+      "texto": "Pegue la placa con epoxi por su canto trasero (el de 60 × 6 mm) contra el panel, con su cara inferior sobre la línea z = 0 de la plantilla y el pocillo centrado en la marca x = 0. Si quiere más firmeza, añada una escuadra pequeña atornillada al panel bajo cada ala de la placa, lejos del prisma.",
+      "comprobacion": "La cara inferior de la placa coincide con la línea z = 0 en toda su longitud.",
+      "piezas": ["Placa"],
+      "vista": "Frontal"
+    },
+    {
+      "titulo": "6. Colocar y sellar el prisma",
+      "texto": "Limpie el prisma con alcohol. Aplique un cordón fino de silicona neutra alrededor del pocillo, por la cara inferior de la placa y a unos 2 mm del borde del agujero. Presente el prisma bajo la placa con el vértice hacia abajo, la cara de medida contra la placa y centrado bajo el pocillo (siga la silueta del triángulo). Su cara triangular trasera (no óptica) apoya en el taco del prisma con una gota de silicona. Apriete suavemente y limpie con alcohol cualquier resto de silicona que asome dentro del pocillo: la cara de medida tiene que quedar limpia.",
+      "comprobacion": "Mirando por el pocillo se ve el vidrio limpio; al echar agua no se filtra entre la placa y el prisma (pruébelo tras el curado).",
+      "precaucion": "No toque con los dedos las tres caras rectangulares del prisma: dos son las caras de entrada y salida del láser.",
+      "piezas": ["Prisma", "TacoPrisma", "Placa"],
+      "vista": "Isométrica"
+    },
+    {
+      "titulo": "7. Preparar y pegar la varilla",
+      "texto": "Raye la varilla de vidrio de 4 mm con la lima y pártala para obtener un trozo de 25 mm. Pegue uno de sus extremos al taco de la varilla con una gota de epoxi, perpendicular al panel y centrada en el círculo dibujado.",
+      "comprobacion": "La varilla queda perpendicular al panel (compruébelo con la escuadra).",
+      "precaucion": "Al partir el vidrio, protéjase los ojos y envuelva la varilla en un trapo.",
+      "piezas": ["Varilla", "TacoVarilla"],
+      "vista": "Isométrica"
+    },
+    {
+      "titulo": "8. Colocar el termómetro",
+      "texto": "Introduzca la sonda del termómetro en el taladro lateral de la placa hasta el fondo (opcional: con un poco de pasta térmica, que mejora el seguimiento de la temperatura). Sujete el cable con una brida al panel para que la sonda no se salga.",
+      "comprobacion": "La sonda entra 18,5 mm y queda firme.",
+      "piezas": ["Termometro", "Placa"],
+      "vista": "Superior"
+    },
+    {
+      "titulo": "9. Colocar el láser",
+      "texto": "Apoye el puntero sobre el taco inclinado, siguiendo su silueta y con la salida del haz en la marca. Sujételo con dos bridas. Mantenga el botón pulsado con una pinza de la ropa o una brida. Gire el puntero sobre su propio eje mientras mira la pantalla: el borde claro/oscuro se ve más nítido en una posición (polarización p); déjelo ahí.",
+      "comprobacion": "El punto del láser cae sobre la varilla y la cara de entrada del prisma queda iluminada.",
+      "precaucion": "Láser de 5 mW: no mire nunca el haz ni sus reflejos; trabaje con el haz por debajo de los ojos.",
+      "piezas": ["Laser", "SoporteLaser"],
+      "vista": "Isométrica"
+    },
+    {
+      "titulo": "10. Montar la pantalla con la regla",
+      "texto": "Corte una cartulina blanca mate del largo indicado en la plantilla y 60 mm de ancho. Pegue la tira de la regla impresa a 20 mm del canto que va contra el panel (el haz viaja en el plano medio de las piezas, 20 mm por delante del panel). Pegue la cartulina de canto sobre la línea de la pantalla en la plantilla, perpendicular al panel, con el 0 de la regla en el extremo inferior. Refuércela por detrás con un taquito o una escuadra de cartón.",
+      "comprobacion": "El 0 de la regla coincide con la marca «0» de la plantilla y la cartulina está perpendicular al panel.",
+      "piezas": ["Pantalla"],
+      "vista": "Isométrica"
+    },
+    {
+      "titulo": "11. Primera prueba con agua",
+      "texto": "Llene el pocillo con agua destilada (unos 1 ml, sin rebosar). En la pantalla debe aparecer una banda roja con un quiebre claro/oscuro cerca de los 13 mm de la regla (a 20 °C). No importa que caiga unos milímetros más arriba o abajo: el cero con agua lo corrige. Si no aparece el quiebre, el láser no está bien alineado: revise que siga su silueta.",
+      "comprobacion": "Quiebre visible con agua entre 8 y 18 mm de la regla.",
+      "piezas": ["Muestra", "Pantalla", "Laser"],
+      "vista": "Frontal"
+    },
+    {
+      "titulo": "12. Medir",
+      "texto": "Con agua destilada: espere 2 minutos, anote la posición del quiebre y la temperatura. Seque el pocillo con papel, ponga la muestra, espere 2 minutos (más si sale de la nevera) y anote posición y temperatura. Introduzca los cuatro números en la pestaña «Medida». Repita cada lectura tres veces y promedie: mejora la incertidumbre de la lectura a ojo.",
+      "comprobacion": "Agua destilada medida como muestra → 0,0 ± 1,5 °Bx.",
+      "piezas": ["Muestra", "Pantalla", "Termometro"],
+      "vista": "Isométrica"
+    }
+  ]
+}
