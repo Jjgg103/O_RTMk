@@ -1,0 +1,409 @@
+{
+  "calibracion_gradiente": {
+    "metodo": "gradiente",
+    "parametros_ajustados": [
+      "pixel_eje",
+      "focal_mm",
+      "beta_deg"
+    ],
+    "error_antes": [
+      -0.00115016980849,
+      -0.000881351796489,
+      -0.000647751184218,
+      -0.000386875058475
+    ],
+    "error_despues": [
+      -8.07421963356e-06,
+      1.95603007482e-05,
+      -1.6347683844e-05,
+      4.90474532899e-06
+    ],
+    "rms_despues": 1.35932122938e-05,
+    "iteraciones": 5,
+    "valores": {
+      "pixel_eje": 1842.61523025,
+      "focal_mm": 64.429456444,
+      "beta_deg": 53.3217664684
+    },
+    "instrumento": {
+      "prisma": {
+        "vidrio": "N-SF11",
+        "beta_deg": 53.3217664684,
+        "ancho_mm": 20,
+        "alto_mm": 8.02298941049,
+        "profundidad_mm": 10,
+        "termico_schott": {
+          "D0": 0,
+          "D1": 0,
+          "D2": 0,
+          "E0": 0,
+          "E1": 0,
+          "lambda_tk_um": 0
+        }
+      },
+      "fuente": {
+        "centro_nm": 589.3,
+        "fwhm_nm": 10,
+        "muestras_espectrales": 9,
+        "centro_angular_deg": 53.2089889913,
+        "semiancho_angular_deg": 7.73647987822,
+        "orden_perfil": 4,
+        "distancia_mm": 25,
+        "semiancho_mancha_mm": 2
+      },
+      "lente": {
+        "focal_mm": 64.429456444,
+        "eje_deg": 0,
+        "apertura_mm": 13,
+        "distancia_mm": 15,
+        "desenfoque_px": 1
+      },
+      "sensor": {
+        "modelo": "TCD1304",
+        "pixeles": 3648,
+        "paso_um": 8,
+        "pixel_eje": 1842.61523025,
+        "pozo_e": 100000,
+        "ruido_lectura_e": 40,
+        "oscuridad_e": 300,
+        "bits_adc": 12,
+        "fraccion_pico": 0.7,
+        "submuestras": 4
+      },
+      "rango": {
+        "n_min": 1.3,
+        "n_max": 1.54
+      }
+    },
+    "validacion": [
+      {
+        "muestra": "sacarosa:10",
+        "n": 1.34782968939,
+        "error_sin_calibrar": -0.000974054950691,
+        "error_calibrado": 9.11284884222e-05
+      },
+      {
+        "muestra": "sacarosa:25",
+        "n": 1.37232968939,
+        "error_sin_calibrar": -0.000844239719801,
+        "error_calibrado": 9.88648324567e-05
+      },
+      {
+        "muestra": "sacarosa:60",
+        "n": 1.44192968939,
+        "error_sin_calibrar": -0.000699535585218,
+        "error_calibrado": -6.79231736089e-05
+      },
+      {
+        "muestra": "n:1.32:55:-0.0002",
+        "n": 1.31999970224,
+        "error_sin_calibrar": -0.00113363417074,
+        "error_calibrado": 7.61097077919e-05
+      },
+      {
+        "muestra": "n:1.46:55:-0.0002",
+        "n": 1.45999957197,
+        "error_sin_calibrar": -0.000553502468443,
+        "error_calibrado": 6.98656170184e-06
+      },
+      {
+        "muestra": "n:1.53:55:-0.0002",
+        "n": 1.52999950683,
+        "error_sin_calibrar": -0.000276606636229,
+        "error_calibrado": 6.0178297322e-05
+      }
+    ]
+  },
+  "barrido_gradiente": {
+    "rms": 7.180141499838905e-05,
+    "max": 0.0002169
+  },
+  "calibracion_umbral": {
+    "metodo": "umbral",
+    "parametros_ajustados": [
+      "pixel_eje",
+      "focal_mm",
+      "beta_deg"
+    ],
+    "error_antes": [
+      -0.00165581051466,
+      -0.00139295893763,
+      -0.00118655097384,
+      -0.000858922744643
+    ],
+    "error_despues": [
+      -1.42505554399e-05,
+      3.45386481857e-05,
+      -2.88679945724e-05,
+      8.6560261352e-06
+    ],
+    "rms_despues": 2.40014814539e-05,
+    "iteraciones": 5,
+    "valores": {
+      "pixel_eje": 1825.98814562,
+      "focal_mm": 64.4004493146,
+      "beta_deg": 53.2837826791
+    },
+    "instrumento": {
+      "prisma": {
+        "vidrio": "N-SF11",
+        "beta_deg": 53.2837826791,
+        "ancho_mm": 20,
+        "alto_mm": 8.02298941049,
+        "profundidad_mm": 10,
+        "termico_schott": {
+          "D0": 0,
+          "D1": 0,
+          "D2": 0,
+          "E0": 0,
+          "E1": 0,
+          "lambda_tk_um": 0
+        }
+      },
+      "fuente": {
+        "centro_nm": 589.3,
+        "fwhm_nm": 10,
+        "muestras_espectrales": 9,
+        "centro_angular_deg": 53.2089889913,
+        "semiancho_angular_deg": 7.73647987822,
+        "orden_perfil": 4,
+        "distancia_mm": 25,
+        "semiancho_mancha_mm": 2
+      },
+      "lente": {
+        "focal_mm": 64.4004493146,
+        "eje_deg": 0,
+        "apertura_mm": 13,
+        "distancia_mm": 15,
+        "desenfoque_px": 1
+      },
+      "sensor": {
+        "modelo": "TCD1304",
+        "pixeles": 3648,
+        "paso_um": 8,
+        "pixel_eje": 1825.98814562,
+        "pozo_e": 100000,
+        "ruido_lectura_e": 40,
+        "oscuridad_e": 300,
+        "bits_adc": 12,
+        "fraccion_pico": 0.7,
+        "submuestras": 4
+      },
+      "rango": {
+        "n_min": 1.3,
+        "n_max": 1.54
+      }
+    },
+    "validacion": [
+      {
+        "muestra": "sacarosa:10",
+        "n": 1.34782968939,
+        "error_sin_calibrar": -0.00155768771009,
+        "error_calibrado": 1.81716882421e-05
+      },
+      {
+        "muestra": "sacarosa:25",
+        "n": 1.37232968939,
+        "error_sin_calibrar": -0.00141539145545,
+        "error_calibrado": 5.13838095901e-05
+      },
+      {
+        "muestra": "sacarosa:60",
+        "n": 1.44192968939,
+        "error_sin_calibrar": -0.00127121631681,
+        "error_calibrado": -0.000113162946878
+      },
+      {
+        "muestra": "n:1.32:55:-0.0002",
+        "n": 1.31999970224,
+        "error_sin_calibrar": -0.00167384710759,
+        "error_calibrado": 2.44228636133e-05
+      },
+      {
+        "muestra": "n:1.46:55:-0.0002",
+        "n": 1.45999957197,
+        "error_sin_calibrar": -0.00107138355929,
+        "error_calibrado": 7.23638139277e-06
+      },
+      {
+        "muestra": "n:1.53:55:-0.0002",
+        "n": 1.52999950683,
+        "error_sin_calibrar": -0.000744110960868,
+        "error_calibrado": 4.31572037298e-05
+      }
+    ]
+  },
+  "barrido_umbral": {
+    "rms": 4.629305872662409e-05,
+    "max": 0.0001209
+  },
+  "calibracion_modelo": {
+    "metodo": "modelo",
+    "parametros_ajustados": [
+      "pixel_eje",
+      "focal_mm",
+      "beta_deg"
+    ],
+    "error_antes": [
+      -0.000728996319196,
+      -0.000555571140824,
+      -0.000332356838647,
+      -0.000114013906908
+    ],
+    "error_despues": [
+      1.16424293251e-06,
+      -2.88190556574e-06,
+      2.46574313234e-06,
+      -7.5845026104e-07
+    ],
+    "rms_despues": 2.01965202999e-06,
+    "iteraciones": 4,
+    "valores": {
+      "pixel_eje": 1825.5649724,
+      "focal_mm": 64.4100825211,
+      "beta_deg": 53.2373740348
+    },
+    "instrumento": {
+      "prisma": {
+        "vidrio": "N-SF11",
+        "beta_deg": 53.2373740348,
+        "ancho_mm": 20,
+        "alto_mm": 8.02298941049,
+        "profundidad_mm": 10,
+        "termico_schott": {
+          "D0": 0,
+          "D1": 0,
+          "D2": 0,
+          "E0": 0,
+          "E1": 0,
+          "lambda_tk_um": 0
+        }
+      },
+      "fuente": {
+        "centro_nm": 589.3,
+        "fwhm_nm": 10,
+        "muestras_espectrales": 9,
+        "centro_angular_deg": 53.2089889913,
+        "semiancho_angular_deg": 7.73647987822,
+        "orden_perfil": 4,
+        "distancia_mm": 25,
+        "semiancho_mancha_mm": 2
+      },
+      "lente": {
+        "focal_mm": 64.4100825211,
+        "eje_deg": 0,
+        "apertura_mm": 13,
+        "distancia_mm": 15,
+        "desenfoque_px": 1
+      },
+      "sensor": {
+        "modelo": "TCD1304",
+        "pixeles": 3648,
+        "paso_um": 8,
+        "pixel_eje": 1825.5649724,
+        "pozo_e": 100000,
+        "ruido_lectura_e": 40,
+        "oscuridad_e": 300,
+        "bits_adc": 12,
+        "fraccion_pico": 0.7,
+        "submuestras": 4
+      },
+      "rango": {
+        "n_min": 1.3,
+        "n_max": 1.54
+      }
+    },
+    "validacion": [
+      {
+        "muestra": "sacarosa:10",
+        "n": 1.34782968939,
+        "error_sin_calibrar": -0.000668978451915,
+        "error_calibrado": 6.08359806908e-06
+      },
+      {
+        "muestra": "sacarosa:25",
+        "n": 1.37232968939,
+        "error_sin_calibrar": -0.000572615151691,
+        "error_calibrado": 1.14796607193e-05
+      },
+      {
+        "muestra": "sacarosa:60",
+        "n": 1.44192968939,
+        "error_sin_calibrar": -0.00033657126904,
+        "error_calibrado": -2.88424714046e-06
+      },
+      {
+        "muestra": "n:1.32:55:-0.0002",
+        "n": 1.31999970224,
+        "error_sin_calibrar": -0.000781738025216,
+        "error_calibrado": -4.79124535979e-06
+      },
+      {
+        "muestra": "n:1.46:55:-0.0002",
+        "n": 1.45999957197,
+        "error_sin_calibrar": -0.000275182687749,
+        "error_calibrado": -1.98766715465e-06
+      },
+      {
+        "muestra": "n:1.53:55:-0.0002",
+        "n": 1.52999950683,
+        "error_sin_calibrar": -5.58874755892e-05,
+        "error_calibrado": 1.9614558977e-07
+      }
+    ]
+  },
+  "barrido_modelo": {
+    "rms": 8.027445248465487e-06,
+    "max": 2.044e-05
+  },
+  "repetibilidad_agua": {
+    "muestra": "agua pura (IAPWS R9-97)",
+    "repeticiones": 40,
+    "gradiente": {
+      "media": 1.33259558256,
+      "desviacion": 3.06045341486e-05
+    },
+    "umbral": {
+      "media": 1.33204527077,
+      "desviacion": 3.33965956758e-05
+    },
+    "modelo": {
+      "media": 1.3329814188,
+      "desviacion": 5.43533461017e-06
+    }
+  },
+  "repetibilidad_sacarosa60": {
+    "muestra": "sacarosa 60 °Bx (ICUMSA)",
+    "repeticiones": 40,
+    "gradiente": {
+      "media": 1.44157014587,
+      "desviacion": 2.91702612596e-05
+    },
+    "umbral": {
+      "media": 1.44106453162,
+      "desviacion": 2.43549051681e-05
+    },
+    "modelo": {
+      "media": 1.4419250492,
+      "desviacion": 4.32538747497e-06
+    }
+  },
+  "temperatura_max_error_atc": 1.4719269999963203e-05,
+  "disenos": {
+    "TCD1304": {
+      "focal_mm": 64.2142195175,
+      "beta_deg": 53.2089889913,
+      "dn_por_px": 7.54260048883e-05
+    },
+    "ILX554B": {
+      "focal_mm": 63.0876542628,
+      "beta_deg": 53.2089889913,
+      "dn_por_px": 0.000134352570625
+    },
+    "TSL1401": {
+      "focal_mm": 17.8842234182,
+      "beta_deg": 53.2089889913,
+      "dn_por_px": 0.00214963765952
+    }
+  }
+}

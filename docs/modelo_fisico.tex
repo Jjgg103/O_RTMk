@@ -1,0 +1,556 @@
+% Modelo físico del refractómetro O_RTMk
+% Compilar con pdfLaTeX (dos veces):  pdflatex modelo_fisico.tex
+% Las figuras se regeneran con:       python3 docs/figuras/generar_figuras.py
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{babel}
+\babelprovide[import,main,hyphenrules=spanish nohyphenation]{spanish}
+
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage[hyphens]{url}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\emergencystretch}{3em}
+\newcommand{\archivo}[1]{\texttt{\hyphenchar\font=`\-\relax #1}}
+\newcommand{\np}{n_\mathrm{p}}
+\newcommand{\ns}{n_\mathrm{s}}
+\newcommand{\dd}{\mathrm{d}}
+
+\title{\textbf{O\_RTMk}\\[4pt]
+  \large Modelo físico del refractómetro de ángulo crítico.\\
+  Óptica, radiometría, detector, medida, calibración y verificación}
+\author{Juan José García Gil\thanks{Desarrollado con la ayuda de Claude (Anthropic), un asistente
+  de inteligencia artificial, a través de Claude Code.}}
+\date{Diciembre de 2026 · versión 0.1 del motor}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent O\_RTMk es un refractómetro digital de ángulo crítico por luz reflejada: una gota de
+muestra sobre la cara de medida de un prisma de índice alto, iluminada desde dentro del prisma
+con un LED filtrado a \(589\,\mathrm{nm}\), produce en un sensor lineal CCD un borde claro/oscuro
+cuya posición fija el índice de refracción. Este documento describe el modelo físico que
+implementa el motor en C++ (\archivo{engine/}): las propiedades ópticas de los materiales (aire,
+vidrios, agua, disoluciones de sacarosa), la óptica geométrica que lleva cada ángulo crítico a un
+píxel, la radiometría (Fresnel, reflexión total, transmisión de las caras, espectro de la fuente,
+desenfoque) y el ruido del detector, y los algoritmos que, a partir del perfil medido, recuperan
+el índice, lo compensan a \(20\,^\circ\mathrm{C}\) y lo convierten a \(^\circ\)Brix. Termina con la
+calibración con patrones y la verificación numérica del conjunto.
+\end{abstract}
+
+\tableofcontents
+
+% =====================================================================================
+\section{Principio de medida}
+
+Cuando la luz que viaja por un medio de índice \(\np\) incide sobre una interfaz con un medio de
+índice menor \(\ns\), toda la luz que llega con ángulo mayor que el \emph{ángulo crítico}
+\begin{equation}
+  \theta_c = \arcsin\frac{\ns}{\np}
+  \label{eq:critico}
+\end{equation}
+se refleja totalmente. Por debajo de \(\theta_c\) una parte se transmite a la muestra y la
+reflectancia es menor que 1. Si se ilumina la cara de medida con un abanico de ángulos que
+contiene \(\theta_c\) y se observa la luz reflejada en función del ángulo, aparece un borde: oscuro
+(parcialmente reflejado) para \(\theta<\theta_c\) y claro (reflexión total) para
+\(\theta>\theta_c\). Medir la posición angular del borde es medir \(\ns = \np\sin\theta_c\).
+
+La versión por \emph{luz reflejada} (frente a la de luz transmitida del refractómetro de Abbe
+clásico) permite medir muestras opacas, turbias o coloreadas, porque la luz no tiene que
+atravesar la muestra: solo interviene la onda evanescente, que penetra una fracción de longitud
+de onda. Es el esquema de los refractómetros digitales de laboratorio y de proceso.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figuras/geometria.pdf}
+  \caption{Plano de incidencia del diseño de referencia (prisma N-SF11, sensor TCD1304,
+  \(589{,}3\,\mathrm{nm}\)), generado por el motor (\texttt{ortmk geometria}). Los rayos que
+  corresponden a los extremos y al centro del rango \(1{,}30\)–\(1{,}54\) parten del LED, se
+  reflejan en el centro de la cara de medida y llegan a puntos distintos del sensor.}
+  \label{fig:geometria}
+\end{figure}
+
+\subsection{Convenciones}
+\begin{itemize}
+  \item Todos los índices son \textbf{relativos al aire} (convención de la refractometría, de los
+  catálogos de vidrio y de las tablas ICUMSA): \(n = n_\mathrm{abs}/n_\mathrm{aire}\). Como el
+  ángulo crítico depende solo del cociente \(\ns/\np\), la convención no cambia la física; solo hay
+  que convertir los datos absolutos (agua IAPWS).
+  \item Longitudes de onda en \(\mu\mathrm{m}\) dentro del motor (nm en la interfaz); temperaturas
+  en \(^\circ\)C; ángulos en radianes (grados en la interfaz).
+  \item Temperatura de referencia \(T_0 = 20\,^\circ\mathrm{C}\) y longitud de onda de
+  referencia \(\lambda_D = 589{,}3\,\mathrm{nm}\) (doblete D del sodio): \(n_D^{20}\).
+\end{itemize}
+
+% =====================================================================================
+\section{Propiedades ópticas de los materiales}
+\label{sec:materiales}
+
+\subsection{Aire}
+Índice absoluto del aire estándar (\(15\,^\circ\mathrm{C}\), \(101\,325\,\mathrm{Pa}\), seco,
+\(450\,\mathrm{ppm}\) de CO\(_2\)) según Ciddor~\cite{ciddor}, con \(\sigma = 1/\lambda\) en
+\(\mu\mathrm{m}^{-1}\):
+\begin{equation}
+  n_\mathrm{aire} - 1 = 10^{-8}\left[\frac{5\,792\,105}{238{,}0185-\sigma^2} +
+  \frac{167\,917}{57{,}362-\sigma^2}\right],
+\end{equation}
+que da \(n_\mathrm{aire}-1 = 2{,}7715\times10^{-4}\) a \(589{,}3\,\mathrm{nm}\). Se usa solo para
+pasar el índice absoluto del agua a relativo; la variación del aire del laboratorio con la
+presión y la temperatura (del orden de \(10^{-6}\)) se desprecia.
+
+\subsection{Vidrios del prisma}
+Fórmula de Sellmeier con los coeficientes del catálogo de Schott (relativos al aire, \(20\,^\circ\)C):
+\begin{equation}
+  n^2(\lambda) - 1 = \sum_{k=1}^{3}\frac{B_k\lambda^2}{\lambda^2 - C_k}.
+\end{equation}
+El catálogo del motor contiene N-BK7, N-SF10, N-SF11, N-SF57 y N-LASF9; las pruebas comprueban que
+\(n_d\) y \(\nu_d\) calculados reproducen los valores del catálogo
+(\(|\Delta n_d|<2\times10^{-5}\), \(|\Delta\nu_d|<0{,}02\)). Para medir hasta \(n\approx1{,}54\)
+hace falta \(\np\) bastante mayor; el diseño de referencia usa \textbf{N-SF11}
+(\(n_d = 1{,}78472\), \(\nu_d = 25{,}68\)).
+
+\paragraph{Temperatura del prisma.} La variación del índice absoluto con la temperatura sigue la
+fórmula de Schott
+\begin{equation}
+  \Delta n(\lambda,\Delta T) = \frac{n^2(\lambda,T_0)-1}{2n(\lambda,T_0)}\left[D_0\Delta T +
+  D_1\Delta T^2 + D_2\Delta T^3 + \frac{E_0\Delta T + E_1\Delta T^2}{\lambda^2-\lambda_{TK}^2}\right].
+\end{equation}
+Los coeficientes \(D_0,D_1,D_2,E_0,E_1,\lambda_{TK}\) dependen del vidrio y de la colada; el motor
+los deja en cero y la configuración permite introducirlos desde la hoja de datos del fabricante
+(\texttt{prisma.termico\_schott}). Con coeficientes nulos el prisma se supone termostatado a
+\(20\,^\circ\)C, que es la práctica de los refractómetros de precisión (prisma Peltier).
+
+\subsection{Agua}
+Se usa la formulación IAPWS R9-97~\cite{iapws,harvey}, válida de \(0{,}2\) a \(1{,}1\,\mu\mathrm{m}\),
+de \(-12\) a \(500\,^\circ\mathrm{C}\) y de \(0\) a \(1060\,\mathrm{kg\,m^{-3}}\). Con las variables
+reducidas \(\bar T = T/273{,}15\,\mathrm{K}\), \(\bar\rho = \rho/1000\,\mathrm{kg\,m^{-3}}\),
+\(\bar\lambda = \lambda/0{,}589\,\mu\mathrm{m}\):
+\begin{equation}
+  \frac{n^2-1}{n^2+2}\,\frac{1}{\bar\rho} = a_0 + a_1\bar\rho + a_2\bar T + a_3\bar\lambda^2\bar T +
+  \frac{a_4}{\bar\lambda^2} + \frac{a_5}{\bar\lambda^2-\bar\lambda_\mathrm{UV}^2} +
+  \frac{a_6}{\bar\lambda^2-\bar\lambda_\mathrm{IR}^2} + a_7\bar\rho^2 ,
+\end{equation}
+con los coeficientes \(a_0\ldots a_7\), \(\bar\lambda_\mathrm{UV} = 0{,}229202\) y
+\(\bar\lambda_\mathrm{IR} = 5{,}432937\) de la norma. La densidad del agua a presión atmosférica
+viene de la fórmula de Tanaka \emph{et al.}~\cite{tanaka}:
+\begin{equation}
+  \rho(t) = a_5\left[1-\frac{(t+a_1)^2(t+a_2)}{a_3(t+a_4)}\right],
+\end{equation}
+con \(t\) en \(^\circ\)C (\(\rho(4\,^\circ\mathrm{C}) = 999{,}975\), \(\rho(20\,^\circ\mathrm{C}) =
+998{,}207\,\mathrm{kg\,m^{-3}}\)). El índice IAPWS es absoluto; dividido por \(n_\mathrm{aire}\) da
+\(n_D^{20} = 1{,}33298\), y las pruebas comprueban los valores de tabla a 15, 20, 25 y
+\(30\,^\circ\)C (\(1{,}33339\), \(1{,}33299\), \(1{,}33250\), \(1{,}33194\)) a mejor que
+\(3\times10^{-5}\).
+
+\subsection{Disoluciones de sacarosa}
+La escala Brix es el porcentaje en masa de sacarosa de una disolución acuosa con el mismo índice.
+El motor interpola la tabla ICUMSA~\cite{icumsa} de \(n_D^{20}\) frente a \(^\circ\)Bx (cada
+\(5\,^\circ\)Bx de 0 a 85) con una cúbica de Hermite monótona (pendientes de Fritsch y
+Carlson~\cite{fritsch}), y la invierte por bisección. La tabla es monótona con segundas diferencias
+positivas y suaves (comprobado en las pruebas).
+
+La tabla solo da \(n\) a \(589{,}3\,\mathrm{nm}\) y \(20\,^\circ\)C. Para el modelo espectral y
+térmico se usa la aproximación
+\begin{equation}
+  n_\mathrm{sac}(B,\lambda,T) \approx n_\mathrm{ICUMSA}(B) + \bigl[n_\mathrm{agua}(\lambda,T) -
+  n_\mathrm{agua}(\lambda_D, 20\,^\circ\mathrm{C})\bigr],
+  \label{eq:sacarosa}
+\end{equation}
+es decir, la disolución hereda la dispersión y el coeficiente térmico del agua. Es razonable a
+concentraciones bajas; a concentraciones altas el coeficiente térmico real es mayor en valor
+absoluto (la tabla ICUMSA de corrección de temperatura depende de la concentración) y la
+dispersión también crece. \textbf{Antes de un uso metrológico hay que sustituir la tabla por la
+norma ICUMSA SPS-3 completa y añadir su corrección térmica.}
+
+\subsection{Líquido genérico}
+Para patrones y barridos se usa un líquido definido por \(n_D^{20}\), el número de Abbe \(V\), el
+coeficiente térmico \(\dd n/\dd T\) y el coeficiente de extinción \(k\). La dispersión es de Cauchy,
+\(n(\lambda) = A + B/\lambda^2\), con \(B\) y \(A\) elegidos para que \(n(\lambda_D) = n_D\) y
+\(n_F - n_C = (n_D-1)/V\):
+\begin{equation}
+  B = \frac{(n_D-1)/V}{\lambda_F^{-2}-\lambda_C^{-2}},\qquad A = n_D - \frac{B}{\lambda_D^2},\qquad
+  n(\lambda,T) = A + \frac{B}{\lambda^2} + \frac{\dd n}{\dd T}(T-20\,^\circ\mathrm{C}) + \mathrm{i}k .
+\end{equation}
+
+% =====================================================================================
+\section{Óptica geométrica}
+\label{sec:optica}
+
+\subsection{Geometría del prisma}
+En el plano de incidencia (Fig.~\ref{fig:geometria}) la cara de medida es el segmento
+\(y=0\), \(|x|\le W/2\), con la muestra en \(y>0\). El prisma es un trapecio isósceles de alto
+\(h\): las caras de entrada (izquierda) y de salida (derecha) forman el ángulo \(\beta\) con la
+cara de medida. La normal exterior y la tangente de la cara de salida son
+\begin{equation}
+  \hat n = (\sin\beta, -\cos\beta),\qquad \hat t = (\cos\beta, \sin\beta).
+\end{equation}
+
+\subsection{Del ángulo crítico al ángulo de salida}
+Un rayo que se refleja en la cara de medida con ángulo interno \(\theta\) viaja en la dirección
+\(\hat d = (\sin\theta, -\cos\theta) = \cos\varphi\,\hat n + \sin\varphi\,\hat t\) con
+\begin{equation}
+  \varphi = \theta - \beta ,
+\end{equation}
+que es su ángulo de incidencia (con signo) en la cara de salida. Al salir al aire,
+\begin{equation}
+  \sin\psi = \np\sin(\theta-\beta),
+  \label{eq:salida}
+\end{equation}
+con \(\psi\) medido desde \(\hat n\) hacia \(\hat t\). Invirtiendo \eqref{eq:salida} y usando
+\eqref{eq:critico} se obtiene la \textbf{ecuación del refractómetro}:
+\begin{equation}
+  \ns = \np\sin\!\left(\beta + \arcsin\frac{\sin\psi}{\np}\right)
+      = \sin\beta\sqrt{\np^2-\sin^2\psi} + \cos\beta\,\sin\psi ,
+  \label{eq:abbe}
+\end{equation}
+que es la fórmula clásica del refractómetro de Abbe (las pruebas comprueban la identidad a
+\(10^{-12}\)).
+
+\subsection{De la dirección de salida al píxel}
+Una lente de focal \(f\) enfocada a infinito, con su eje inclinado \(\psi_a\) respecto a
+\(\hat n\), lleva todos los rayos paralelos de dirección \(\psi\), sea cual sea el punto de la
+mancha iluminada del que salen, al mismo punto de su plano focal:
+\begin{equation}
+  u = f\tan(\psi-\psi_a),\qquad p = p_0 + \frac{u}{a},
+  \label{eq:pixel}
+\end{equation}
+donde \(a\) es el paso de píxel y \(p_0\) el píxel por el que pasa el eje. Este es el motivo de
+enfocar a infinito: la posición en el sensor depende solo del ángulo, no del punto de la cara de
+medida, y el borde no depende del tamaño de la gota. La lente se modela como ideal (proyección
+\(f\tan\alpha\), sin aberraciones ni distorsión); un objetivo real añade una distorsión que la
+calibración absorbe a primer orden.
+
+\subsection{Sensibilidad}
+Derivando \eqref{eq:critico}, \eqref{eq:salida} y \eqref{eq:pixel}:
+\begin{equation}
+  \frac{\dd\ns}{\dd p} = \frac{a}{f}\;\frac{\np\cos\theta\,\cos\psi}{\np\cos\varphi}\;\cos^2(\psi-\psi_a)
+  = \frac{a}{f}\,\frac{\cos\theta\cos\psi\cos^2(\psi-\psi_a)}{\cos\varphi}.
+  \label{eq:sensibilidad}
+\end{equation}
+La resolución por píxel mejora con focales largas y píxeles pequeños, y empeora hacia índices
+bajos (\(\cos\theta\) mayor). El motor la evalúa numéricamente (\texttt{indexPerPixel}).
+
+\subsection{Diseño de primer orden}
+Dado el rango \([n_\mathrm{min}, n_\mathrm{max}]\), el vidrio y el sensor (\texttt{ortmk diseno}):
+\begin{enumerate}
+  \item \(\theta_{1,2} = \arcsin(n_{\min,\max}/\np)\) y
+  \(\beta = (\theta_1+\theta_2)/2\): el centro del rango sale perpendicular a la cara de salida.
+  \item \(\psi_{1,2}\) por \eqref{eq:salida} y \(\psi_a = (\psi_1+\psi_2)/2\).
+  \item \(f = \dfrac{\eta L/2}{\max|\tan(\psi_{1,2}-\psi_a)|}\), con \(L\) la longitud activa del
+  sensor y \(\eta\) la fracción que debe ocupar el rango (0,9 por defecto).
+  \item Prisma: cara de medida \(W = 20\,\mathrm{mm}\); alto \(h = 0{,}6\cdot\tfrac{W}{2}\tan\beta\)
+  (60\,\% del vértice); lente a \(15\,\mathrm{mm}\) de la cara de salida con apertura suficiente
+  para el abanico y la mancha (mínimo \(12{,}7\,\mathrm{mm}\)); iluminación centrada en \(\beta\)
+  con un semiancho angular del 60\,\% del rango.
+\end{enumerate}
+
+\begin{table}[H]
+\centering
+\caption{Diseños de primer orden para el rango \(1{,}30\)–\(1{,}54\) con N-SF11 a
+\(589{,}3\,\mathrm{nm}\) (\(\np = 1{,}784456\), \(\beta = 53{,}209^\circ\)). Los parámetros
+electrónicos de los sensores son ilustrativos.}
+\label{tab:disenos}
+\begin{tabular}{lrrrr}
+\toprule
+Sensor & píxeles & paso (\(\mu\)m) & \(f\) (mm) & \(\dd n/\dd p\) en el centro\\
+\midrule
+TCD1304 & 3648 & 8 & 64{,}21 & \(7{,}5\times10^{-5}\)\\
+ILX554B & 2048 & 14 & 63{,}09 & \(1{,}3\times10^{-4}\)\\
+TSL1401 & 128 & 63{,}5 & 17{,}88 & \(2{,}1\times10^{-3}\)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Trazado de rayos 2D y viñeteo}
+El modelo analítico supone que todo rayo sale por la cara de salida y entra en la lente. El
+módulo \texttt{Raytrace} lo comprueba con un trazado vectorial en el polígono real del prisma:
+refracción vectorial
+\(\hat t = \eta\,\hat d + \bigl(\eta\cos i - \sqrt{1-\eta^2(1-\cos^2 i)}\bigr)\hat N\), intersección
+con la cara de salida o con la base, plano de la lente con su apertura y plano focal. Para cada
+índice del rango y cada punto de la mancha iluminada informa de la fracción de rayos que llega al
+sensor (viñeteo) y de la diferencia entre el píxel trazado y el de \eqref{eq:pixel}. En el diseño
+de referencia no hay viñeteo y la diferencia es de \(2\times10^{-12}\) píxeles; con un prisma de
+\(2\,\mathrm{mm}\) de alto, parte de los rayos sale por la base (prueba
+\texttt{trazado\_coincide\_con\_modelo\_analitico}). La misma geometría alimenta el CAD.
+
+% =====================================================================================
+\section{Radiometría: del índice al perfil del sensor}
+\label{sec:radiometria}
+
+\subsection{Reflectancia de Fresnel en la cara de medida}
+Con \(n_1 = \np\) real y la muestra \(N_2 = \ns + \mathrm{i}k\) (convención \(e^{-\mathrm{i}\omega t}\)),
+se define
+\begin{equation}
+  q = N_2\cos\theta_2 = \sqrt{N_2^2 - n_1^2\sin^2\theta},\qquad \operatorname{Im} q \ge 0,
+\end{equation}
+rama que hace decaer la onda transmitida (evanescente por encima de \(\theta_c\)). Las amplitudes
+y reflectancias son
+\begin{equation}
+  r_s = \frac{n_1\cos\theta - q}{n_1\cos\theta + q},\qquad
+  r_p = \frac{N_2^2\cos\theta - n_1 q}{N_2^2\cos\theta + n_1 q},\qquad
+  R_{s,p} = |r_{s,p}|^2 .
+\end{equation}
+Para \(k=0\) y \(\theta>\theta_c\), \(q\) es imaginario puro y \(R_s = R_p = 1\) (reflexión total).
+Para \(k>0\) la reflexión es \emph{total atenuada} (\(R<1\) por encima de \(\theta_c\)) y el
+borde se suaviza: el modelo cubre así muestras absorbentes. Por debajo de \(\theta_c\), \(R\)
+no es una meseta sino una curva que sube hacia 1 al acercarse a \(\theta_c\)
+(Fig.~\ref{fig:perfiles}); esa forma asimétrica es la que sesga los detectores de borde sencillos
+(§\ref{sec:sesgos}).
+
+\subsection{Transmisión de las caras y simetría}
+El rayo atraviesa la cara de entrada (aire \(\to\) vidrio) y la de salida (vidrio \(\to\) aire).
+Como el prisma es simétrico, el ángulo interno en ambas es \(\varphi = \theta-\beta\), y por
+reciprocidad la transmitancia de potencia es la misma en los dos sentidos: \(T_{s,p}(\varphi) =
+1 - R_{s,p}(\varphi)\) (vidrio–aire, sin pérdidas). Con luz no polarizada, la potencia relativa que
+llega al sensor desde la dirección \(\theta\) a la longitud de onda \(\lambda\) es
+\begin{equation}
+  E(\theta,\lambda) = I(\theta)\,\tfrac12\Bigl[T_s^2(\varphi)R_s(\theta) + T_p^2(\varphi)R_p(\theta)\Bigr],
+  \label{eq:irradiancia}
+\end{equation}
+promediando las polarizaciones \emph{después} de multiplicar los factores de cada una (las tres
+interfaces conservan la polarización s/p porque comparten el plano de incidencia).
+
+\subsection{Iluminación}
+El LED y su difusor iluminan la cara de medida con un abanico de ángulos centrado en \(\theta_0\)
+(por defecto \(\beta\)) y semiancho \(w\); el perfil angular es una «meseta» suave
+\begin{equation}
+  I(\theta) = \frac{1}{1 + \bigl[(\theta-\theta_0)/w\bigr]^{2m}},\qquad m = 4 .
+\end{equation}
+Su forma no influye en la medida porque se divide por la referencia (§\ref{sec:medida}); solo fija
+qué parte del sensor tiene señal útil.
+
+\subsection{Espectro, integración en el píxel y desenfoque}
+La fuente es un LED con filtro interferencial: espectro gaussiano de centro \(\lambda_0 =
+589{,}3\,\mathrm{nm}\) y anchura FWHM \(=10\,\mathrm{nm}\), muestreado con 9 líneas en
+\(\lambda_0\pm1{,}5\,\mathrm{FWHM}\). Para cada línea, \(\np(\lambda)\) y \(\ns(\lambda)\) cambian, y
+con ellos el ángulo crítico y la refracción en la cara de salida: el borde de cada línea cae en un
+sitio distinto y el borde total se ensancha. Cada píxel integra sobre su ancho (4 submuestras):
+\begin{equation}
+  S_p = \sum_\ell w_\ell \frac{1}{M}\sum_{j=1}^{M} E\bigl(\theta(\psi_{pj},\lambda_\ell),\lambda_\ell\bigr),\qquad
+  \psi_{pj} = \psi_a + \arctan\frac{(p - \tfrac12 + \tfrac{j-1/2}{M} - p_0)\,a}{f},\qquad
+  \theta = \beta + \arcsin\frac{\sin\psi}{\np(\lambda)} ,
+\end{equation}
+y el resultado se convoluciona con una PSF gaussiana de \(\sigma = 1\) píxel (desenfoque y difusión
+de carga). El perfil se normaliza a 1 en el máximo de la referencia (prisma seco).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figuras/perfiles.pdf}
+  \caption{Arriba: perfiles simulados con ruido de la referencia (prisma seco, reflexión total
+  en todo el sensor), del agua y de la oscuridad. Abajo: cociente
+  \((S-D)/(R-D)\) para agua, sacarosa \(40\,^\circ\)Bx y un líquido de \(n_D = 1{,}50\); en
+  trazo discontinuo, el cociente ideal sin ruido. A la derecha del borde el cociente vale 1
+  (reflexión total); a la izquierda sigue la reflectancia de Fresnel.}
+  \label{fig:perfiles}
+\end{figure}
+
+\subsection{Detector}
+La señal media en electrones es \(\bar e_p = \phi\,F_\mathrm{w}\,S_p + e_\mathrm{osc}\), con
+\(F_\mathrm{w}\) el pozo lleno y \(\phi\) la fracción que alcanza la referencia (0,7). El motor
+añade ruido de disparo (Poisson; gaussiano con varianza \(\bar e\) por encima de 1000 electrones),
+ruido de lectura gaussiano \(\sigma_\mathrm{l}\), satura en \(F_\mathrm{w}\) y cuantifica con
+\(b\) bits y ganancia \(g = F_\mathrm{w}/(2^b-1)\) electrones/ADU. Los valores por defecto (TCD1304:
+\(F_\mathrm{w} = 10^5\,e^-\), \(\sigma_\mathrm{l} = 40\,e^-\), \(e_\mathrm{osc} = 300\,e^-\), 12 bits) son
+ilustrativos y deben sustituirse por los del sensor y la electrónica reales.
+
+% =====================================================================================
+\section{Del perfil al índice}
+\label{sec:medida}
+
+\subsection{Normalización}
+Cada medida usa tres perfiles: oscuridad \(D\) (LED apagado), referencia \(R\) (prisma limpio y
+seco) y muestra \(S\). El cociente
+\begin{equation}
+  r_p = \frac{S_p - D_p}{R_p - D_p}
+\end{equation}
+elimina la forma de la iluminación, la respuesta de cada píxel y las transmitancias de las caras:
+con aire en el prisma (\(\theta_c^\mathrm{aire}\approx 34^\circ\), muy por debajo del rango) la
+referencia está en reflexión total en todo el sensor, así que \(r_p\) es la reflectancia
+efectiva de la muestra. Los píxeles con \(R-D\) menor que el 5\,\% del máximo se descartan.
+
+\subsection{Detección del borde}
+El motor ofrece tres métodos (\texttt{--metodo}):
+\begin{description}
+  \item[Gradiente.] Se suaviza \(r\) con una gaussiana de \(\sigma\) píxeles, se deriva por
+  diferencias centrales y se toma el máximo de la derivada con interpolación parabólica de tres
+  puntos (precisión subpíxel). Por defecto \(\sigma\) es automático: se mide la anchura 10–90\,\%
+  del borde con \(\sigma = 2\) y se usa \(\sigma = \) anchura\(/6\). Con el diseño de referencia
+  la repetibilidad pasa de \(1{,}7\times10^{-4}\) (\(\sigma=1\)) a \(\approx 3\times10^{-5}\)
+  (automático, \(\sigma\approx 6\)).
+  \item[Umbral.] Se estiman las mesetas a cada lado del borde (medianas en ventanas a 1,5–3
+  anchuras) y se busca, con interpolación lineal, el cruce del nivel medio.
+  \item[Modelo.] Se ajusta el modelo radiométrico completo (§\ref{sec:radiometria}) al cociente
+  medido en una ventana de \(\pm\max(20,\min(200, N/20))\) píxeles alrededor del borde del
+  gradiente. La única incógnita no lineal es \(\ns\); para cada valor de prueba se calcula el
+  cociente del modelo \(m_p(\ns)\), se elimina analíticamente un factor de escala
+  \(\alpha = \sum r_p m_p/\sum m_p^2\) (que absorbe pérdidas por turbidez o suciedad) y se
+  minimiza \(\chi^2(\ns) = \sum_p (r_p - \alpha m_p)^2\) con el método de Brent~\cite{brent}. La
+  dispersión de la muestra se supone de Abbe con \(V = 55\) (configurable con \texttt{--abbe-modelo}).
+\end{description}
+En los dos primeros métodos el píxel del borde se convierte en índice con \eqref{eq:abbe} y
+\eqref{eq:pixel} a \(\lambda_0\) y a la temperatura del prisma.
+
+\subsection{Sesgos de los detectores sencillos}
+\label{sec:sesgos}
+El borde físico (\(\theta = \theta_c\)) está en el extremo derecho de una subida asimétrica
+(Fig.~\ref{fig:perfiles}): la reflectancia de Fresnel sube de forma continua hasta 1 en
+\(\theta_c\). El suavizado, el desenfoque y el ensanchamiento espectral desplazan hacia la
+izquierda el máximo de la derivada, y todavía más el cruce del nivel medio. Con el diseño de
+referencia, sin ruido y sin calibrar:
+
+\begin{center}
+\begin{tabular}{lrr}
+\toprule
+FWHM de la fuente & anchura 10–90\,\% del borde & sesgo del gradiente \\
+\midrule
+0 (monocromática) & 32 px & \(-1{,}7\times10^{-4}\)\\
+2 nm & 35 px & \(-1{,}9\times10^{-4}\)\\
+10 nm & 44 px & \(-3{,}3\times10^{-4}\)\\
+20 nm & 53 px & \(-6{,}0\times10^{-4}\)\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+El método del umbral tiene un sesgo aún mayor (\(\approx -9\times10^{-4}\)). Estos sesgos varían
+poco a lo largo del rango y la calibración con patrones los elimina en su mayor parte
+(§\ref{sec:calibracion}); el método del modelo no los tiene porque reproduce la forma exacta del
+borde (error \(<2\times10^{-6}\) sin ruido en todo el rango).
+
+\subsection{Compensación de temperatura (ATC) y \(^\circ\)Brix}
+El índice medido corresponde a la temperatura de la muestra \(T\). Con la compensación «agua»
+(por defecto) se refiere a \(20\,^\circ\)C restando la variación del agua:
+\begin{equation}
+  n_D^{20} = n(T) - \bigl[n_\mathrm{agua}(\lambda_0,T) - n_\mathrm{agua}(\lambda_0,20\,^\circ\mathrm{C})\bigr],
+\end{equation}
+que es exacta para el modelo de sacarosa \eqref{eq:sacarosa} y aproximada para otros líquidos
+(cada uno tiene su \(\dd n/\dd T\); \texttt{--atc ninguna} la desactiva). Los \(^\circ\)Brix se
+obtienen invirtiendo la tabla ICUMSA en \(n_D^{20}\).
+
+% =====================================================================================
+\section{Calibración}
+\label{sec:calibracion}
+
+Las tolerancias de fabricación (ángulo del prisma, posición del sensor, focal real) desplazan y
+escalan la relación píxel–índice. Un error de \(0{,}03^\circ\) en \(\beta\), \(2{,}5\) píxeles en
+\(p_0\) y \(0{,}3\,\%\) en \(f\) producen errores de hasta \(10^{-3}\). La calibración mide
+patrones de índice conocido (agua, disoluciones de sacarosa, líquidos certificados) y ajusta
+los parámetros del modelo por mínimos cuadrados (Levenberg–Marquardt~\cite{marquardt} con jacobiano
+numérico):
+\begin{equation}
+  \min_{\mathbf{x}}\sum_i\bigl[n_i^\mathrm{med}(\mathbf{x}) - n_i^\mathrm{patrón}\bigr]^2,\qquad
+  \mathbf{x}\subseteq\{p_0, f, \beta\}.
+\end{equation}
+En los métodos de gradiente y umbral, \(n_i^\mathrm{med}\) es el índice del borde medido con los
+parámetros \(\mathbf{x}\); en el método del modelo es el resultado del ajuste del perfil con esos
+parámetros (ajuste anidado). Por defecto se ajustan: \(p_0\) con un patrón (el clásico «cero con
+agua»), \(p_0\) y \(f\) con dos o tres, y \(p_0\), \(f\) y \(\beta\) con cuatro o más. \(p_0\) y
+\(\beta\) desplazan el borde de forma casi idéntica (ambos son, a primer orden, un desfase), así que
+ajustar los dos con pocos patrones amplifica el ruido; \texttt{--parametros} fuerza otra elección.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figuras/barrido_calibrado.pdf}
+  \caption{Error de medida en todo el rango para un instrumento con errores de fabricación
+  (\(\Delta p_0 = 2{,}5\) px, \(\Delta\beta = 0{,}03^\circ\), \(\Delta f/f = 0{,}3\,\%\)) calibrado
+  con agua, sacarosa 30 y \(60\,^\circ\)Bx y un líquido de \(n_D = 1{,}51\). Cada punto es una
+  única medida con ruido (\texttt{generar\_figuras.py}).}
+  \label{fig:barrido}
+\end{figure}
+
+% =====================================================================================
+\section{Verificación}
+\label{sec:verificacion}
+
+Las 19 pruebas del motor (\texttt{ortmk\_tests}) comprueban, entre otras cosas: los vidrios contra
+el catálogo, el agua contra las tablas, la tabla ICUMSA y su inversa, los casos límite de Fresnel
+(incidencia normal, reflexión total, Brewster, conservación de la energía, reflexión total
+atenuada), la inversión píxel\(\leftrightarrow\)índice y la fórmula de Abbe, el trazado de rayos
+contra el modelo analítico, la localización subpíxel de un borde sintético, la medida exacta del
+método del modelo, la calibración y la compensación de temperatura. Además, con el diseño de
+referencia y ruido (resultados de \archivo{docs/figuras/resultados.json}):
+
+\begin{table}[H]
+\centering
+\caption{Prestaciones simuladas del diseño de referencia.}
+\label{tab:prestaciones}
+\begin{tabular}{lccc}
+\toprule
+ & gradiente & umbral & modelo\\
+\midrule
+Repetibilidad \(\sigma_n\), agua (40 medidas) & \(3{,}1\times10^{-5}\) & \(3{,}3\times10^{-5}\) & \(5{,}4\times10^{-6}\)\\
+Repetibilidad \(\sigma_n\), sacarosa \(60\,^\circ\)Bx & \(2{,}9\times10^{-5}\) & \(2{,}4\times10^{-5}\) & \(4{,}3\times10^{-6}\)\\
+Error RMS tras calibrar (Fig.~\ref{fig:barrido}) & \(7{,}2\times10^{-5}\) & \(4{,}6\times10^{-5}\) & \(8{,}0\times10^{-6}\)\\
+Error máximo tras calibrar & \(2{,}2\times10^{-4}\) & \(1{,}2\times10^{-4}\) & \(2{,}0\times10^{-5}\)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+En \(^\circ\)Brix, \(10^{-4}\) en índice equivale a unos \(0{,}07\,^\circ\)Bx a baja concentración
+(\(\dd n/\dd B \approx 1{,}45\times10^{-3}\) por \(^\circ\)Bx) y \(10^{-5}\) a \(0{,}007\,^\circ\)Bx. La
+compensación de temperatura de una disolución de \(20\,^\circ\)Bx entre 10 y \(40\,^\circ\)C deja
+un error en \(n_D^{20}\) del orden de \(10^{-5}\) (Fig.~\ref{fig:temperatura}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{figuras/temperatura.pdf}
+  \caption{Sacarosa \(20\,^\circ\)Bx medida entre 10 y \(40\,^\circ\)C (prisma a la temperatura de la
+  muestra) con el método del modelo: índice a la temperatura de medida y compensado a
+  \(20\,^\circ\)C.}
+  \label{fig:temperatura}
+\end{figure}
+
+% =====================================================================================
+\section{Hipótesis y limitaciones}
+\begin{itemize}
+  \item Modelo 2D en el plano de incidencia: los rayos oblicuos (fuera del plano) desplazan
+  ligeramente el borde (efecto «sagital»); se reduce con una rendija o con un sensor estrecho, y
+  la calibración absorbe su parte constante.
+  \item Lente ideal \(f\tan\alpha\) sin aberraciones, distorsión ni cromatismo.
+  \item Prisma perfecto: caras planas, sin birrefringencia por tensiones ni dispersión por
+  rugosidad; coeficientes térmicos nulos salvo que se den.
+  \item Muestra homogénea, isótropa, en contacto óptico con la cara de medida y a temperatura
+  uniforme; sin capas adsorbidas.
+  \item Sacarosa con la dispersión y el coeficiente térmico del agua \eqref{eq:sacarosa}.
+  \item Electrónica del detector ilustrativa (sin no linealidad, sin ruido de patrón fijo distinto del
+  que elimina la referencia, sin luz parásita).
+  \item La luz parásita y la turbidez se tratan solo a través del factor de escala del método del
+  modelo.
+\end{itemize}
+
+\begin{thebibliography}{9}
+\bibitem{ciddor} P.~E. Ciddor, «Refractive index of air: new equations for the visible and near
+infrared», \emph{Applied Optics} \textbf{35}, 1566–1573 (1996).
+\bibitem{iapws} IAPWS, \emph{Release on the Refractive Index of Ordinary Water Substance as a
+Function of Wavelength, Temperature and Pressure} (R9-97), 1997.
+\bibitem{harvey} A.~H. Harvey, J.~S. Gallagher y J.~M.~H. Levelt Sengers, «Revised formulation for
+the refractive index of water and steam as a function of wavelength, temperature and density»,
+\emph{J. Phys. Chem. Ref. Data} \textbf{27}, 761–774 (1998).
+\bibitem{tanaka} M.~Tanaka, G.~Girard, R.~Davis, A.~Peuto y N.~Bignell, «Recommended table for the
+density of water between 0\,°C and 40\,°C based on recent experimental reports», \emph{Metrologia}
+\textbf{38}, 301–309 (2001).
+\bibitem{icumsa} ICUMSA, \emph{Refractive Index of Pure Sucrose Solutions at 20\,°C}
+(tablas de 1974; método SPS-3).
+\bibitem{fritsch} F.~N. Fritsch y R.~E. Carlson, «Monotone piecewise cubic interpolation»,
+\emph{SIAM J. Numer. Anal.} \textbf{17}, 238–246 (1980).
+\bibitem{brent} R.~P. Brent, \emph{Algorithms for Minimization without Derivatives}, Prentice-Hall (1973).
+\bibitem{marquardt} D.~W. Marquardt, «An algorithm for least-squares estimation of nonlinear
+parameters», \emph{J. SIAM} \textbf{11}, 431–441 (1963).
+\bibitem{schott} SCHOTT AG, \emph{Optical Glass – Data Sheets} y \emph{TIE-19: Temperature
+Coefficient of the Refractive Index}.
+\end{thebibliography}
+
+\end{document}

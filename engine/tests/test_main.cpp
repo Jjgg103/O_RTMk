@@ -1,0 +1,438 @@
+// O_RTMk: pruebas del motor (sin dependencias; ejecutar `ortmk_tests` o `ctest`).
+#include <cmath>
+#include <functional>
+#include <iostream>
+#include <random>
+#include <sstream>
+#include <string>
+#include <vector>
+
+#include "ortmk/Analysis.hpp"
+#include "ortmk/Instrument.hpp"
+#include "ortmk/Json.hpp"
+#include "ortmk/Numerics.hpp"
+#include "ortmk/Optics.hpp"
+#include "ortmk/Raytrace.hpp"
+#include "ortmk/Sample.hpp"
+#include "ortmk/Simulator.hpp"
+
+using namespace ortmk;
+
+// ---- mini framework ------------------------------------------------------------------
+namespace {
+struct TestCase {
+    std::string name;
+    std::function<void()> fn;
+};
+std::vector<TestCase>& registry() {
+    static std::vector<TestCase> r;
+    return r;
+}
+struct Registrar {
+    Registrar(const char* n, std::function<void()> f) { registry().push_back({n, std::move(f)}); }
+};
+struct Failure {
+    std::string msg;
+};
+
+#define TEST(name)                                 \
+    static void name();                            \
+    static Registrar reg_##name(#name, name);      \
+    static void name()
+#define CHECK(cond)                                                                                         \
+    do {                                                                                                    \
+        if (!(cond)) throw Failure{std::string(__FILE__) + ":" + std::to_string(__LINE__) + "  " #cond};    \
+    } while (0)
+#define CHECK_ABS(a, b, tol)                                                                             \
+    do {                                                                                                 \
+        const double _a = (a), _b = (b);                                                                 \
+        if (!(std::fabs(_a - _b) <= (tol))) {                                                            \
+            std::ostringstream _s;                                                                       \
+            _s.precision(10);                                                                            \
+            _s << __FILE__ << ":" << __LINE__ << "  " #a " = " << _a << " ≠ " << _b << " (tol " << (tol) << ")"; \
+            throw Failure{_s.str()};                                                                     \
+        }                                                                                                \
+    } while (0)
+#define CHECK_THROWS(expr)            \
+    do {                              \
+        bool _t = false;              \
+        try {                         \
+            (void)(expr);             \
+        } catch (...) {               \
+            _t = true;                \
+        }                             \
+        CHECK(_t);                    \
+    } while (0)
+
+struct Acq {
+    Profile P, R, D;
+};
+Acq acquire(const Simulator& sim, const Sample& s, const Conditions& c, bool noise, std::uint64_t seed) {
+    std::mt19937_64 rng(seed);
+    AcquireOptions o;
+    o.noise = noise;
+    return {sim.acquire(s, c, o, rng), sim.acquire(AirSample{}, c, o, rng), sim.dark(o, rng)};
+}
+}  // namespace
+
+// ---- JSON ----------------------------------------------------------------------------------
+TEST(json_ida_y_vuelta) {
+    const auto v = json::parse(R"({"a": 1.5, "b": [1, 2, {"c": "ñá\n"}], "d": true, "e": null})");
+    CHECK_ABS(v.get("a", 0), 1.5, 0);
+    CHECK(v.at("b").items().size() == 3);
+    CHECK(v.at("b").items()[2].getString("c", "") == "ñá\n");
+    CHECK(v.getBool("d", false));
+    CHECK(v.at("e").isNull());
+    const auto w = json::parse(json::dump(v));
+    CHECK(json::dump(w) == json::dump(v));
+    CHECK_THROWS(json::parse("{\"a\": }"));
+    CHECK_THROWS(json::parse("[1, 2"));
+}
+
+// ---- materiales ----------------------------------------------------------------------------
+TEST(vidrios_coinciden_con_catalogo) {
+    for (const auto& g : glassCatalog()) {
+        CHECK_ABS(g.nd(), g.nd_catalog, 2e-5);
+        CHECK_ABS(g.abbe(), g.vd_catalog, 0.02);
+    }
+    CHECK_THROWS(glassByName("vidrio-inexistente"));
+}
+
+TEST(aire_ciddor) {
+    // n − 1 del aire estándar a 589,3 nm ≈ 2,77·10⁻⁴.
+    CHECK_ABS(airIndex(0.5893) - 1.0, 2.7715e-4, 2e-7);
+    CHECK(airIndex(0.45) > airIndex(0.70));
+}
+
+TEST(agua_iapws_y_densidad) {
+    CHECK_ABS(waterDensity(4.0), 999.9750, 1e-3);
+    CHECK_ABS(waterDensity(20.0), 998.2067, 1e-3);
+    // nD del agua relativo al aire (tablas de refractometría).
+    CHECK_ABS(waterIndex(kSodiumD_um, 15.0), 1.33339, 3e-5);
+    CHECK_ABS(waterIndex(kSodiumD_um, 20.0), 1.33299, 3e-5);
+    CHECK_ABS(waterIndex(kSodiumD_um, 25.0), 1.33250, 3e-5);
+    CHECK_ABS(waterIndex(kSodiumD_um, 30.0), 1.33194, 3e-5);
+    // Dispersión normal.
+    CHECK(waterIndex(0.4861, 20) > waterIndex(0.6563, 20));
+}
+
+TEST(sacarosa_icumsa) {
+    for (const auto& [b, n] : sucroseTable()) {
+        CHECK_ABS(sucroseIndex20(b), n, 1e-12);
+        CHECK_ABS(brixFromIndex20(n), b, 1e-6);
+    }
+    // Monótona y suave: segundas diferencias pequeñas y positivas.
+    const auto& t = sucroseTable();
+    for (std::size_t k = 1; k + 1 < t.size(); ++k) {
+        const double d2 = t[k + 1][1] - 2 * t[k][1] + t[k - 1][1];
+        CHECK(d2 > 0 && d2 < 6e-4);
+    }
+    for (double b = 0; b <= 85; b += 0.7) CHECK_ABS(brixFromIndex20(sucroseIndex20(b)), b, 1e-6);
+    CHECK(std::isnan(brixFromIndex20(1.30)));
+    CHECK(std::isnan(brixFromIndex20(1.55)));
+}
+
+TEST(muestras) {
+    CHECK_ABS(makeSample("agua")->nD(), waterIndex(kSodiumD_um, 20), 0);
+    CHECK_ABS(makeSample("sacarosa:40")->nD(), 1.39986, 1e-5);
+    const auto s = makeSample("n:1.47:40:-3e-4");
+    CHECK_ABS(s->nD(20), 1.47, 1e-12);
+    CHECK_ABS(s->nD(30), 1.47 - 3e-3, 1e-12);
+    // Número de Abbe reproducido por el modelo de Cauchy.
+    const double nF = s->index(0.4861327, 20).real(), nC = s->index(0.6562725, 20).real();
+    CHECK_ABS((1.47 - 1) / (nF - nC), 40.0, 1e-9);
+    CHECK_ABS(makeSample(s->spec())->nD(), 1.47, 1e-12);
+    CHECK_THROWS(makeSample("mercurio"));
+    CHECK_THROWS(makeSample("sacarosa:90"));
+}
+
+// ---- Fresnel -------------------------------------------------------------------------------
+TEST(fresnel_casos_limite) {
+    const double n1 = 1.78, n2 = 1.33;
+    const Fresnel f0 = fresnel(n1, n2, 0.0);
+    const double r0 = std::pow((n1 - n2) / (n1 + n2), 2);
+    CHECK_ABS(f0.Rs, r0, 1e-14);
+    CHECK_ABS(f0.Rp, r0, 1e-14);
+    // Reflexión total por encima del ángulo crítico.
+    const double tc = std::asin(n2 / n1);
+    CHECK_ABS(fresnel(n1, n2, tc + 1e-3).R(), 1.0, 1e-12);
+    CHECK(fresnel(n1, n2, tc - 1e-2).R() < 0.9);
+    // Ángulo de Brewster: Rp = 0.
+    CHECK_ABS(fresnel(n1, n2, std::atan(n2 / n1)).Rp, 0.0, 1e-20);
+    // Conservación de la energía en transmisión (aire→vidrio).
+    const auto T = fresnelTransmission(1.0, 1.5, 0.6);
+    const Fresnel f = fresnel(1.0, 1.5, 0.6);
+    CHECK_ABS(T[0] + f.Rs, 1.0, 1e-14);
+    CHECK_ABS(T[1] + f.Rp, 1.0, 1e-14);
+    CHECK(fresnelTransmission(1.78, 1.0, 0.7)[0] == 0.0);
+    // Muestra absorbente: reflexión total atenuada (R < 1 por encima de θc) y R(θ) continua.
+    const double ra = fresnel(n1, {n2, 1e-3}, tc + 0.05).R();
+    CHECK(ra < 1.0 && ra > 0.98);
+    CHECK_ABS(fresnel(n1, {n2, 1e-6}, tc + 1e-4).R(), fresnel(n1, {n2, 1e-6}, tc - 1e-4).R(), 0.1);
+}
+
+// ---- instrumento y geometría ---------------------------------------------------------------
+TEST(diseno_centra_el_rango) {
+    const Instrument in = defaultInstrument();
+    const double l0 = in.lambda0_um();
+    const double p1 = in.indexToPixel(in.n_min, l0, 20), p2 = in.indexToPixel(in.n_max, l0, 20);
+    // El rango ocupa el 90 % del sensor y está centrado.
+    CHECK_ABS((p2 - p1) / in.sensor.pixels, 0.9, 0.01);
+    CHECK_ABS(0.5 * (p1 + p2), in.sensor.p0(), 0.02 * in.sensor.pixels);
+    CHECK(p1 < p2);  // el píxel crece con n
+    for (const char* sensor : {"TCD1304", "ILX554B", "TSL1401"}) {
+        DesignRequest r;
+        r.sensor = sensor;
+        const Instrument d = designInstrument(r);
+        CHECK(d.sensor.model == sensor);
+        CHECK(std::isfinite(d.indexToPixel(1.40, l0, 20)));
+    }
+    DesignRequest bad;
+    bad.n_max = 1.80;
+    CHECK_THROWS(designInstrument(bad));
+}
+
+TEST(mapa_pixel_indice_inverso) {
+    const Instrument in = defaultInstrument();
+    const double l0 = in.lambda0_um();
+    for (double n = 1.30; n <= 1.54; n += 0.01) CHECK_ABS(in.pixelToIndex(in.indexToPixel(n, l0, 20), l0, 20), n, 1e-12);
+    // Fórmula clásica de Abbe: n = sin β √(n_p² − sin² ψ) + cos β sin ψ.
+    const double np = in.prismIndex(l0, 20), b = in.beta();
+    for (double px : {10.0, 900.0, 1823.5, 3000.0}) {
+        const double psi = in.pixelToExitAngle(px);
+        const double abbe = std::sin(b) * std::sqrt(np * np - std::sin(psi) * std::sin(psi)) + std::cos(b) * std::sin(psi);
+        CHECK_ABS(in.pixelToIndex(px, l0, 20), abbe, 1e-12);
+    }
+}
+
+TEST(json_instrumento) {
+    const Instrument a = defaultInstrument();
+    const Instrument b = Instrument::fromJson(json::parse(json::dump(a.toJson())));
+    CHECK(json::dump(a.toJson()) == json::dump(b.toJson()));
+    // Configuración parcial: el resto viene del diseño de referencia.
+    const Instrument c = Instrument::fromJson(json::parse(R"({"lente": {"desenfoque_px": 2.5}})"));
+    CHECK_ABS(c.lens.blur_px, 2.5, 0);
+    CHECK_ABS(c.lens.focal_mm, a.lens.focal_mm, 0);
+    CHECK_THROWS(Instrument::fromJson(json::parse(R"({"prisma": {"vidrio": "XX"}})")));
+}
+
+TEST(trazado_coincide_con_modelo_analitico) {
+    const Instrument in = defaultInstrument();
+    const auto rep = checkVignetting(in, in.lambda0_um(), 20.0);
+    CHECK_ABS(rep.max_pixel_error, 0.0, 1e-8);
+    CHECK_ABS(rep.worst_fraction, 1.0, 0);  // sin viñeteo en el diseño de referencia
+    // Un prisma demasiado bajo hace que parte de los rayos salgan por la base.
+    Instrument low = in;
+    low.prism.height_mm = 2.0;
+    CHECK(checkVignetting(low, in.lambda0_um(), 20.0).worst_fraction < 1.0);
+    const auto g = layoutJson(in, in.lambda0_um(), 20.0);
+    CHECK(g.at("rayos").items().size() == 3);
+    for (const auto& r : g.at("rayos").items()) CHECK(r.getString("estado", "") == "sensor");
+}
+
+// ---- simulador -----------------------------------------------------------------------------
+TEST(simulador_referencia_y_borde) {
+    const Instrument in = defaultInstrument();
+    const Simulator sim(in);
+    const auto air = sim.irradiance(AirSample{}, {});
+    double mx = 0;
+    for (double v : air) mx = std::max(mx, v);
+    CHECK_ABS(mx, 1.0, 1e-12);
+    // El cociente ideal es ~1 a la derecha del borde (reflexión total) y < 1 a la izquierda.
+    const WaterSample w;
+    const auto r = sim.idealRatio(w, {});
+    const double pe = in.indexToPixel(w.nD(20), in.lambda0_um(), 20);
+    CHECK(r[static_cast<std::size_t>(pe + 80)] > 0.999);
+    CHECK(r[static_cast<std::size_t>(pe - 80)] < 0.8);
+    // Sin ruido, el perfil es determinista; con ruido cambia con la semilla.
+    const auto a1 = acquire(sim, w, {}, false, 1), a2 = acquire(sim, w, {}, false, 2);
+    CHECK(a1.P.adu == a2.P.adu);
+    const auto b1 = acquire(sim, w, {}, true, 1), b2 = acquire(sim, w, {}, true, 2);
+    CHECK(b1.P.adu != b2.P.adu);
+    for (double v : b1.R.adu) CHECK(v >= 0 && v <= 4095);
+}
+
+TEST(borde_sintetico_subpixel) {
+    // Escalón suavizado (erf) en 100,37: el gradiente lo localiza con error subpíxel.
+    Ratio r;
+    for (int i = 0; i < 200; ++i) {
+        r.r.push_back(0.3 + 0.7 * 0.5 * (1 + std::erf((i - 100.37) / (std::sqrt(2.0) * 3.0))));
+        r.valid.push_back(1);
+    }
+    const Edge g = findEdgeGradient(r, 1.5);
+    CHECK(g.ok);
+    CHECK_ABS(g.pixel, 100.37, 0.05);
+    const Edge t = findEdgeThreshold(r, 1.5);
+    CHECK(t.ok);
+    CHECK_ABS(t.pixel, 100.37, 0.05);
+    CHECK_ABS(t.low, 0.3, 0.01);
+    CHECK_ABS(t.high, 1.0, 0.01);
+    Ratio flat;
+    flat.r.assign(100, 1.0);
+    flat.valid.assign(100, 1);
+    CHECK(!findEdgeGradient(flat, 2.0).ok);
+}
+
+TEST(medida_modelo_exacta_sin_ruido) {
+    const Instrument in = defaultInstrument();
+    const Simulator sim(in);
+    const Refractometer rf(in);
+    AnalysisOptions o;
+    o.method = EdgeMethod::Model;
+    for (double n : {1.31, 1.40, 1.48, 1.53}) {
+        const AbbeSample s(n, 55.0, 0.0);
+        const auto a = acquire(sim, s, {}, false, 1);
+        const Reading r = rf.analyze(a.P, a.R, a.D, {}, o);
+        CHECK(r.ok);
+        CHECK_ABS(r.n_T, n, 2e-6);
+    }
+}
+
+TEST(gradiente_sesgo_constante_que_calibra_un_patron) {
+    // El gradiente tiene un sesgo casi constante (ensanchamiento espectral): con un único patrón
+    // (agua) se corrige en todo el rango a mejor que 1·10⁻⁴.
+    const Instrument in = defaultInstrument();
+    const Simulator sim(in);
+    std::vector<Standard> st(1);
+    st[0].sample = makeSample("agua");
+    st[0].conditions = {20, 20};
+    const auto a = acquire(sim, *st[0].sample, {}, false, 1);
+    st[0].profile = a.P;
+    st[0].reference = a.R;
+    st[0].dark = a.D;
+    const auto cal = calibrate(in, st, {});
+    CHECK_ABS(cal.after_n[0], 0.0, 1e-8);
+    const Refractometer rf(cal.instrument);
+    for (double n : {1.36, 1.45, 1.52}) {
+        const AbbeSample s(n, 55.0, 0.0);
+        const auto b = acquire(sim, s, {}, false, 1);
+        CHECK_ABS(rf.analyze(b.P, b.R, b.D, {}, {}).n_T, n, 1e-4);
+    }
+}
+
+TEST(calibracion_recupera_errores_de_fabricacion) {
+    const Instrument nominal = defaultInstrument();
+    Instrument real = nominal;
+    real.sensor.center_px = nominal.sensor.p0() + 3.0;
+    real.prism.beta_deg += 0.04;
+    real.lens.focal_mm *= 1.004;
+    const Simulator sim(real);
+    std::vector<Standard> st;
+    std::uint64_t seed = 10;
+    for (const char* spec : {"agua", "sacarosa:30", "sacarosa:60", "n:1.51"}) {
+        Standard s;
+        s.sample = makeSample(spec);
+        s.conditions = {20, 20};
+        const auto a = acquire(sim, *s.sample, s.conditions, false, seed++);
+        s.profile = a.P;
+        s.reference = a.R;
+        s.dark = a.D;
+        st.push_back(s);
+    }
+    for (EdgeMethod m : {EdgeMethod::Gradient, EdgeMethod::Model}) {
+        AnalysisOptions o;
+        o.method = m;
+        const auto cal = calibrate(nominal, st, o);
+        CHECK(cal.parameters.size() == 3);  // 4 patrones ⇒ p0, f y β
+        CHECK(std::fabs(cal.before_n[0]) > 1e-4);  // sin calibrar el error es grande
+        CHECK(cal.rms_after < (m == EdgeMethod::Model ? 2e-6 : 3e-5));
+        const Refractometer rf(cal.instrument);
+        for (double n : {1.32, 1.46, 1.535}) {
+            const AbbeSample s(n, 55.0, 0.0);
+            const auto b = acquire(sim, s, {}, false, 1);
+            const double tol = (m == EdgeMethod::Model) ? 1e-5 : 1e-4;
+            CHECK_ABS(rf.analyze(b.P, b.R, b.D, {}, o).n_T, n, tol);
+        }
+        if (m == EdgeMethod::Model) {
+            // El ajuste del modelo se acerca a la geometría real (p0 y β están casi correlacionados).
+            CHECK_ABS(cal.instrument.sensor.p0(), real.sensor.p0(), 1.0);
+            CHECK_ABS(cal.instrument.lens.focal_mm, real.lens.focal_mm, 0.05);
+            CHECK_ABS(cal.instrument.prism.beta_deg, real.prism.beta_deg, 5e-3);
+        }
+    }
+}
+
+TEST(atc_agua_y_sacarosa) {
+    const Instrument in = defaultInstrument();
+    const Simulator sim(in);
+    const Refractometer rf(in);
+    AnalysisOptions o;
+    o.method = EdgeMethod::Model;
+    for (const char* spec : {"agua", "sacarosa:20"}) {
+        const auto s = makeSample(spec);
+        for (double T : {12.0, 28.0, 35.0}) {
+            const Conditions c{T, T};
+            const auto a = acquire(sim, *s, c, false, 1);
+            const Reading r = rf.analyze(a.P, a.R, a.D, c, o);
+            CHECK_ABS(r.n_T, s->index(in.lambda0_um(), T).real(), 3e-6);
+            CHECK_ABS(r.n_20, s->index(in.lambda0_um(), 20).real(), 3e-6);
+        }
+    }
+    // °Brix: 20 °Bx medidos a 30 °C con ATC.
+    const SucroseSample s(20.0);
+    const Conditions c{30, 30};
+    const auto a = acquire(sim, s, c, false, 1);
+    CHECK_ABS(rf.analyze(a.P, a.R, a.D, c, o).brix, 20.0, 0.01);
+}
+
+TEST(ruido_repetibilidad_razonable) {
+    const Instrument in = defaultInstrument();
+    const Simulator sim(in);
+    const Refractometer rf(in);
+    AnalysisOptions o;
+    o.method = EdgeMethod::Model;
+    const WaterSample w;
+    std::vector<double> v;
+    for (std::uint64_t k = 0; k < 12; ++k) {
+        const auto a = acquire(sim, w, {}, true, 100 + k);
+        v.push_back(rf.analyze(a.P, a.R, a.D, {}, o).n_T);
+    }
+    double m = 0, s = 0;
+    for (double x : v) m += x;
+    m /= v.size();
+    for (double x : v) s += (x - m) * (x - m);
+    s = std::sqrt(s / (v.size() - 1));
+    CHECK(s < 2e-5);
+    CHECK_ABS(m, w.nD(20), 2e-5);
+}
+
+TEST(numerica_brent_y_lm) {
+    const auto b = brentMinimize([](double x) { return (x - 1.2345) * (x - 1.2345) + 3; }, 0, 5);
+    CHECK_ABS(b.x, 1.2345, 1e-8);
+    // Ajuste exponencial y = a·exp(−k·t).
+    std::vector<double> t, y;
+    for (int i = 0; i < 20; ++i) {
+        t.push_back(i * 0.2);
+        y.push_back(2.5 * std::exp(-0.7 * t.back()));
+    }
+    const auto lm = levenbergMarquardt(
+        [&](const std::vector<double>& p) {
+            std::vector<double> r;
+            for (std::size_t i = 0; i < t.size(); ++i) r.push_back(p[0] * std::exp(-p[1] * t[i]) - y[i]);
+            return r;
+        },
+        {1.0, 0.2}, {1e-6, 1e-6});
+    CHECK_ABS(lm.x[0], 2.5, 1e-6);
+    CHECK_ABS(lm.x[1], 0.7, 1e-6);
+    const auto x = solveLinear({{2, 1}, {1, 3}}, {3, 5});
+    CHECK_ABS(x[0], 0.8, 1e-14);
+    CHECK_ABS(x[1], 1.4, 1e-14);
+}
+
+int main() {
+    int failed = 0;
+    for (const auto& t : registry()) {
+        try {
+            t.fn();
+            std::cout << "  ok    " << t.name << "\n";
+        } catch (const Failure& f) {
+            ++failed;
+            std::cout << "  FALLA " << t.name << "\n        " << f.msg << "\n";
+        } catch (const std::exception& e) {
+            ++failed;
+            std::cout << "  FALLA " << t.name << "\n        excepción: " << e.what() << "\n";
+        }
+    }
+    std::cout << (registry().size() - failed) << "/" << registry().size() << " pruebas correctas\n";
+    return failed ? 1 : 0;
+}

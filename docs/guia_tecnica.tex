@@ -1,0 +1,347 @@
+% Guía técnica de O_RTMk
+% Compilar con pdfLaTeX (dos veces):  pdflatex guia_tecnica.tex
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{babel}
+\babelprovide[import,main,hyphenrules=spanish nohyphenation]{spanish}
+
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage{listings}
+\usepackage{microtype}
+\usepackage[hyphens]{url}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\emergencystretch}{3em}
+\newcommand{\archivo}[1]{\texttt{\hyphenchar\font=`\-\relax #1}}
+\newcommand{\dd}{\mathrm{d}}
+\lstset{basicstyle=\ttfamily\small, columns=fullflexible, keepspaces=true, breaklines=true,
+  frame=single, framerule=0.3pt, rulecolor=\color{gray!60}, backgroundcolor=\color{gray!6},
+  extendedchars=true, inputencoding=utf8,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1 {°}{{\textdegree}}1
+           {→}{{$\to$}}1 {θ}{{$\theta$}}1 {β}{{$\beta$}}1 {ψ}{{$\psi$}}1 {σ}{{$\sigma$}}1
+           {≈}{{$\approx$}}1 {–}{{--}}1 {·}{{$\cdot$}}1 {µ}{{$\mu$}}1 {²}{{$^2$}}1 {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1}
+
+\title{\textbf{O\_RTMk}\\[4pt]
+  \large Guía técnica: compilación, uso, formatos, CAD y arquitectura del motor}
+\author{Juan José García Gil\thanks{Desarrollado con la ayuda de Claude (Anthropic), un asistente
+  de inteligencia artificial, a través de Claude Code.}}
+\date{Diciembre de 2026 · versión 0.1 del motor}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+% =====================================================================================
+\section{Estructura del proyecto}
+
+\begin{lstlisting}
+O_RTMk/
+|-- README.md
+|-- engine/                     motor físico C++20 (CLion / CMake)
+|   |-- CMakeLists.txt, CMakePresets.json
+|   |-- include/ortmk/          cabeceras públicas
+|   |-- src/                    implementación
+|   |-- apps/ortmk_cli.cpp      línea de órdenes «ortmk»
+|   `-- tests/test_main.cpp     pruebas (sin dependencias)
+|-- cad/
+|   |-- ortmk_cad.py            macro de FreeCAD (lee geometria.json)
+|   |-- geometria.json          geometría exportada por el motor
+|   |-- O_RTMk.FCStd            modelo de FreeCAD generado
+|   `-- O_RTMk.step             el mismo conjunto en STEP
+`-- docs/
+    |-- modelo_fisico.tex/.pdf  fundamentos físicos y verificación
+    |-- guia_tecnica.tex/.pdf   este documento
+    `-- figuras/                generar_figuras.py, figuras y resultados.json
+\end{lstlisting}
+
+El motor no tiene dependencias externas: solo la biblioteca estándar de C++20 (incluye su propio
+lector/escritor JSON).
+
+% =====================================================================================
+\section{Compilar y probar}
+
+\subsection{Desde la terminal}
+\begin{lstlisting}
+cd engine
+cmake --preset release          # configura en engine/cmake-build-release
+cmake --build --preset release -j
+ctest --preset release          # pruebas unitarias + una medida de demostración
+./cmake-build-release/ortmk ayuda
+\end{lstlisting}
+Los \emph{presets} usan el generador «Unix Makefiles» (en el sistema no hay Ninja). Sin presets:
+\verb|cmake -S engine -B engine/build -DCMAKE_BUILD_TYPE=Release|.
+
+\subsection{En CLion}
+Abrir la carpeta \archivo{engine/}. CLion detecta \archivo{CMakePresets.json} y ofrece los perfiles
+\emph{release} y \emph{debug}. Objetivos: \texttt{ortmk\_core} (biblioteca), \texttt{ortmk}
+(línea de órdenes) y \texttt{ortmk\_tests}. Para depurar una orden, poner los argumentos en la
+configuración de ejecución de \texttt{ortmk} (por ejemplo \verb|medir --muestra agua --metodo modelo|).
+
+% =====================================================================================
+\section{Línea de órdenes}
+
+\verb|ortmk <orden> [opciones]|. Opciones comunes:
+
+\begin{center}
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+\verb|--config f.json| & instrumento (por defecto, el diseño de referencia)\\
+\verb|--calibrado f.json| & instrumento calibrado para el análisis (por defecto el de \verb|--config|); acepta también el JSON que escribe \verb|calibrar|\\
+\verb|--json| & salida en JSON (para otros programas)\\
+\verb|--metodo| & \verb|gradiente| (por defecto), \verb|umbral| o \verb|modelo|\\
+\verb|--atc| & \verb|agua| (por defecto) o \verb|ninguna|\\
+\verb|--T|, \verb|--Tp| & temperatura de la muestra y del prisma en °C (\verb|--Tp| = \verb|--T| si falta)\\
+\verb|--suavizado| & \(\sigma\) del suavizado del borde en píxeles (0: automático)\\
+\verb|--semilla|, \verb|--sin-ruido| & control del ruido simulado\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Muestras: \verb|aire|, \verb|agua|, \verb|sacarosa:<°Bx>[:k]| y
+\verb|n:<nD>[:V[:dn/dT[:k]]]| (líquido genérico; por defecto \(V = 55\),
+\(\dd n/\dd T = -2\times10^{-4}\,\mathrm{K^{-1}}\), \(k = 0\)).
+
+\subsection{Órdenes}
+\begin{description}
+  \item[\texttt{diseno}] Diseño de primer orden (\texttt{--nmin}, \texttt{--nmax}, \texttt{--vidrio},
+  \texttt{--sensor} TCD1304|ILX554B|TSL1401, \texttt{--centro-nm}, \texttt{--relleno},
+  \texttt{--ancho}). Con \texttt{--salida} guarda el instrumento en JSON para usarlo con
+  \texttt{--config}.
+\begin{lstlisting}
+ortmk diseno --nmin 1.33 --nmax 1.42 --sensor ILX554B --salida brix.json
+\end{lstlisting}
+  \item[\texttt{config}] Imprime el instrumento en uso (plantilla para editar).
+  \item[\texttt{indice}] Índice de una muestra (\texttt{--muestra}) o de un vidrio (\texttt{--vidrio}) a
+  \texttt{--T} y \texttt{--lambda} (nm).
+  \item[\texttt{simular}] Genera perfiles simulados. Con \texttt{--salida p.csv} escribe además
+  \archivo{p\_muestra.csv}, \archivo{p\_referencia.csv} y \archivo{p\_oscuridad.csv} en el formato que lee
+  \texttt{analizar}.
+  \item[\texttt{medir}] Simula una adquisición y la analiza (índice a \(T\), \(n_D^{20}\), °Brix,
+  ángulo crítico, resolución, error frente al valor verdadero).
+\begin{lstlisting}
+ortmk medir --muestra sacarosa:20 --T 25 --metodo modelo
+\end{lstlisting}
+  \item[\texttt{analizar}] Analiza perfiles medidos por el instrumento real:
+\begin{lstlisting}
+ortmk analizar --perfil muestra.csv --referencia seco.csv --oscuridad osc.csv \
+      --T 23.4 --Tp 20 --calibrado calibrado.json --metodo modelo
+\end{lstlisting}
+  \item[\texttt{calibrar}] Ajusta \(p_0\), \(f\) y \(\beta\) con patrones. Simulada (por defecto) o con
+  datos reales (\texttt{--patrones-json}); ver §\ref{sec:calibracion}. \texttt{--salida} guarda el
+  instrumento calibrado.
+  \item[\texttt{barrido}] Error de los tres métodos en todo el rango (CSV).
+  \item[\texttt{repetibilidad}] Media y desviación típica de \texttt{--repeticiones} medidas.
+  \item[\texttt{temperatura}] Medidas entre \texttt{--desde} y \texttt{--hasta} °C con y sin ATC.
+  \item[\texttt{geometria}] Disposición de piezas y rayos para el CAD (§\ref{sec:cad}).
+\end{description}
+Código de salida: 0 correcto, 1 error de uso o de datos, 2 medida sin borde (fuera de rango, sin
+muestra).
+
+% =====================================================================================
+\section{Formatos}
+
+\subsection{Instrumento (JSON)}
+Todas las claves son opcionales: las que faltan toman el valor del diseño de referencia.
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{llX}
+\toprule
+Sección & clave & significado\\
+\midrule
+\texttt{prisma} & \texttt{vidrio} & N-BK7, N-SF10, N-SF11, N-SF57, N-LASF9\\
+ & \texttt{beta\_deg} & ángulo entre la cara de medida y las caras de entrada/salida\\
+ & \texttt{ancho\_mm}, \texttt{alto\_mm}, \texttt{profundidad\_mm} & dimensiones (CAD y viñeteo)\\
+ & \texttt{termico\_schott} & coeficientes \(D_0\ldots E_1\) y \(\lambda_{TK}\) (\(\mu\)m) de la hoja de datos\\
+\texttt{fuente} & \texttt{centro\_nm}, \texttt{fwhm\_nm} & espectro gaussiano de la fuente\\
+ & \texttt{muestras\_espectrales} & líneas con las que se integra el espectro\\
+ & \texttt{centro\_angular\_deg}, \texttt{semiancho\_angular\_deg}, \texttt{orden\_perfil} & perfil angular de la iluminación (0: automático)\\
+ & \texttt{distancia\_mm}, \texttt{semiancho\_mancha\_mm} & posición del LED y mancha iluminada (CAD, viñeteo)\\
+\texttt{lente} & \texttt{focal\_mm}, \texttt{eje\_deg} & focal y \(\psi_a\)\\
+ & \texttt{apertura\_mm}, \texttt{distancia\_mm} & diámetro y distancia a la cara de salida\\
+ & \texttt{desenfoque\_px} & \(\sigma\) de la PSF\\
+\texttt{sensor} & \texttt{modelo}, \texttt{pixeles}, \texttt{paso\_um} & geometría del sensor (un modelo conocido carga sus valores)\\
+ & \texttt{pixel\_eje} & \(p_0\) (lo ajusta la calibración)\\
+ & \texttt{pozo\_e}, \texttt{ruido\_lectura\_e}, \texttt{oscuridad\_e}, \texttt{bits\_adc}, \texttt{fraccion\_pico} & electrónica (simulación)\\
+ & \texttt{submuestras} & integración sobre el ancho del píxel\\
+\texttt{rango} & \texttt{n\_min}, \texttt{n\_max} & rango de diseño\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Perfiles (CSV)}
+Un valor por línea o varias columnas separadas por coma, punto y coma o tabulador: se usa la
+\textbf{última columna numérica} de cada línea; las líneas que empiezan por \verb|#| y la
+cabecera se ignoran. El número de valores debe coincidir con \texttt{sensor.pixeles}.
+\begin{lstlisting}
+pixel,adu
+0,1893
+1,1901
+...
+\end{lstlisting}
+
+\subsection{Patrones reales (JSON)}
+\begin{lstlisting}
+[
+  {"muestra": "agua", "T": 20.0, "Tp": 20.0,
+   "perfil": "agua.csv", "referencia": "seco.csv", "oscuridad": "osc.csv"},
+  {"muestra": "sacarosa:40", "T": 20.1, "perfil": "s40.csv", "referencia": "seco.csv"},
+  {"muestra": "n:1.5100:40", "T": 20.0, "perfil": "cargille.csv", "referencia": "seco.csv"}
+]
+\end{lstlisting}
+Para un líquido certificado, \verb|n:<nD>:<V>| con el \(n_D\) y el número de Abbe del certificado
+(a la temperatura del certificado; añadir \(\dd n/\dd T\) si se mide a otra).
+
+% =====================================================================================
+\section{Medir con el instrumento real}
+\label{sec:real}
+
+\begin{enumerate}
+  \item \textbf{Oscuridad}: LED apagado, mismo tiempo de integración. Repetir si cambia la
+  temperatura del sensor.
+  \item \textbf{Referencia}: prisma limpio y seco (aire), LED encendido. Ajustar la exposición
+  para que el máximo quede al 60–80\,\% de la escala (como \texttt{fraccion\_pico}).
+  \item \textbf{Muestra}: unas gotas cubriendo la mancha iluminada, esperar al equilibrio
+  térmico, adquirir con la misma exposición.
+  \item \textbf{Temperatura}: medir la de la muestra y la del prisma (sensor en el soporte del prisma).
+  \item \texttt{ortmk analizar ...} con el instrumento calibrado.
+\end{enumerate}
+Promediar varios barridos del CCD antes de guardar el perfil reduce el ruido como
+\(1/\sqrt{N}\). Con muestras turbias o coloreadas, el método \texttt{modelo} es el más robusto
+(absorbe la pérdida de contraste con el factor de escala).
+
+\subsection{Calibración}
+\label{sec:calibracion}
+\begin{enumerate}
+  \item Construir el instrumento nominal (\texttt{ortmk diseno ... --salida nominal.json}) con las
+  medidas reales del montaje (focal, paso, número de píxeles).
+  \item Medir los patrones (agua destilada y, al menos, dos más repartidos por el rango) con su
+  referencia y su oscuridad.
+  \item \texttt{ortmk calibrar --config nominal.json --patrones-json patrones.json --metodo modelo
+  --salida calibrado.json}.
+  \item Comprobar con un patrón que no se haya usado para calibrar.
+\end{enumerate}
+El método usado en la calibración debe ser el mismo que el del análisis (los sesgos del gradiente y
+del umbral quedan incorporados en los parámetros calibrados). Con un solo patrón se ajusta solo
+\(p_0\) (cero con agua); con dos o tres, \(p_0\) y \(f\); con cuatro o más, también \(\beta\)
+(\texttt{--parametros} lo cambia).
+
+\subsection{Calibración simulada}
+Sin \texttt{--patrones-json}, \texttt{calibrar} construye un instrumento «real» con errores de
+fabricación (\texttt{--error-p0} píxeles, \texttt{--error-beta} grados, \texttt{--error-focal}
+relativo), simula los patrones de \texttt{--patrones} con ese instrumento, calibra el nominal y
+valida con seis muestras que no participaron. Sirve para decidir cuántos patrones y qué método
+hacen falta antes de construir el instrumento.
+
+% =====================================================================================
+\section{CAD (FreeCAD)}
+\label{sec:cad}
+
+El motor exporta la disposición del conjunto óptico y FreeCAD (1.1, instalado en el sistema) la
+convierte en sólidos:
+\begin{lstlisting}
+engine/cmake-build-release/ortmk geometria --salida cad/geometria.json [--config f.json]
+freecadcmd cad/ortmk_cad.py        # escribe cad/O_RTMk.FCStd y cad/O_RTMk.step
+\end{lstlisting}
+o, en la interfaz de FreeCAD, \emph{Macro → Macros… → ortmk\_cad.py → Ejecutar} (en ese caso
+también aplica colores y transparencias). La variable de entorno \texttt{ORTMK\_GEOMETRIA} permite
+usar otro archivo de geometría.
+
+\paragraph{Coordenadas.} El plano de incidencia del motor \((x, y)\) es el plano XZ de FreeCAD
+(\(X = x\), \(Z = y\)); el espesor del prisma va en Y, centrado en 0. La cara de medida está en
+\(Z = 0\) y la muestra encima. Unidades: mm.
+
+\paragraph{Piezas generadas.}
+\begin{itemize}
+  \item \textbf{Prisma}: trapecio extruido (\(W\times h\times\) espesor) con el ángulo \(\beta\) del diseño.
+  \item \textbf{Muestra}: lámina de \(1{,}5\,\mathrm{mm}\) sobre la cara de medida (referencia visual).
+  \item \textbf{Lente}: biconvexa simétrica de N-BK7 con \(R = 2(n-1)f\) y la apertura del diseño
+  (geometría representativa; sustituir por el modelo del fabricante de la lente elegida).
+  \item \textbf{Sensor}: encapsulado y zona activa (en rojo) en el plano focal, orientado según los píxeles.
+  \item \textbf{LED} de \(5\,\mathrm{mm}\) en el eje de la iluminación.
+  \item \textbf{Rayos} para \(n_\mathrm{min}\), el centro y \(n_\mathrm{max}\) (grupo «Rayos»).
+  \item Hoja de cálculo \textbf{Parametros} con los valores del diseño.
+\end{itemize}
+El modelo es el \emph{esqueleto óptico}: sobre él se diseña en FreeCAD la carcasa, el soporte
+termostatado del prisma, el pocillo de muestra y los soportes de la lente y del sensor. Si cambia
+el diseño óptico, se regenera \archivo{geometria.json} y se vuelve a ejecutar la macro; conviene
+referenciar las piezas mecánicas a los objetos del esqueleto (o a la hoja \emph{Parametros}) y no
+a coordenadas fijas.
+
+% =====================================================================================
+\section{Arquitectura del motor}
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+Módulo & contenido\\
+\midrule
+\archivo{Json} & \texttt{json::Value}, \texttt{parse}, \texttt{dump}: configuración y salida.\\
+\archivo{Optics} & aire (Ciddor), vidrios (\texttt{Sellmeier}, \texttt{SchottThermal}, \texttt{Glass}, catálogo), agua (IAPWS R9-97, densidad de Tanaka), sacarosa (ICUMSA, PCHIP), Fresnel (\texttt{fresnel}, \texttt{fresnelTransmission}).\\
+\archivo{Sample} & \texttt{Sample} y sus implementaciones \texttt{AirSample}, \texttt{WaterSample}, \texttt{SucroseSample}, \texttt{AbbeSample}; \texttt{makeSample(spec)}.\\
+\archivo{Instrument} & \texttt{PrismConfig}, \texttt{SourceConfig}, \texttt{LensConfig}, \texttt{SensorConfig}, \texttt{Instrument} (correspondencias píxel–ángulo–índice, JSON), \texttt{designInstrument}, \texttt{defaultInstrument}, \texttt{sensorPreset}.\\
+\archivo{Raytrace} & \texttt{computeLayout}, \texttt{traceDetection}, \texttt{traceIllumination}, \texttt{checkVignetting}, \texttt{layoutJson}.\\
+\archivo{Simulator} & \texttt{Simulator}: irradiancia por píxel (Fresnel + transmisión + iluminación + espectro + PSF), cociente ideal, adquisición con ruido.\\
+\archivo{Numerics} & \texttt{brentMinimize}, \texttt{levenbergMarquardt}, \texttt{solveLinear}.\\
+\archivo{Analysis} & normalización, \texttt{findEdgeGradient}/\texttt{findEdgeThreshold}, \texttt{Refractometer} (análisis completo y ajuste del modelo), ATC, \texttt{calibrate}.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Uso como biblioteca}
+\begin{lstlisting}[language=C++]
+#include "ortmk/Analysis.hpp"
+using namespace ortmk;
+
+Instrument in = Instrument::fromJson(json::parseFile("calibrado.json"));
+Refractometer rf(in);
+Profile S = ..., R = ..., D = ...;            // perfiles del CCD (ADU)
+AnalysisOptions o;  o.method = EdgeMethod::Model;
+Reading r = rf.analyze(S, R, D, Conditions{23.4, 20.0}, o);
+if (r.ok) std::cout << r.n_20 << "  " << r.brix << " °Bx\n";
+\end{lstlisting}
+Para la futura interfaz (C\# / Avalonia, como en MeMWc, o Python) hay dos caminos: invocar
+\texttt{ortmk ... --json} como proceso y leer el JSON (el más sencillo), o enlazar
+\texttt{ortmk\_core} detrás de una pequeña API C.
+
+\subsection{Cómo ampliar}
+\begin{itemize}
+  \item \textbf{Vidrio nuevo}: añadir una entrada a \texttt{glassCatalog()} en \archivo{src/Optics.cpp}
+  con los coeficientes de Sellmeier, \(n_d\) y \(\nu_d\) del catálogo (la prueba
+  \texttt{vidrios\_coinciden\_con\_catalogo} los verificará).
+  \item \textbf{Muestra nueva} (por ejemplo, NaCl, etanol, aceites): clase derivada de
+  \texttt{Sample} y una rama en \texttt{makeSample}.
+  \item \textbf{Sensor nuevo}: \texttt{sensorPreset} o, sin tocar el código, un JSON con
+  \texttt{pixeles} y \texttt{paso\_um}.
+  \item \textbf{Escala nueva} (salinidad, índice de refracción de orina, etc.): una tabla como
+  \texttt{sucroseTable} y su inversa.
+  \item \textbf{Método de borde nuevo}: un valor en \texttt{EdgeMethod} y su rama en
+  \texttt{Refractometer::analyze} y en \texttt{calibrate}.
+\end{itemize}
+
+% =====================================================================================
+\section{Pruebas y figuras}
+\texttt{ortmk\_tests} ejecuta 19 pruebas (JSON, vidrios, aire, agua, sacarosa, muestras, Fresnel,
+diseño, inversión píxel–índice y fórmula de Abbe, JSON del instrumento, trazado frente a modelo
+analítico, simulador, borde sintético, medida exacta del modelo, calibración con un patrón,
+calibración frente a errores de fabricación, ATC, repetibilidad con ruido, numérica). Tardan unos
+4\,s en Release.
+
+Las figuras y la tabla de prestaciones de \archivo{modelo\_fisico.pdf} se regeneran con
+\begin{lstlisting}
+python3 docs/figuras/generar_figuras.py     # requiere matplotlib y el motor compilado
+cd docs && pdflatex modelo_fisico.tex && pdflatex modelo_fisico.tex
+\end{lstlisting}
+
+\end{document}
