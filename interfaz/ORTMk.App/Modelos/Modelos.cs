@@ -82,6 +82,11 @@ public sealed class Diseno
     public double VarillaRadio;
     public Point PantallaOrigen, PantallaDir;
     public double PantallaLongitud, PantallaResolucion;
+    public string DetectorModelo = "";
+    public int DetectorPixeles;
+    public double DetectorPaso;
+    public bool HayControl;
+    public double ControlConsigna, ControlPmax;
     public bool HayTermometro;
     public Point PuntaTermometro;
     public double TermExactitud, TermResolucion, TermTau;
@@ -124,6 +129,18 @@ public sealed class Diseno
             d.PantallaDir = J.Pt(s["direccion"]);
             d.PantallaLongitud = J.Num(s["longitud_mm"]);
             d.PantallaResolucion = J.Num(s["resolucion_mm"], 1);
+        }
+        if (j["detector"] is JsonObject de)
+        {
+            d.DetectorModelo = J.Str(de["modelo"]);
+            d.DetectorPixeles = (int)J.Num(de["pixeles"]);
+            d.DetectorPaso = J.Num(de["paso_um"]);
+        }
+        if (j["control"] is JsonObject co)
+        {
+            d.HayControl = true;
+            d.ControlConsigna = J.Num(co["consigna_C"], 20);
+            d.ControlPmax = J.Num(co["p_max_W"]);
         }
         if (j["termometro"] is JsonObject t)
         {

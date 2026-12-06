@@ -14,7 +14,7 @@ sobre los detalles de taller (guías de montaje, plantillas).
 | Modelo | Coste estimado | U(k=2) | Estado |
 |---|---|---|---|
 | **M1 mínimo** | 24–44 € | ±1,5 °Bx | Terminado: CAD, motor, interfaz, montaje y documentación |
-| **M2 intermedio** | completo 112–215 €; sin Peltier 94–177 € | ±0,10 / ±0,11 °Bx | CAD con colores, motor (detector + PID), escenario térmico, costes y PDF (`docs/m2_intermedio.pdf`). Sin montaje ni interfaz |
+| **M2 intermedio** | completo 112–215 €; sin Peltier 94–177 € | ±0,10 / ±0,11 °Bx | CAD con colores, motor (detector + PID), escenario térmico, costes, PDF (`docs/m2_intermedio.pdf`) y selector en la interfaz. Sin montaje |
 | **M3 completo** | 328–941 € | ±0,02 °Bx | Motor del diseño de referencia, presupuesto de incertidumbre (`ortmk incertidumbre` sin `--diseno`, `engine/src/InstrumentBudget.cpp`) y costes. Sin CAD |
 
 Panel publicado con la comparativa (privado, del usuario): https://claude.ai/artifact/U2VHMpMW5uh3mdmaT2p8NA
@@ -105,7 +105,10 @@ cd interfaz && dotnet build ORTMk.sln -c Release && dotnet run --project ORTMk.A
 
 ## Siguientes pasos posibles
 
-- Interfaz: selector de modelo (M1/M2) para que las pestañas usen el `diseno.json` elegido.
+- Interfaz: ya tiene selector de modelo (lista `modelos/*/diseno.json`). Con el M2, las pestañas
+  Óptica, Medida y Montaje siguen hablando de «regla» y «pantalla» (el M2 tiene sensor y no tiene
+  guía de montaje); el Térmico usa el PID si el diseño trae bloque «control». Falta una pestaña que
+  llame a `ortmk detector`.
 - M3: si interesa, un CAD en `modelos/M3_completo/` con el patrón de los otros.
 - El catálogo de vidrios solo tiene coeficientes térmicos del N-BK7. El presupuesto del M3 acota el
   dn/dT del N-SF11 a ±5·10⁻⁶/K (pesa poco: 2·10⁻⁷). No se pudieron leer las constantes de Schott

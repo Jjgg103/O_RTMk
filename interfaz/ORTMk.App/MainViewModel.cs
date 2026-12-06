@@ -43,6 +43,7 @@ public partial class MainViewModel : ObservableObject
     public MainViewModel()
     {
         _rutaDiseno = Motor.DisenoPorDefecto ?? "";
+        _modelos = Motor.ModelosDisponibles().Select(m => new ModeloDisponible(m.Nombre, m.Ruta)).ToList();
         (_temaSel, _acentoSel) = Tema.Leer();
         Dispatcher.UIThread.Post(async () => await Iniciar());
         _reloj = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
@@ -74,6 +75,17 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _estado = "Iniciando…";
     [ObservableProperty] private bool _ocupado;
     [ObservableProperty] private string _rutaDiseno;
+    [ObservableProperty] private List<ModeloDisponible> _modelos;
+    [ObservableProperty] private string _titulo = "O_RTMk — refractómetro casero";
+    [ObservableProperty] private ModeloDisponible? _modeloSel;
+
+    partial void OnModeloSelChanged(ModeloDisponible? value)
+    {
+        if (value != null && !MismaRuta(value.Ruta, RutaDiseno)) _ = CargarDiseno(value.Ruta);
+    }
+
+    private static bool MismaRuta(string a, string b) =>
+        string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.Ordinal);
     [ObservableProperty] private Diseno? _diseno;
     [ObservableProperty] private string _infoEscena = "";
     [ObservableProperty] private List<MaterialTermico> _materiales = new();
@@ -218,7 +230,9 @@ public partial class MainViewModel : ObservableObject
         {
             var d = await Task.Run(() => Diseno.Leer(ruta));
             RutaDiseno = ruta;
+            ModeloSel = Modelos.FirstOrDefault(m => MismaRuta(m.Ruta, ruta));
             Diseno = d;
+            Titulo = "O_RTMk — refractómetro casero (" + (ModeloSel?.Nombre ?? d.Modelo) + ")";
             Optica = null;
             Termico = null;
             ActualizarTablaDiseno();
@@ -255,7 +269,10 @@ public partial class MainViewModel : ObservableObject
         {
             $"Láser: λ = {d.LongitudOnda:0} nm, {d.Potencia:0.#} mW, haz Ø {d.DiametroHaz:0.#} mm, polarización {d.Polarizacion:0}° ({(Math.Abs(d.Polarizacion) < 45 ? "p" : "s")})",
             d.HayVarilla ? $"Varilla: r = {d.VarillaRadio:0.##} mm en ({d.VarillaCentro.X:0.0}, {d.VarillaCentro.Y:0.0}) mm — abre el haz en abanico" : "Sin varilla",
-            $"Pantalla con regla: {d.PantallaLongitud:0} mm, divisiones de {d.PantallaResolucion:0.#} mm",
+            d.DetectorPixeles > 0
+                ? $"Sensor de línea {d.DetectorModelo}: {d.DetectorPixeles} píxeles de {d.DetectorPaso:0.#} µm ({d.PantallaLongitud:0.#} mm)"
+                : $"Pantalla con regla: {d.PantallaLongitud:0} mm, divisiones de {d.PantallaResolucion:0.#} mm",
+            d.HayControl ? $"Control de temperatura: consigna {d.ControlConsigna:0.#} °C, ±{d.ControlPmax:0.#} W" : "Sin control de temperatura",
             d.HayTermometro ? $"Termómetro: exactitud ±{d.TermExactitud:0.#} °C, resolución {d.TermResolucion:0.##} °C, τ = {d.TermTau:0} s, punta en ({d.PuntaTermometro.X:0.0}, {d.PuntaTermometro.Y:0.0}) mm" : "Sin termómetro",
         });
     }
@@ -588,4 +605,10 @@ public partial class MainViewModel : ObservableObject
             IncTexto = $"u(n) = {J.Num(j["u_n"]):0.0e0}   U(k=2) = {J.Num(j["U_n_k2"]):0.0e0}   →   u = {J.Num(j["u_brix"]):0.00} °Bx,  U(k=2) = {J.Num(j["U_brix_k2"]):0.00} °Bx";
         });
     }
+}
+
+/// <summary>Un modelo del proyecto con diseño exportado (modelos/*/diseno.json).</summary>
+public sealed record ModeloDisponible(string Nombre, string Ruta)
+{
+    public override string ToString() => Nombre;
 }

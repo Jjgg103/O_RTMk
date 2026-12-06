@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -33,6 +34,28 @@ public static class Motor
 
     public static string? DisenoPorDefecto =>
         Raiz == null ? null : Path.Combine(Raiz, "modelos", "M1_minimo", "diseno.json");
+
+    /// <summary>Modelos con diseño exportado: modelos/*/diseno.json, con el nombre de su costes.json si lo tiene.</summary>
+    public static List<(string Nombre, string Ruta)> ModelosDisponibles()
+    {
+        var lista = new List<(string, string)>();
+        if (Raiz == null) return lista;
+        foreach (var dir in Directory.GetDirectories(Path.Combine(Raiz, "modelos")).OrderBy(d => d, StringComparer.Ordinal))
+        {
+            var ruta = Path.Combine(dir, "diseno.json");
+            if (!File.Exists(ruta)) continue;
+            var nombre = Path.GetFileName(dir).Replace('_', ' ');
+            try
+            {
+                var c = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(dir, "costes.json")));
+                var n = c?["nombre"]?.GetValue<string>();
+                if (!string.IsNullOrEmpty(n)) nombre = n;
+            }
+            catch (Exception) { /* sin costes.json: nombre de la carpeta */ }
+            lista.Add((nombre, ruta));
+        }
+        return lista;
+    }
 
     private static string? BuscarRaiz()
     {
