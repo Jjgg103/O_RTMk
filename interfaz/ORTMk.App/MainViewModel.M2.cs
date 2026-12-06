@@ -67,6 +67,34 @@ public partial class MainViewModel
         }
     }
 
+    // ---- comparación con refractómetros comerciales ------------------------------------------------
+    public Comparacion? Comparacion { get; private set; }
+    public bool HayComparacion => Comparacion != null;
+    [ObservableProperty] private List<ReferenciaComercial> _referenciasComerciales = new();
+    [ObservableProperty] private ReferenciaComercial? _referenciaSel;
+    [ObservableProperty] private List<FilaComparacion> _filasComparacion = new();
+    [ObservableProperty] private string _resumenComparacion = "";
+    [ObservableProperty] private string _tituloComparacion = "";
+
+    partial void OnReferenciaSelChanged(ReferenciaComercial? value)
+    {
+        if (Comparacion == null || value == null)
+        {
+            FilasComparacion = new List<FilaComparacion>();
+            ResumenComparacion = "";
+            return;
+        }
+        var f = Comparacion.Filas(value);
+        FilasComparacion = f;
+        int v = f.Count(x => x.Veredicto > 0), d = f.Count(x => x.Veredicto < 0), i = f.Count - v - d;
+        string nombre = ModeloSel?.Nombre ?? Diseno?.Modelo ?? "El modelo";
+        TituloComparacion = $"{nombre} frente a: {value.Nombre}";
+        ResumenComparacion = value.Descripcion + "\n\n" +
+            $"{v} ventajas (verde), {d} desventajas (rojo) y {i} igualadas (sin color).\n\n" +
+            "Cómo se decide: en los números, el modelo gana o pierde si la diferencia pasa de una tolerancia (precio 40 %, exactitud y resolución 25 %, tiempo 30 %, muestra 50 %, rango 10 %); por debajo quedan igualados. Lo demás se compara por niveles. Pase el ratón por una fila para ver de dónde sale el dato.\n\n" +
+            "Fuentes: " + string.Join(" ", Comparacion.Fuentes);
+    }
+
     private void CargarExtrasModelo()
     {
         LeerEscenarioModelo();
@@ -81,6 +109,11 @@ public partial class MainViewModel
         Costes = CostesModelo.Leer(Path.Combine(CarpetaModelo, "costes.json"));
         VariantesCoste = Costes?.Variantes ?? new List<VarianteCoste>();
         VarianteSel = VariantesCoste.FirstOrDefault();
+
+        Comparacion = Comparacion.Leer(Path.Combine(Path.GetDirectoryName(CarpetaModelo) ?? ".", "comparacion_refractometros.json"), Path.GetFileName(CarpetaModelo));
+        ReferenciasComerciales = Comparacion?.Referencias ?? new List<ReferenciaComercial>();
+        ReferenciaSel = ReferenciasComerciales.FirstOrDefault();
+        OnPropertyChanged(nameof(HayComparacion));
 
         HayDetector = Diseno?.DetectorPixeles > 0;
         SenEsInstrumento = Diseno?.HayInstrumento ?? false;

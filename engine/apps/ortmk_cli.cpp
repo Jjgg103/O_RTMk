@@ -1,9 +1,11 @@
 // O_RTMk — línea de órdenes del motor del refractómetro. Ver docs/guia_tecnica.pdf.
 #include <cmath>
+#include <complex>
 #include <cstdio>
 #include <fstream>
 #include <filesystem>
 #include <iostream>
+#include <limits>
 #include <map>
 #include <random>
 #include <sstream>
@@ -611,7 +613,134 @@ Design loadDesign(const Args& a) {
     return Design::load(a.str("diseno"));
 }
 
+// Óptica del instrumento de luz reflejada (M3): rayos LED → cara de entrada → cara de medida → cara de salida →
+// lente → sensor, con la potencia que llega por cada uno (perfil del LED × reflectancia de Fresnel), y el perfil
+// que ve el sensor. Mismo formato que la óptica de los modelos de láser (la interfaz los dibuja igual).
+int cmdOpticsInstrument(const Args& a) {
+    constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
+    const Instrument in = instrumentFromDesign(a);
+    const SamplePtr s = makeSample(a.str("muestra", "agua"));
+    const double T = a.num("T", 20.0), Tp = a.num("Tp", T);
+    const double l0 = in.lambda0_um();
+    const Simulator sim(in);
+    const Conditions c{T, Tp};
+    const Layout L = computeLayout(in, l0, Tp);
+    const double np = in.prismIndex(l0, Tp);
+    const std::complex<double> ns = s->index(l0, T);
+    const int N = in.sensor.pixels;
+    const double pitch = in.sensor.pitch_mm();
+    auto thetaAt = [&](double px) { return in.exitToInternal(in.pixelToExitAngle(px), np); };
+    const double th0 = thetaAt(0), th1 = thetaAt(N - 1);
+    const auto [nlo, nhi] = in.sensorRange(l0, Tp);
+    const double nr = ns.real();
+    const double edge_px = in.indexToPixel(nr, l0, Tp);
+    const bool enSensor = std::isfinite(edge_px) && edge_px >= 0 && edge_px <= N - 1;
+
+    json::Value v = json::Value::object();
+    v["tipo"] = "instrumento";
+    v["muestra"] = s->describe();
+    v["T_C"] = T;
+    v["Tp_C"] = Tp;
+    v["longitud_onda_nm"] = in.source.center_nm;
+    v["n_prisma"] = np;
+    v["n_muestra"] = nr;
+    v["theta_c_deg"] = nr < np ? std::asin(nr / np) / kDeg : kNaN;
+    v["theta_min_deg"] = std::min(th0, th1) / kDeg;
+    v["theta_max_deg"] = std::max(th0, th1) / kDeg;
+    v["n_min"] = nlo;
+    v["n_max"] = nhi;
+    v["borde_px"] = enSensor ? edge_px : kNaN;
+    v["borde_mm"] = enSensor ? edge_px * pitch : kNaN;
+    v["dn_por_px"] = enSensor ? in.indexPerPixel(nr, l0, Tp) : kNaN;
+    v["dn_por_mm"] = enSensor ? in.indexPerPixel(nr, l0, Tp) / pitch : kNaN;
+    v["desenfoque_borde_mm"] = in.lens.blur_px * pitch;
+    v["zona_iluminada_mm"] = json::Value::array(std::vector<double>{-in.source.spot_halfwidth_mm, in.source.spot_halfwidth_mm});
+
+    // Perfil del sensor (irradiancia relativa) y cociente con el prisma seco.
+    const auto irr = sim.irradiance(*s, c);
+    const auto ratio = sim.idealRatio(*s, c);
+    std::vector<double> smm(N);
+    for (int i = 0; i < N; ++i) smm[i] = i * pitch;
+    json::Value& pant = v["pantalla"];
+    pant["s_mm"] = json::Value::array(smm);
+    pant["intensidad"] = json::Value::array(irr);
+    pant["cociente"] = json::Value::array(ratio);
+    if (enSensor) {
+        Ratio q;
+        q.r = ratio;
+        q.valid.assign(ratio.size(), 1);
+        const Edge e = findEdgeGradient(q, 0);
+        v["anchura_borde_mm"] = e.ok ? e.width_px * pitch : kNaN;
+    } else {
+        v["anchura_borde_mm"] = kNaN;
+    }
+
+    // Rayos: abanico de ángulos internos que cubre el sensor (con un margen a cada lado), todos desde el centro de la
+    // cara de medida. Potencia = perfil angular del LED × reflectancia media (s, p) × transmisión de las dos caras.
+    const int nray = std::max(3, static_cast<int>(a.num("dibujar", 41)));
+    const double margen = 0.08 * std::fabs(th1 - th0);
+    const double ta = std::min(th0, th1) - margen, tb = std::max(th0, th1) + margen;
+    json::Value& rays = v["rayos"];
+    rays = json::Value::array();
+    double pTot = 0, pMuestra = 0;
+    for (int i = 0; i < nray; ++i) {
+        const double th = ta + (tb - ta) * i / (nray - 1);
+        const TracedRay ill = traceIllumination(in, L, th, 0.0, l0, Tp);
+        const TracedRay det = traceDetection(in, L, th, 0.0, l0, Tp);
+        const double phi = th - in.beta();
+        const auto Tr = fresnelTransmission(np, 1.0, phi);
+        const Fresnel R = fresnel(np, ns, th);
+        const double Rm = 0.5 * (Tr[0] * Tr[0] * R.Rs + Tr[1] * Tr[1] * R.Rp) / std::max(1e-12, 0.5 * (Tr[0] * Tr[0] + Tr[1] * Tr[1]));
+        const double I = sim.illumination(th);
+        pTot += I;
+        pMuestra += I * (1 - Rm);
+        json::Value r = json::Value::object();
+        json::Value pts = json::Value::array();
+        for (auto it = ill.points.rbegin(); it != ill.points.rend(); ++it) pts.push(json::Value::array(std::vector<double>{it->x, it->y}));
+        for (std::size_t k = 1; k < det.points.size(); ++k) pts.push(json::Value::array(std::vector<double>{det.points[k].x, det.points[k].y}));
+        r["puntos"] = pts;
+        // «pantalla» = llega al sensor (la interfaz lo dibuja en rojo; lo demás, en naranja).
+        r["estado"] = ill.ok && det.status == "sensor" ? "pantalla" : (ill.ok ? det.status : ill.status);
+        r["potencia"] = I * Rm;
+        r["theta_deg"] = th / kDeg;
+        if (det.status == "sensor") r["pixel"] = det.pixel;
+        rays.push(r);
+    }
+    v["fraccion_potencia_en_muestra"] = pTot > 0 ? pMuestra / pTot : 0.0;
+
+    // Colocación de la fuente, la lente y el sensor (para dibujarlos).
+    auto P = [](Vec2 p) { return json::Value::array(std::vector<double>{p.x, p.y}); };
+    v["led"]["posicion"] = P(L.ledPosition);
+    v["led"]["eje"] = P(L.ledAxis);
+    v["lente"]["centro"] = P(L.lensCenter);
+    v["lente"]["eje"] = P(L.lensAxis);
+    v["lente"]["apertura_mm"] = in.lens.aperture_mm;
+    v["lente"]["focal_mm"] = in.lens.focal_mm;
+    const Vec2 s0 = L.sensorCenter - L.sensorDir * (0.5 * N * pitch);
+    v["sensor_linea"]["origen"] = P(s0);
+    v["sensor_linea"]["direccion"] = P(L.sensorDir);
+    v["sensor_linea"]["longitud_mm"] = N * pitch;
+    v["sensor_linea"]["pixeles"] = N;
+    v["sensor_linea"]["paso_um"] = in.sensor.pitch_um;
+
+    if (a.has("json")) {
+        std::cout << json::dump(v, 0) << "\n";
+        return 0;
+    }
+    std::cout << "Óptica del instrumento: " << s->describe() << " a " << fmt("%.1f", T) << " °C (prisma a " << fmt("%.1f", Tp) << " °C)\n"
+              << "  n prisma " << fmt("%.6f", np) << "   n muestra " << fmt("%.6f", nr) << "\n"
+              << "  sensor: n = " << fmt("%.4f", nlo) << " … " << fmt("%.4f", nhi) << "   (θ = " << fmt("%.2f", std::min(th0, th1) / kDeg) << " … "
+              << fmt("%.2f", std::max(th0, th1) / kDeg) << "°)\n";
+    if (enSensor)
+        std::cout << "  borde en el píxel " << fmt("%.1f", edge_px) << " (" << fmt("%.2f", edge_px * pitch) << " mm), "
+                  << fmt("%.2e", in.indexPerPixel(nr, l0, Tp)) << " de índice por píxel\n";
+    else
+        std::cout << "  el borde cae fuera del sensor\n";
+    return 0;
+}
+
 int cmdOptics(const Args& a) {
+    if (designIsInstrument(a)) return cmdOpticsInstrument(a);
     const LaserRefractometer lr(loadDesign(a));
     const SamplePtr s = makeSample(a.str("muestra", "agua"));
     const double T = a.num("T", 20.0), Tp = a.num("Tp", T);

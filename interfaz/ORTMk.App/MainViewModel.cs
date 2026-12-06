@@ -89,15 +89,22 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private Diseno? _diseno;
     /// <summary>Las pestañas Óptica, Térmico y Medida calculan con el diseño de láser (M1, M2).</summary>
     public bool EsLaser => Diseno?.EsLaser ?? true;
+    /// <summary>Instrumento de luz reflejada con su óptica en el diseño (M3).</summary>
+    public bool EsInstrumento => Diseno?.HayInstrumento ?? false;
+    /// <summary>Pestaña Óptica: modelos de láser (abanico hasta la regla o el sensor) e instrumento (LED, lente y sensor).</summary>
+    public bool HayOptica => EsLaser || EsInstrumento;
 
     // ---- textos que dependen de si el modelo lee el borde en una regla (M1) o en un sensor de línea (M2) ----
     /// <summary>Modelo de láser con sensor de línea en lugar de pantalla con regla.</summary>
     public bool ConSensor => EsLaser && Diseno?.DetectorPixeles > 0;
     public string TextoVerTodo => ConSensor ? "Ver láser y sensor" : "Ver láser y pantalla";
-    public string TextoVerTodoCompleto => ConSensor ? "Ver láser y sensor completos" : "Ver láser y pantalla completos";
-    public string OptTituloPerfil => ConSensor ? "Perfil de intensidad a lo largo del sensor de línea" : "Perfil de intensidad sobre la regla de la pantalla";
-    public string OptEjePerfil => ConSensor ? "s (mm a lo largo del sensor)" : "s (mm en la regla)";
-    public string OptExplicacion => ConSensor
+    public string TextoVerTodoCompleto => EsInstrumento ? "Ver LED, lente y sensor" : ConSensor ? "Ver láser y sensor completos" : "Ver láser y pantalla completos";
+    public string OptTituloPerfil => EsInstrumento ? "Lo que ve el sensor: irradiancia y cociente con el prisma seco en los píxeles"
+        : ConSensor ? "Perfil de intensidad a lo largo del sensor de línea" : "Perfil de intensidad sobre la regla de la pantalla";
+    public string OptEjePerfil => EsInstrumento ? "píxel" : ConSensor ? "s (mm a lo largo del sensor)" : "s (mm en la regla)";
+    public string OptExplicacion => EsInstrumento
+        ? "El LED ámbar, con su difusor y el filtro de 589,3 nm, ilumina la cara de medida desde dentro del prisma con un abanico de ángulos. Por encima del ángulo crítico la luz se refleja entera (reflexión total); por debajo, buena parte pasa a la muestra y se pierde. La luz reflejada sale por la otra cara y la lente, enfocada a infinito, lleva cada ángulo a un píxel del sensor: el borde claro/oscuro cae en un píxel que depende del índice de la muestra. El abanico se dibuja con la potencia que llega por cada ángulo (más opaco donde se refleja más); en naranja, los ángulos que no caen en el sensor. Debajo, la irradiancia en cada píxel y el cociente con el prisma seco, que es lo que analiza el motor."
+        : ConSensor
         ? "El láser, abierto en abanico por la varilla, ilumina la cara de medida (raya amarilla) con muchos ángulos. Lo que llega más inclinado que el ángulo crítico se refleja totalmente; lo menos inclinado pasa en gran parte a la muestra. Sobre el sensor de línea aparece un quiebre claro/oscuro cuya posición (en mm, o en píxeles de 8 µm) depende del índice de la muestra; el ruido y el moteado se simulan en la pestaña Sensor. El abanico se dibuja como una lámina de luz: roja y más opaca donde llega más potencia al sensor, naranja donde la luz se pierde."
         : "El láser, abierto en abanico por la varilla, ilumina la cara de medida (raya amarilla) con muchos ángulos. Lo que llega más inclinado que el ángulo crítico se refleja totalmente; lo menos inclinado pasa en gran parte a la muestra. En la pantalla aparece un quiebre claro/oscuro cuya posición en la regla depende del índice de la muestra. El abanico se dibuja como una lámina de luz: roja y más opaca donde llega más potencia a la pantalla, naranja donde la luz se pierde.";
     private string Donde => ConSensor ? "mm en el sensor" : "mm";
@@ -110,7 +117,7 @@ public partial class MainViewModel : ObservableObject
 
     private void AvisarTextosModelo()
     {
-        foreach (var n in new[] { nameof(ConSensor), nameof(TextoVerTodo), nameof(TextoVerTodoCompleto), nameof(OptTituloPerfil), nameof(OptEjePerfil),
+        foreach (var n in new[] { nameof(ConSensor), nameof(EsInstrumento), nameof(HayOptica), nameof(TextoVerTodo), nameof(TextoVerTodoCompleto), nameof(OptTituloPerfil), nameof(OptEjePerfil),
                                   nameof(OptExplicacion), nameof(EtqBordeAgua), nameof(EtqBordeMuestra), nameof(EtqBordePatron), nameof(MedConsejo) })
             OnPropertyChanged(n);
     }
@@ -276,7 +283,9 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(EsLaser));
         AvisarTextosModelo();
         OnPropertyChanged(nameof(HayTermico));
-        if (EsLaser) await SimularOptica();
+        OnPropertyChanged(nameof(HayOptica));
+        if (EsInstrumento) OptVerTodo = true;  // el LED y el sensor quedan lejos del prisma
+        if (HayOptica) await SimularOptica();
     }
 
     private void ActualizarTablaDiseno()
@@ -320,7 +329,7 @@ public partial class MainViewModel : ObservableObject
                 {
                     $"Instrumento de luz reflejada (M3): LED ámbar con difusor y filtro interferencial de {d.LongitudOnda:0.0} nm (anchura {d.AnchoBandaNm:0} nm)",
                     $"Prisma de {d.VidrioPrisma} a medida, β = {d.BetaPrisma:0.00}°; lente de f = {d.FocalLente:0.0} mm enfocada a infinito",
-                    $"Sensor de línea {d.DetectorModelo}: {d.DetectorPixeles} píxeles de {d.DetectorPaso:0.#} µm ({d.PantallaLongitud:0.#} mm), rango de diseño n = {d.RangoNMin:0.00}–{d.RangoNMax:0.00}",
+                    $"Sensor de línea {d.DetectorModelo}: {d.DetectorPixeles} píxeles de {d.DetectorPaso:0.#} µm ({d.DetectorPixeles * d.DetectorPaso * 1e-3:0.#} mm), rango de diseño n = {d.RangoNMin:0.00}–{d.RangoNMax:0.00}",
                     d.HayControl ? $"Montura termostatada: consigna {d.ControlConsigna:0.#} °C, Peltier ±{d.ControlPmax:0.#} W" : "",
                     d.HayTermometro ? $"Pt100: exactitud ±{d.TermExactitud:0.##} °C, resolución {d.TermResolucion:0.##} °C, τ = {d.TermTau:0} s" : "",
                     "La óptica viene del motor («ortmk geometria»): con ella se construyó el CAD y con ella se simula el sensor (pestaña Sensor).",
@@ -338,6 +347,33 @@ public partial class MainViewModel : ObservableObject
             d.HayControl ? $"Control de temperatura: consigna {d.ControlConsigna:0.#} °C, ±{d.ControlPmax:0.#} W" : "Sin control de temperatura",
             d.HayTermometro ? $"Termómetro: exactitud ±{d.TermExactitud:0.#} °C, resolución {d.TermResolucion:0.##} °C, τ = {d.TermTau:0} s, punta en ({d.PuntaTermometro.X:0.0}, {d.PuntaTermometro.Y:0.0}) mm" : "Sin termómetro",
         });
+    }
+
+    /// <summary>Resultado de la óptica del M3: borde en píxeles del sensor, rango y nitidez.</summary>
+    private void MostrarOpticaInstrumento(ResultadoOptico r)
+    {
+        var px = Enumerable.Range(0, r.I.Length).Select(i => (double)i).ToArray();
+        double imax = r.I.Length > 0 ? Math.Max(1e-12, r.I.Max()) : 1;
+        Perfil = new List<Serie>
+        {
+            new("irradiancia en el sensor (relativa)", Color.FromRgb(200, 20, 20), px, r.I.Select(v => v / imax).ToArray()),
+            new("cociente muestra / prisma seco", Color.FromRgb(120, 160, 230), px, r.Cociente),
+        };
+        BordeCursor = r.BordePx;
+        bool dentro = !double.IsNaN(r.BordePx);
+        OptTexto = string.Join("\n", new[]
+        {
+            $"n prisma (λ = {r.LongitudOnda:0.0} nm, Tp) = {r.NPrisma:0.000000}     n muestra = {r.NMuestra:0.000000}",
+            double.IsNaN(r.ThetaC) ? "sin ángulo crítico: la muestra tiene más índice que el prisma" : $"ángulo crítico θc = {r.ThetaC:0.000}°   (el sensor recoge {r.ThetaMin:0.00}–{r.ThetaMax:0.00}°)",
+            $"rango que cubre el sensor: n = {r.NMin:0.0000} … {r.NMax:0.0000}",
+            dentro ? $"borde claro/oscuro: píxel {r.BordePx:0.0} de {r.Pixeles} ({r.Borde:0.00} mm a lo largo del sensor)" : "borde fuera del sensor",
+            dentro ? $"sensibilidad: {r.DnPorPx:0.00e0} de índice por píxel → 1 píxel ≈ {r.DnPorPx / 1.4e-3:0.000} °Bx" : "",
+            dentro && !double.IsNaN(r.AnchoBorde) ? $"nitidez: transición 10–90 % de {r.AnchoBorde / Math.Max(1e-9, r.PasoUm * 1e-3):0} píxeles ({r.AnchoBorde:0.00} mm); desenfoque de la lente σ = {r.Desenfoque / Math.Max(1e-9, r.PasoUm * 1e-3):0.#} px" : "",
+            $"luz que pasa a la muestra (en el rango del sensor): {100 * r.FraccionMuestra:0.0} %",
+            $"zona iluminada de la cara de medida: x = {r.ZonaX0:0.0} … {r.ZonaX1:0.0} mm",
+            "",
+            "El ruido del sensor y la búsqueda del borde se simulan en la pestaña Sensor.",
+        }.Where(t => t.Length > 0 || true));
     }
 
     [RelayCommand]
@@ -402,6 +438,11 @@ public partial class MainViewModel : ObservableObject
             if (!string.IsNullOrWhiteSpace(OptTp)) args.AddRange(new[] { "--Tp", F(Num(OptTp, 20)) });
             var r = ResultadoOptico.Desde(await Motor.Json(args.ToArray()));
             Optica = r;
+            if (r.Instrumento)
+            {
+                MostrarOpticaInstrumento(r);
+                return;
+            }
             bool sen = ConSensor;
             Perfil = new List<Serie> { new(sen ? "intensidad en el sensor" : "intensidad en la pantalla", Color.FromRgb(200, 20, 20), r.S, r.I) };
             BordeCursor = r.Borde;

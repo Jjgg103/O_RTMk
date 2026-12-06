@@ -231,13 +231,17 @@ public sealed class Escena : Control
             foreach (var poly in p.Poligonos)
                 ctx.DrawGeometry(mapa ? null : new SolidColorBrush(ColorRol(d, p.Rol, p.Nombre)), contorno, Poligono(poly));
 
-        // Láser y varilla.
-        var dir = d.LaserDir;
-        var nrm = new Point(-dir.Y, dir.X);
-        var cuerpo = new[] { d.LaserOrigen + nrm * 6, d.LaserOrigen - nrm * 6, d.LaserOrigen - nrm * 6 - dir * 35, d.LaserOrigen + nrm * 6 - dir * 35 };
-        ctx.DrawGeometry(new SolidColorBrush(ColorRol(d, "laser", "Laser")), contorno, Poligono(cuerpo));
-        if (d.HayVarilla)
-            ctx.DrawEllipse(new SolidColorBrush(ColorRol(d, "varilla", "Varilla")), contorno, A(d.VarillaCentro), d.VarillaRadio * _s, d.VarillaRadio * _s);
+        // Láser y varilla (solo los modelos de láser).
+        if (d.EsLaser)
+        {
+            var dir = d.LaserDir;
+            var nrm = new Point(-dir.Y, dir.X);
+            var cuerpo = new[] { d.LaserOrigen + nrm * 6, d.LaserOrigen - nrm * 6, d.LaserOrigen - nrm * 6 - dir * 35, d.LaserOrigen + nrm * 6 - dir * 35 };
+            ctx.DrawGeometry(new SolidColorBrush(ColorRol(d, "laser", "Laser")), contorno, Poligono(cuerpo));
+            if (d.HayVarilla)
+                ctx.DrawEllipse(new SolidColorBrush(ColorRol(d, "varilla", "Varilla")), contorno, A(d.VarillaCentro), d.VarillaRadio * _s, d.VarillaRadio * _s);
+        }
+        else if (Optica is { Instrumento: true } oi) DibujarInstrumento(ctx, d, oi, contorno);
 
         // Abanico continuo.
         var o = Optica;
@@ -279,18 +283,44 @@ public sealed class Escena : Control
         return g;
     }
 
+    /// <summary>LED y lente del instrumento de luz reflejada (M3), con la colocación que da el motor.</summary>
+    private void DibujarInstrumento(DrawingContext ctx, Diseno d, ResultadoOptico o, Pen contorno)
+    {
+        var tinta = new SolidColorBrush(Estilo.Tinta(this));
+        // LED: un cuadrito ámbar en su posición, con el eje hacia el prisma.
+        var e = o.LedEje;
+        var t = new Point(-e.Y, e.X);
+        var led = new[] { o.LedPos + t * 2.5, o.LedPos - t * 2.5, o.LedPos - t * 2.5 + e * 6, o.LedPos + t * 2.5 + e * 6 };
+        ctx.DrawGeometry(new SolidColorBrush(Color.FromRgb(255, 170, 0)), contorno, Poligono(led));
+        ctx.DrawText(Txt("LED 589 nm"), A(o.LedPos + e * 7) + new Point(4, -8));
+        // Lente: segmento de su apertura, perpendicular al eje, con dos flechas (convergente).
+        if (o.AperturaLente > 0)
+        {
+            var ax = o.LenteEje;
+            var pl = new Point(-ax.Y, ax.X) * (o.AperturaLente / 2);
+            var lente = new Pen(new SolidColorBrush(Color.FromRgb(120, 200, 255)), 3);
+            ctx.DrawLine(lente, A(o.LenteCentro - pl), A(o.LenteCentro + pl));
+            ctx.DrawText(Txt($"lente f = {o.FocalLente:0.#} mm"), A(o.LenteCentro + pl) + new Point(6, -8));
+        }
+    }
+
     private void DibujarPantalla(DrawingContext ctx, Diseno d, ResultadoOptico? o)
     {
         var tinta = new SolidColorBrush(Estilo.Tinta(this));
-        var u = d.PantallaDir;
+        // Pantalla con regla (M1), sensor de línea del diseño (M2) o, en el instrumento (M3), el sensor que coloca el motor.
+        bool sensorMotor = o is { Instrumento: true, SensorLongitud: > 0 };
+        var origen = sensorMotor ? o!.SensorOrigen : d.PantallaOrigen;
+        var u = sensorMotor ? o!.SensorDir : d.PantallaDir;
+        double largo = sensorMotor ? o!.SensorLongitud : d.PantallaLongitud;
+        if (!(largo > 0)) return;
         var n = new Point(-u.Y, u.X);
-        var haciaPrisma = new Point(0, 0) - d.PantallaOrigen;
+        var haciaPrisma = new Point(0, 0) - origen;
         if (n.X * haciaPrisma.X + n.Y * haciaPrisma.Y < 0) n = -n;
-        Point P(double s, double off = 0) => d.PantallaOrigen + u * s + n * off;
-        ctx.DrawLine(new Pen(new SolidColorBrush(ColorRol(d, "pantalla", "Pantalla")), 4), A(P(0)), A(P(d.PantallaLongitud)));
-        ctx.DrawLine(new Pen(tinta, 1), A(P(0)), A(P(d.PantallaLongitud)));
+        Point P(double s, double off = 0) => origen + u * s + n * off;
+        ctx.DrawLine(new Pen(new SolidColorBrush(sensorMotor ? Color.FromRgb(60, 60, 60) : ColorRol(d, "pantalla", "Pantalla")), 4), A(P(0)), A(P(largo)));
+        ctx.DrawLine(new Pen(tinta, 1), A(P(0)), A(P(largo)));
         double paso = _s >= 4 ? 1 : (_s >= 1 ? 5 : 10);
-        for (double s = 0; s <= d.PantallaLongitud + 1e-9; s += paso)
+        for (double s = 0; s <= largo + 1e-9; s += paso)
         {
             bool grande = Math.Abs(s % 10) < 1e-6;
             ctx.DrawLine(new Pen(tinta, 1), A(P(s)), A(P(s, (grande ? 3 : 1.5) * Math.Max(1, 2 / _s))));
@@ -313,7 +343,7 @@ public sealed class Escena : Control
             if (!double.IsNaN(o.Borde))
             {
                 ctx.DrawLine(new Pen(tinta, 2, new DashStyle(new double[] { 3, 2 }, 0)), A(P(o.Borde, -3)), A(P(o.Borde, alto + 4)));
-                ctx.DrawText(Txt($"borde {o.Borde:0.0} mm", 11), A(P(o.Borde, alto + 6)) + new Point(4, -6));
+                ctx.DrawText(Txt(o.Instrumento ? $"borde: píxel {o.BordePx:0}" : $"borde {o.Borde:0.0} mm", 11), A(P(o.Borde, alto + 6)) + new Point(4, -6));
             }
         }
     }

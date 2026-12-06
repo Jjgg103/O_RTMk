@@ -24,6 +24,9 @@
             <Setter Property="FontSize" Value="12" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
+        <Style Selector="Border.marcada TextBlock">
+            <Setter Property="Foreground" Value="#1B1B1B" />
+        </Style>
         <Style Selector="Border.marco">
             <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
             <Setter Property="BorderThickness" Value="1" />
@@ -258,7 +261,7 @@
             </TabItem>
 
             <!-- ============================ ÓPTICA ============================ -->
-            <TabItem Header="Óptica" IsVisible="{Binding EsLaser}">
+            <TabItem Header="Óptica" IsVisible="{Binding HayOptica}">
                 <Grid ColumnDefinitions="300,*">
                     <ScrollViewer Grid.Column="0">
                         <StackPanel Margin="6" Spacing="6">
@@ -515,6 +518,46 @@
             </TabItem>
 
             <!-- ============================ COSTES ============================ -->
+            <TabItem Header="Comparar" IsVisible="{Binding HayComparacion}">
+                <Grid ColumnDefinitions="340,*">
+                    <ScrollViewer Margin="0,0,8,0">
+                        <StackPanel Spacing="6">
+                            <TextBlock Classes="h" Text="Comparar con un refractómetro comercial" />
+                            <ComboBox ItemsSource="{Binding ReferenciasComerciales}" SelectedItem="{Binding ReferenciaSel}" HorizontalAlignment="Stretch" />
+                            <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,4">
+                                <Border Background="#C8E6C9" CornerRadius="3" Padding="8,2"><TextBlock Foreground="#1B1B1B" Text="ventaja del modelo" /></Border>
+                                <Border Background="#FFCDD2" CornerRadius="3" Padding="8,2"><TextBlock Foreground="#1B1B1B" Text="desventaja" /></Border>
+                                <Border BorderBrush="Gray" BorderThickness="1" CornerRadius="3" Padding="8,2"><TextBlock Text="igual" /></Border>
+                            </StackPanel>
+                            <TextBlock Text="{Binding ResumenComparacion}" TextWrapping="Wrap" FontSize="12" LineHeight="18" />
+                        </StackPanel>
+                    </ScrollViewer>
+                    <ScrollViewer Grid.Column="1">
+                        <StackPanel>
+                            <TextBlock Classes="h" Text="{Binding TituloComparacion}" Margin="0,0,0,6" />
+                            <Grid ColumnDefinitions="200,*,*" Margin="0,0,0,4">
+                                <TextBlock Classes="th" Text="Característica" />
+                                <TextBlock Grid.Column="1" Classes="th" Text="Este modelo" />
+                                <TextBlock Grid.Column="2" Classes="th" Text="Refractómetro comercial" />
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding FilasComparacion}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="m:FilaComparacion">
+                                        <Border Background="{Binding Fondo}" Classes.marcada="{Binding TintaPropia}" CornerRadius="3" Margin="0,1" Padding="6,4"
+                                                ToolTip.Tip="{Binding Nota}">
+                                            <Grid ColumnDefinitions="200,*,*">
+                                                <TextBlock Classes="td" Text="{Binding Caracteristica}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                                                <TextBlock Grid.Column="1" Classes="td" Text="{Binding Modelo}" TextWrapping="Wrap" />
+                                                <TextBlock Grid.Column="2" Classes="td" Text="{Binding Referencia}" TextWrapping="Wrap" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
             <TabItem Header="Costes" IsVisible="{Binding HayCostes}">
                 <Grid ColumnDefinitions="380,*">
                     <ScrollViewer Margin="0,0,8,0">

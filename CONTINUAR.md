@@ -32,8 +32,14 @@ europeo + 15–40 USD de envío por pedido + IVA 19 % (> 50 USD, Decreto 1474 de
 
 Los tres modelos tienen pestañas en la interfaz (selector «Modelo» arriba a la izquierda):
 - M1 y M2: Diseño CAD, Montaje, Óptica, Térmico, Medida (+ Electrónica, Sensor y Costes en el M2).
-- M3: Diseño CAD, Montaje, Electrónica, Sensor (con selector del método del borde), Térmico y Costes.
-  Óptica y Medida son de los modelos de láser (abanico y regla) y se ocultan.
+- M3: Diseño CAD, Montaje, Electrónica, Sensor (con selector del método del borde), Óptica (`ortmk optica`
+  con un diseño de instrumento: rayos LED → prisma → lente → sensor, potencia por Fresnel, irradiancia y
+  cociente por píxel), Térmico, Comparar y Costes. Medida (regla) es solo del M1.
+- Todos los modelos: pestaña Comparar (`modelos/comparacion_refractometros.json`): el modelo frente a un
+  refractómetro manual óptico con ATC, uno digital de bolsillo o uno de Abbe. Verde = ventaja, rojo =
+  desventaja, sin color = igual (tolerancias por criterio en el JSON; `Modelos/Comparacion.cs`). Los
+  valores comerciales son típicos de catálogo y los precios, aproximados. Tiempos por medida de los
+  modelos: `ortmk termico … --json` → medida.t_error_brix_menor_0_1_s (M1 99 s, M2 70 s, M3 27 s).
 
 Panel publicado con la comparativa de costes (privado, del usuario):
 https://claude.ai/artifact/U2VHMpMW5uh3mdmaT2p8NA (slug `dadbeac1-f9f2-4ee3-b346-bfe8c10dcdaf`).

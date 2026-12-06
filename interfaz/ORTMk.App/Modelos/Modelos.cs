@@ -153,7 +153,6 @@ public sealed class Diseno
             d.DetectorModelo = J.Str(sen?["modelo"]);
             d.DetectorPixeles = (int)J.Num(sen?["pixeles"], 0);
             d.DetectorPaso = J.Num(sen?["paso_um"], 0);
-            d.PantallaLongitud = d.DetectorPixeles * d.DetectorPaso * 1e-3;
             d.LongitudOnda = J.Num(ins["fuente"]?["centro_nm"], 589.3);
             d.AnchoBandaNm = J.Num(ins["fuente"]?["fwhm_nm"], 10);
             d.VidrioPrisma = J.Str(ins["prisma"]?["vidrio"]);
@@ -231,6 +230,13 @@ public sealed class ResultadoOptico
     public double NPrisma, NMuestra, ThetaC, Borde, AnchoBorde, Desenfoque, DnDs, ThetaMin, ThetaMax, NMin, NMax, FraccionMuestra;
     public double ZonaX0, ZonaX1, LongitudOnda;
     public List<Rayo> Rayos { get; } = new();
+    // Solo en el instrumento de luz reflejada (M3): borde en píxeles, colocación de LED, lente y sensor, y cociente.
+    public bool Instrumento;
+    public double BordePx = double.NaN, DnPorPx = double.NaN, AperturaLente, FocalLente, PasoUm;
+    public int Pixeles;
+    public Point LedPos, LedEje, LenteCentro, LenteEje, SensorOrigen, SensorDir;
+    public double SensorLongitud;
+    public double[] Cociente = Array.Empty<double>();
     public double[] S = Array.Empty<double>(), I = Array.Empty<double>();
 
     public static ResultadoOptico Desde(JsonNode j)
@@ -249,6 +255,24 @@ public sealed class ResultadoOptico
             r.Rayos.Add(new Rayo(rj!["puntos"]!.AsArray().Select(J.Pt).ToArray(), J.Str(rj["estado"]), J.Num(rj["potencia"], 0)));
         r.S = J.Arr(j["pantalla"]?["s_mm"]);
         r.I = J.Arr(j["pantalla"]?["intensidad"]);
+        if (J.Str(j["tipo"]) == "instrumento")
+        {
+            r.Instrumento = true;
+            r.BordePx = J.Num(j["borde_px"]);
+            r.DnPorPx = J.Num(j["dn_por_px"]);
+            r.Cociente = J.Arr(j["pantalla"]?["cociente"]);
+            r.LedPos = J.Pt(j["led"]?["posicion"]);
+            r.LedEje = J.Pt(j["led"]?["eje"]);
+            r.LenteCentro = J.Pt(j["lente"]?["centro"]);
+            r.LenteEje = J.Pt(j["lente"]?["eje"]);
+            r.AperturaLente = J.Num(j["lente"]?["apertura_mm"], 0);
+            r.FocalLente = J.Num(j["lente"]?["focal_mm"], 0);
+            r.SensorOrigen = J.Pt(j["sensor_linea"]?["origen"]);
+            r.SensorDir = J.Pt(j["sensor_linea"]?["direccion"]);
+            r.SensorLongitud = J.Num(j["sensor_linea"]?["longitud_mm"], 0);
+            r.Pixeles = (int)J.Num(j["sensor_linea"]?["pixeles"], 0);
+            r.PasoUm = J.Num(j["sensor_linea"]?["paso_um"], 0);
+        }
         return r;
     }
 }

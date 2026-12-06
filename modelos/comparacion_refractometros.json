@@ -1,0 +1,140 @@
+{
+  "_comentario": "Compara cada modelo casero con refractómetros comerciales. La interfaz (pestaña Comparar) colorea cada fila: verde si el modelo es mejor, rojo si es peor y sin color si quedan igualados. «mejor»: «menor» o «mayor» para los números; «nivel» compara el número entero de «v» (más es mejor). Dos números quedan igualados si |a − b| / max(|a|, |b|) ≤ «tolerancia». Los valores de los modelos salen del motor y de las listas de materiales; los de los comerciales son valores típicos de catálogo y precios aproximados de diciembre de 2026, no los de una marca concreta.",
+  "criterios": [
+    {"id": "precio", "nombre": "Precio", "mejor": "menor", "tolerancia": 0.4, "nota": "Coste típico de las piezas (modelos) frente al precio de compra (comerciales), en euros."},
+    {"id": "incertidumbre", "nombre": "Exactitud (°Bx)", "mejor": "menor", "tolerancia": 0.25, "nota": "Modelos: incertidumbre expandida U (k = 2) del motor. Comerciales: exactitud de catálogo, que no siempre es comparable con una U (k = 2)."},
+    {"id": "resolucion", "nombre": "Resolución de la lectura (°Bx)", "mejor": "menor", "tolerancia": 0.25},
+    {"id": "rango", "nombre": "Rango (°Bx)", "mejor": "mayor", "tolerancia": 0.1},
+    {"id": "indice", "nombre": "Índice de refracción (aceites, sal, otros líquidos)", "mejor": "nivel"},
+    {"id": "temperatura", "nombre": "Temperatura", "mejor": "nivel"},
+    {"id": "tiempo", "nombre": "Tiempo por medida (s)", "mejor": "menor", "tolerancia": 0.3, "nota": "Modelos: tiempo hasta que el error baja de 0,1 °Bx con sacarosa al 20 % (simulación térmica, ortmk termico)."},
+    {"id": "volumen", "nombre": "Muestra necesaria (mL)", "mejor": "menor", "tolerancia": 0.5},
+    {"id": "lectura", "nombre": "Lectura", "mejor": "nivel"},
+    {"id": "oscuras", "nombre": "Muestras oscuras o turbias", "mejor": "nivel"},
+    {"id": "datos", "nombre": "Registro de datos", "mejor": "nivel"},
+    {"id": "alimentacion", "nombre": "Alimentación", "mejor": "nivel"},
+    {"id": "portatil", "nombre": "Tamaño", "mejor": "nivel"},
+    {"id": "montaje", "nombre": "Montaje (h)", "mejor": "menor", "tolerancia": 0.25}
+  ],
+  "referencias": [
+    {
+      "id": "manual",
+      "nombre": "Refractómetro manual óptico con ATC (0–32 °Bx)",
+      "descripcion": "El refractómetro estándar de bolsillo: se mira por el ocular y se lee el borde en una escala de °Brix. Valores típicos de catálogo.",
+      "valores": {
+        "precio": {"v": 25, "texto": "≈ 15–40 € (genéricos)"},
+        "incertidumbre": {"v": 0.2, "texto": "±0,2 °Bx"},
+        "resolucion": {"v": 0.2, "texto": "0,2 °Bx (división de la escala)"},
+        "rango": {"v": 32, "texto": "0–32 °Bx"},
+        "indice": {"v": 0, "texto": "solo escala de °Bx"},
+        "temperatura": {"v": 1, "texto": "ATC mecánica de 10 a 30 °C, pensada para sacarosa"},
+        "tiempo": {"v": 30, "texto": "≈ 30 s para que la muestra tome la temperatura del prisma"},
+        "volumen": {"v": 0.3, "texto": "0,2–1 mL (unas gotas)"},
+        "lectura": {"v": 0, "texto": "a ojo, en la escala del ocular"},
+        "oscuras": {"v": 0, "texto": "luz que atraviesa la muestra: con las oscuras o turbias el borde se ve mal"},
+        "datos": {"v": 0, "texto": "ninguno"},
+        "alimentacion": {"v": 2, "texto": "no necesita (luz del día)"},
+        "portatil": {"v": 2, "texto": "de bolsillo (≈ 20 cm)"},
+        "montaje": {"v": 0, "texto": "viene listo"}
+      }
+    },
+    {
+      "id": "digital",
+      "nombre": "Refractómetro digital de bolsillo (0–53 °Bx)",
+      "descripcion": "Del tipo Atago PAL-1: prisma, LED y sensor; mide por luz reflejada y da la lectura en una pantalla. Valores de catálogo.",
+      "valores": {
+        "precio": {"v": 300, "texto": "≈ 250–400 €"},
+        "incertidumbre": {"v": 0.2, "texto": "±0,2 °Bx"},
+        "resolucion": {"v": 0.1, "texto": "0,1 °Bx"},
+        "rango": {"v": 53, "texto": "0–53 °Bx"},
+        "indice": {"v": 0, "texto": "solo °Bx (algunos modelos dan n)"},
+        "temperatura": {"v": 2, "texto": "ATC electrónica de 10 a 100 °C, para sacarosa"},
+        "tiempo": {"v": 3, "texto": "≈ 3 s por lectura"},
+        "volumen": {"v": 0.3, "texto": "0,3 mL"},
+        "lectura": {"v": 2, "texto": "automática, en pantalla"},
+        "oscuras": {"v": 1, "texto": "luz reflejada: sirve con muestras oscuras"},
+        "datos": {"v": 0, "texto": "ninguno en la mayoría"},
+        "alimentacion": {"v": 1, "texto": "pilas AAA"},
+        "portatil": {"v": 2, "texto": "de bolsillo, estanco (IP65)"},
+        "montaje": {"v": 0, "texto": "viene listo"}
+      }
+    },
+    {
+      "id": "abbe",
+      "nombre": "Refractómetro de Abbe de laboratorio",
+      "descripcion": "Instrumento de sobremesa: se alinea el borde con una cruz y se lee n en una escala. Valores típicos de catálogo; los precios varían mucho entre fabricantes.",
+      "valores": {
+        "precio": {"v": 900, "texto": "≈ 400–1.700 €"},
+        "incertidumbre": {"v": 0.1, "texto": "±0,0002 nD ≈ ±0,1 °Bx"},
+        "resolucion": {"v": 0.1, "texto": "0,0001 nD / 0,1 °Bx"},
+        "rango": {"v": 95, "texto": "0–95 °Bx (nD 1,300–1,700)"},
+        "indice": {"v": 1, "texto": "n y °Bx"},
+        "temperatura": {"v": 2, "texto": "termómetro y prismas con camisa para un baño externo (aparte)"},
+        "tiempo": {"v": 60, "texto": "≈ 1 min (equilibrio con el baño y ajuste del borde)"},
+        "volumen": {"v": 0.1, "texto": "unas gotas (≈ 0,1 mL)"},
+        "lectura": {"v": 1, "texto": "a ojo, alineando el borde con la cruz"},
+        "oscuras": {"v": 0, "texto": "por transmisión; algunos admiten luz reflejada"},
+        "datos": {"v": 0, "texto": "ninguno (los digitales, sí)"},
+        "alimentacion": {"v": 1, "texto": "lámpara o luz del día"},
+        "portatil": {"v": 0, "texto": "de sobremesa (varios kg)"},
+        "montaje": {"v": 0, "texto": "viene listo"}
+      }
+    }
+  ],
+  "modelos": {
+    "M1_minimo": {
+      "precio": {"v": 34, "texto": "24–44 € (típico 34 €)"},
+      "incertidumbre": {"v": 1.5, "texto": "±1,5 °Bx"},
+      "resolucion": {"v": 0.9, "texto": "≈ 0,9 °Bx: media división de la regla (1 mm ≈ 1,8 °Bx)"},
+      "rango": {"v": 80, "texto": "0–80 °Bx (n = 1,296–1,491)"},
+      "indice": {"v": 1, "texto": "da n, nD20 y °Bx (aceites incluidos)"},
+      "temperatura": {"v": 1, "texto": "termómetro de sonda ±1 °C y ATC calculada; la temperatura se apunta a mano"},
+      "tiempo": {"v": 99, "texto": "≈ 100 s (la guía dice esperar 2 min)"},
+      "volumen": {"v": 1.0, "texto": "≈ 1 mL (pocillo de Ø 18 mm)"},
+      "lectura": {"v": 0, "texto": "a ojo, sobre la regla de la pantalla"},
+      "oscuras": {"v": 1, "texto": "luz reflejada en la cara del prisma: sirve con muestras oscuras"},
+      "datos": {"v": 0, "texto": "ninguno (se apunta a mano)"},
+      "alimentacion": {"v": 1, "texto": "pilas del puntero láser"},
+      "portatil": {"v": 0, "texto": "de sobremesa (panel de DM)"},
+      "montaje": {"v": 4, "texto": "3–5 h"}
+    },
+    "M2_intermedio": {
+      "precio": {"v": 181, "texto": "127–235 € (típico 181 €; sin Peltier 99–185 €)"},
+      "incertidumbre": {"v": 0.10, "texto": "±0,10 °Bx (sin Peltier ±0,11)"},
+      "resolucion": {"v": 0.01, "texto": "0,01 °Bx: el borde se sitúa a fracciones de píxel"},
+      "rango": {"v": 78, "texto": "0–78 °Bx (n = 1,323–1,484)"},
+      "indice": {"v": 1, "texto": "da n, nD20 y °Bx (aceites incluidos)"},
+      "temperatura": {"v": 3, "texto": "NTC calibrada, ATC automática y placa a 20 °C con Peltier"},
+      "tiempo": {"v": 70, "texto": "≈ 70 s"},
+      "volumen": {"v": 1.0, "texto": "≈ 1 mL (pocillo de Ø 18 mm)"},
+      "lectura": {"v": 2, "texto": "automática: sensor de línea y algoritmo del borde"},
+      "oscuras": {"v": 1, "texto": "luz reflejada en la cara del prisma: sirve con muestras oscuras"},
+      "datos": {"v": 1, "texto": "USB y WiFi (ESP32)"},
+      "alimentacion": {"v": 0, "texto": "fuente de alimentación (la Peltier)"},
+      "portatil": {"v": 0, "texto": "de sobremesa (panel de DM)"},
+      "montaje": {"v": 15, "texto": "10–20 h"}
+    },
+    "M3_completo": {
+      "precio": {"v": 646, "texto": "339–954 € (típico 646 €)"},
+      "incertidumbre": {"v": 0.02, "texto": "±0,02 °Bx"},
+      "resolucion": {"v": 0.01, "texto": "0,01 °Bx (σ de 0,001 °Bx con 16 lecturas)"},
+      "rango": {"v": 95, "texto": "0–95 °Bx (n = 1,30–1,54)"},
+      "indice": {"v": 1, "texto": "da n, nD20 y °Bx (aceites y miel incluidos)"},
+      "temperatura": {"v": 3, "texto": "Pt100 y montura a 20,00 °C con Peltier y PID"},
+      "tiempo": {"v": 27, "texto": "≈ 27 s"},
+      "volumen": {"v": 0.15, "texto": "≈ 0,15 mL (pocillo de Ø 8 mm)"},
+      "lectura": {"v": 2, "texto": "automática: sensor de línea y ajuste del modelo del borde"},
+      "oscuras": {"v": 1, "texto": "luz reflejada: sirve con muestras oscuras"},
+      "datos": {"v": 1, "texto": "USB (STM32)"},
+      "alimentacion": {"v": 0, "texto": "fuente de alimentación (Peltier y electrónica)"},
+      "portatil": {"v": 0, "texto": "de sobremesa (bastidor de aluminio)"},
+      "montaje": {"v": 30, "texto": "20–40 h"}
+    }
+  },
+  "fuentes": [
+    "Manual 0–32 °Bx: fichas de Fisher Scientific y Avantor (±0,2 %, división 0,2 %, 0,2–1 mL).",
+    "Digital de bolsillo: ficha del Atago PAL-1 en distribuidores (0–53 %, ±0,2 %, 0,1 %, 0,3 mL, 3 s, ATC 10–100 °C, IP65).",
+    "Abbe: fichas de distribuidores (nD 1,3000–1,7000, ±0,0002 nD, 0–95 °Bx); precios de 400 a 1.900 USD.",
+    "Los precios de los comerciales son aproximados; los de los modelos, de modelos/comparativa_costes.json."
+  ]
+}

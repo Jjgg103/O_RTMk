@@ -76,13 +76,16 @@ ambiente y el M3 hasta unos 35 °C.
 B=engine/cmake-build-release/ortmk
 $B detector --diseno modelos/M2_intermedio/diseno.json --muestra sacarosa:20 --T 20
 $B termico  --diseno modelos/M2_intermedio/diseno.json --escenario modelos/M2_intermedio/escenario_m2.json
+$B optica --diseno modelos/M3_completo/diseno.json --muestra sacarosa:20     # óptica del M3: rayos LED → sensor
 $B detector --diseno modelos/M3_completo/diseno.json --muestra sacarosa:20   # sensor del M3: borde y n ± σ
 $B incertidumbre --diseno modelos/M3_completo/diseno.json --muestra sacarosa:20
 $B termico  --diseno modelos/M3_completo/diseno.json --escenario modelos/M3_completo/escenario_m3.json
 $B muestras                                                  # catálogo de muestras
 ```
 
-**Interfaz:** selector de modelo (M1, M2, M3); vista 3D en la tarjeta gráfica (OpenGL, con búfer de
+**Interfaz:** selector de modelo (M1, M2, M3); pestaña Comparar, que enfrenta cada modelo a un
+refractómetro comercial (manual óptico, digital de bolsillo o Abbe) y marca en verde las ventajas, en
+rojo las desventajas y sin color lo igualado (datos en `modelos/comparacion_refractometros.json`); vista 3D en la tarjeta gráfica (OpenGL, con búfer de
 profundidad y antialiasing; sin OpenGL usa el algoritmo del pintor, y `ORTMK_3D=pintor` lo fuerza); tema claro, oscuro o el del sistema, con color de acento; el diseño se ve en 3D
 con los colores del CAD (vista isométrica, frontal, superior o lateral, cónica u ortográfica,
 corte por el plano del láser), y la óptica y el calor en la sección plana o en 3D. El abanico
