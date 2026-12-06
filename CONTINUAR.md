@@ -1,7 +1,7 @@
 # Cómo continuar en la siguiente sesión
 
 Estado al 2026-12-06. Todo está en commits; el último es `af09ea0` (PDF del M3). No hay cambios
-pendientes. No se ha hecho **push**: el repositorio solo existe en local y el usuario no lo ha pedido.
+pendientes. Remoto: https://github.com/Jjgg103/O_RTMk (privado), rama `main` con seguimiento de `origin/main`.
 
 ## Qué quiere el usuario
 
@@ -155,4 +155,4 @@ DISPLAY=:0 interfaz/ORTMk.App/bin/Release/net8.0/ORTMk          # en la pantalla
 
 - Todo en español.
 - Los commits terminan con `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- No hacer push sin que el usuario lo pida.
+- No hacer push sin que el usuario lo pida (el primero lo pidió el 2026-12-06).
