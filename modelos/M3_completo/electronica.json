@@ -1,6 +1,6 @@
 {
   "_comentario": "Electrónica del M3: qué hace cada placa, dónde va y cómo se conecta. Lo leen el CAD (m3_cad.py) y la interfaz (pestaña Electrónica). «grupos»: piezas del CAD que forman el componente. «x», «y»: posición en el diagrama de bloques (0–100).",
-  "resumen": "Un STM32F4 coordina el instrumento de referencia. Genera los relojes del sensor de línea y digitaliza su salida; lee la temperatura de la montura con la Pt100 a través del convertidor MAX31865, que da ±0,01 °C de resolución; con un PID, ajusta la Peltier mediante el puente H para mantener la montura a 20,00 °C, y enciende el LED ámbar con corriente constante. Cada perfil promediado va al ordenador por USB, donde el motor del proyecto encuentra el borde con el método del modelo y aplica la calibración. A diferencia del M2, aquí no hay láser ni moteado: el LED con su filtro de 589 nm da una luz uniforme, ya a la longitud de onda del °Brix.",
+  "resumen": "Un STM32F4 coordina el instrumento de referencia. Genera los relojes del sensor de línea y digitaliza su salida; lee la temperatura de la montura con la Pt100 a través del convertidor MAX31865, que da ±0,01 °C de resolución; con un PID, ajusta la Peltier mediante el puente H para mantener la montura a 20,00 °C, y enciende el LED ámbar con corriente constante. Cada perfil promediado va al ordenador por USB, donde el motor del proyecto encuentra el borde con el método del modelo y aplica la calibración. A diferencia del M2, aquí no hay láser ni moteado: el LED con su filtro de 589 nm da una luz uniforme, ya a la longitud de onda del °Brix. La electrónica disipa solo unos 0,5 W bajo la óptica (el ventilador, 0,7 W, sale con el aire del disipador); aun así lleva un deflector, como el M2.",
   "cadena": [
     "El LED ámbar, a través de un difusor y del filtro interferencial de 589,3 nm, ilumina la cara de medida del prisma con un abanico de ángulos.",
     "La luz que se refleja totalmente sale por la otra cara y la lente la enfoca sobre el sensor de línea: cada ángulo cae en un píxel.",
@@ -11,106 +11,352 @@
   ],
   "componentes": [
     {
-      "id": "MCU", "grupos": ["STM32"], "nombre": "Microcontrolador STM32F401 («Black Pill»)", "x": 50, "y": 45, "color": "#2b5fa8",
+      "id": "MCU",
+      "grupos": [
+        "STM32"
+      ],
+      "nombre": "Microcontrolador STM32F401 («Black Pill»)",
+      "x": 50,
+      "y": 45,
+      "color": "#2b5fa8",
       "que_hace": "El cerebro: genera los relojes del sensor con temporizadores, lee la salida con el ADC por DMA, habla con el MAX31865 por SPI, ejecuta el PID y se comunica por USB.",
       "por_que": "Su ADC y sus temporizadores son mejores que los del ESP32 para leer el TCD1304 sin fallos de sincronía. No necesita Wi-Fi.",
       "donde": "En la franja de electrónica, abajo a la derecha del bastidor, sobre separadores.",
       "alimentacion": "5 V del regulador o del USB.",
-      "pines": ["PA8 → fM (2 MHz)", "PA9 → SH", "PA10 → ICG", "PA0 ← salida OS amplificada", "PB12–PB15 ↔ SPI del MAX31865", "PB6 / PB7 → IN1 / IN2 del puente H", "PB0 → driver del LED", "USB → ordenador"]
+      "pines": [
+        "PA8 → fM (2 MHz)",
+        "PA9 → SH",
+        "PA10 → ICG",
+        "PA0 ← salida OS amplificada",
+        "PB12–PB15 ↔ SPI del MAX31865",
+        "PB6 / PB7 → IN1 / IN2 del puente H",
+        "PB0 → driver del LED",
+        "USB → ordenador"
+      ],
+      "calor_W": 0.2,
+      "calor_nota": "El STM32F401 a 84 MHz consume unos 40 mA a 3,3 V, del regulador de la placa alimentado a 5 V."
     },
     {
-      "id": "Sensor", "grupos": ["PlacaSensor", "Sensor", "SoporteSensor"], "nombre": "Sensor de línea TCD1304 y su placa", "x": 86, "y": 10, "color": "#1f7a4a",
+      "id": "Sensor",
+      "grupos": [
+        "PlacaSensor",
+        "Sensor",
+        "SoporteSensor"
+      ],
+      "nombre": "Sensor de línea TCD1304 y su placa",
+      "x": 86,
+      "y": 10,
+      "color": "#1f7a4a",
       "que_hace": "La fila de 3648 píxeles en el plano focal de la lente: cada píxel corresponde a un ángulo de salida del prisma y, por tanto, a un índice de refracción.",
       "por_que": "Es el mismo sensor que el M2. En el M3 no hay moteado, y el modelo físico del borde permite localizarlo con una centésima de píxel.",
       "donde": "Al final del tubo de la lente, a 64 mm de ella, perpendicular al eje óptico.",
       "alimentacion": "5 V.",
-      "pines": ["fM, SH, ICG ← STM32", "OS → PA0", "5V y GND"]
+      "pines": [
+        "fM, SH, ICG ← STM32",
+        "OS → PA0",
+        "5V y GND"
+      ],
+      "calor_W": 0.1,
+      "calor_nota": "El TCD1304 y su amplificador, unos 20 mA a 5 V."
     },
     {
-      "id": "Pt100", "grupos": ["Pt100"], "nombre": "Pt100 clase 1/3 DIN", "x": 22, "y": 10, "color": "#c9ccd1",
+      "id": "Pt100",
+      "grupos": [
+        "Pt100"
+      ],
+      "nombre": "Pt100 clase 1/3 DIN",
+      "x": 22,
+      "y": 10,
+      "color": "#c9ccd1",
       "que_hace": "Una resistencia de platino de 100 Ω a 0 °C que sube 0,385 Ω por grado. Es el termómetro de la montura.",
       "por_que": "Es más estable y exacta que una NTC: ±0,1 °C de serie (clase 1/3 DIN) sin calibrar. Eso es lo que permite ±0,02 °Bx.",
       "donde": "En un taladro de la montura, con su punta a 2 mm del pocillo y pasta térmica.",
       "alimentacion": "Corriente de medida de unos 0,4 mA desde el MAX31865.",
-      "pines": ["4 hilos al MAX31865 (F+, RTD+, RTD−, F−)"]
+      "pines": [
+        "4 hilos al MAX31865 (F+, RTD+, RTD−, F−)"
+      ],
+      "calor_W": 0.0001,
+      "calor_nota": "0,4 mA de medida sobre 100 Ω: 16 µW, no calienta la montura de forma medible."
     },
     {
-      "id": "MAX", "grupos": ["MAX31865"], "nombre": "Convertidor MAX31865", "x": 22, "y": 45, "color": "#5b2c83",
+      "id": "MAX",
+      "grupos": [
+        "MAX31865"
+      ],
+      "nombre": "Convertidor MAX31865",
+      "x": 22,
+      "y": 45,
+      "color": "#5b2c83",
       "que_hace": "Mide la resistencia de la Pt100 con 4 hilos, de modo que los cables no cuentan, y la convierte a 15 bits contra una resistencia de referencia de 430 Ω al 0,1 %.",
       "por_que": "Leer una Pt100 directamente con el ADC del microcontrolador daría ±0,5 °C; el MAX31865 da una resolución de 0,03 °C y, con promedios, 0,01 °C.",
       "donde": "En el bastidor, a la izquierda, cerca de la montura para que los hilos de la Pt100 sean cortos.",
       "alimentacion": "3,3 V del STM32.",
-      "pines": ["SPI: CS, SCK, SDI, SDO ↔ STM32", "F+, RTD+, RTD−, F− ↔ Pt100"]
+      "pines": [
+        "SPI: CS, SCK, SDI, SDO ↔ STM32",
+        "F+, RTD+, RTD−, F− ↔ Pt100"
+      ],
+      "calor_W": 0.01,
+      "calor_nota": "Unos 2 mA a 3,3 V."
     },
     {
-      "id": "PuenteH", "grupos": ["PuenteH"], "nombre": "Puente H y filtro LC", "x": 22, "y": 75, "color": "#6a3fa0",
-      "que_hace": "Invierte el sentido de la corriente de la Peltier y la regula con PWM a 20 kHz; el filtro LC la alisa.",
+      "id": "PuenteH",
+      "grupos": [
+        "PuenteH"
+      ],
+      "nombre": "Puente H DRV8874 y filtro LC",
+      "x": 22,
+      "y": 75,
+      "color": "#6a3fa0",
+      "que_hace": "Invierte el sentido de la corriente de la Peltier y la regula con PWM a 20 kHz; el filtro LC la alisa. Es el DRV8874 (0,2 Ω), como en el M2: con un DRV8871 perdería casi tres veces más calor.",
       "por_que": "Igual que en el M2, pero para una Peltier de 30 × 30 mm de más potencia.",
       "donde": "En el bastidor, a la izquierda y abajo.",
       "alimentacion": "12 V.",
-      "pines": ["IN1, IN2 ← STM32", "VM ← 12 V", "OUT → Peltier"]
+      "pines": [
+        "IN1, IN2 ← STM32",
+        "VM ← 12 V",
+        "OUT → Peltier"
+      ],
+      "calor_W": 0.05,
+      "calor_nota": "En reposo. Con corriente, pierde I²·R en sus transistores y en la bobina (0,23 Ω con el DRV8874): el motor lo calcula en cada instante."
     },
     {
-      "id": "Peltier", "grupos": ["Peltier", "Disipador", "Ventilador"], "nombre": "Peltier, disipador y ventilador", "x": 50, "y": 10, "color": "#9aa3ad",
+      "id": "Peltier",
+      "grupos": [
+        "Peltier",
+        "Disipador",
+        "Ventilador"
+      ],
+      "nombre": "Peltier de 30 mm, disipador de 40 mm y ventilador",
+      "x": 50,
+      "y": 10,
+      "color": "#9aa3ad",
       "que_hace": "Mantiene la montura del prisma a 20,00 °C bombeando calor entre ella y el disipador.",
       "por_que": "Medir siempre a 20 °C evita la corrección de temperatura, que con muestras que no son sacarosa no se conoce bien.",
       "donde": "Sobre la montura, a la derecha del pocillo.",
       "alimentacion": "Hasta ±5 V y 3 A del puente H; ventilador a 12 V.",
-      "pines": ["Rojo y negro ← puente H", "Ventilador ← 12 V"]
+      "pines": [
+        "Rojo y negro ← puente H",
+        "Ventilador ← 12 V"
+      ],
+      "calor_W": 0.7,
+      "calor_nota": "El ventilador de 40 mm a 12 V (60 mA). La Peltier no cuenta aquí: su potencia la calcula el motor con el modelo del módulo, y su calor sale por el disipador.",
+      "calor_en_disipador": true
     },
     {
-      "id": "LED", "grupos": ["TuboFuente"], "nombre": "LED ámbar, difusor y filtro de 589 nm", "x": 86, "y": 45, "color": "#e8a33a",
+      "id": "LED",
+      "grupos": [
+        "TuboFuente"
+      ],
+      "nombre": "LED ámbar, difusor y filtro de 589 nm",
+      "x": 86,
+      "y": 45,
+      "color": "#e8a33a",
       "que_hace": "La fuente de luz: un LED de 590 nm detrás de un difusor y de un filtro interferencial de 10 nm de ancho centrado en 589,3 nm, dentro de un tubo negro.",
       "por_que": "Ilumina a la longitud de onda del °Brix (la línea D del sodio), así que no hay que corregir la dispersión de la muestra, y no tiene moteado.",
       "donde": "En el tubo de la izquierda del prisma, a 25 mm de la cara de entrada.",
       "alimentacion": "20 mA de corriente constante desde la placa del driver.",
-      "pines": ["Ánodo ← 5 V a través de la resistencia", "Cátodo → transistor del driver"]
+      "pines": [
+        "Ánodo ← 5 V a través de la resistencia",
+        "Cátodo → transistor del driver"
+      ],
+      "calor_W": 0.02,
+      "calor_nota": "El LED recibe 20 mA a unos 2 V; el resto se pierde en el driver."
     },
     {
-      "id": "Driver", "grupos": ["DriverLED"], "nombre": "Driver del LED y reparto de 5 V", "x": 72, "y": 75, "color": "#c9a46a",
+      "id": "Driver",
+      "grupos": [
+        "DriverLED"
+      ],
+      "nombre": "Driver del LED y reparto de 5 V",
+      "x": 72,
+      "y": 75,
+      "color": "#c9a46a",
       "que_hace": "Un transistor con una resistencia que da 20 mA constantes al LED, de modo que su brillo no cambia aunque cambie la tensión, más las bornas de 5 V y GND.",
       "por_que": "Si el brillo del LED varía entre la medida de la referencia y la de la muestra, el cociente se deforma.",
       "donde": "En la franja de electrónica, entre el regulador y el STM32.",
       "alimentacion": "5 V.",
-      "pines": ["Puerta ← PB0", "LED+ / LED−", "Bornas 5V, GND"]
+      "pines": [
+        "Puerta ← PB0",
+        "LED+ / LED−",
+        "Bornas 5V, GND"
+      ],
+      "calor_W": 0.06,
+      "calor_nota": "20 mA desde 5 V: la diferencia con la tensión del LED se pierde en el transistor y la resistencia."
     },
     {
-      "id": "Regulador", "grupos": ["Regulador5V"], "nombre": "Regulador de 5 V", "x": 50, "y": 100, "color": "#2a6db5",
+      "id": "Regulador",
+      "grupos": [
+        "Regulador5V"
+      ],
+      "nombre": "Regulador de 5 V",
+      "x": 50,
+      "y": 100,
+      "color": "#2a6db5",
       "que_hace": "Convierte los 12 V en 5 V para el STM32, el sensor y el LED.",
       "por_que": "Solo la Peltier y el ventilador usan 12 V.",
       "donde": "En la franja de electrónica, a la izquierda.",
       "alimentacion": "12 V.",
-      "pines": ["IN ← 12 V", "OUT → 5 V"]
+      "pines": [
+        "IN ← 12 V",
+        "OUT → 5 V"
+      ],
+      "calor_W": 0.07,
+      "calor_nota": "Da unos 0,4 W a 5 V con un rendimiento del 85 %."
     },
     {
-      "id": "Entrada", "grupos": ["Entrada12V"], "nombre": "Entrada de 12 V", "x": 22, "y": 100, "color": "#555b63",
+      "id": "Entrada",
+      "grupos": [
+        "Entrada12V"
+      ],
+      "nombre": "Entrada de 12 V",
+      "x": 22,
+      "y": 100,
+      "color": "#555b63",
       "que_hace": "El conector del adaptador de enchufe de 12 V y 3 A.",
       "por_que": "La Peltier de 30 × 30 mm consume hasta unos 15 W.",
       "donde": "En el canto inferior izquierdo del bastidor.",
       "alimentacion": "—",
-      "pines": ["+12 V y GND"]
+      "pines": [
+        "+12 V y GND"
+      ],
+      "calor_W": 0.0,
+      "calor_nota": "El conector no disipa."
     }
   ],
   "conexiones": [
-    {"de": "Entrada", "a": "Regulador", "senal": "12 V", "color": "#d62728", "tipo": "alimentacion", "explicacion": "Entrada de 12 V al regulador."},
-    {"de": "Entrada", "a": "PuenteH", "senal": "12 V", "color": "#d62728", "tipo": "alimentacion", "explicacion": "Los 12 V van directos al puente H de la Peltier."},
-    {"de": "Regulador", "a": "Driver", "senal": "5 V", "color": "#ff7f0e", "tipo": "alimentacion", "explicacion": "5 V a la placa del driver, que los reparte."},
-    {"de": "Driver", "a": "MCU", "senal": "5 V y GND", "color": "#ff7f0e", "tipo": "alimentacion", "explicacion": "Alimentación del STM32."},
-    {"de": "Driver", "a": "Sensor", "senal": "5 V y GND", "color": "#ff7f0e", "tipo": "alimentacion", "explicacion": "Alimentación del sensor y de su amplificador."},
-    {"de": "MCU", "a": "Sensor", "senal": "fM, SH, ICG", "color": "#ffd700", "tipo": "senal", "explicacion": "Los relojes del sensor."},
-    {"de": "Sensor", "a": "MCU", "senal": "OS (perfil)", "color": "#1f77b4", "tipo": "analogica", "explicacion": "La salida analógica amplificada: un valor por píxel."},
-    {"de": "Pt100", "a": "MAX", "senal": "Pt100 (4 hilos)", "color": "#7f7f7f", "tipo": "analogica", "explicacion": "Medida a 4 hilos: dos llevan la corriente y otros dos miden la tensión, así que la resistencia de los cables no cuenta."},
-    {"de": "MAX", "a": "MCU", "senal": "SPI (temperatura)", "color": "#ffd700", "tipo": "senal", "explicacion": "El STM32 lee la resistencia de la Pt100 por SPI y la convierte en temperatura con la ecuación de Callendar-Van Dusen."},
-    {"de": "MCU", "a": "PuenteH", "senal": "PWM IN1 / IN2", "color": "#ffd700", "tipo": "senal", "explicacion": "El PID decide el sentido y la potencia de la Peltier."},
-    {"de": "PuenteH", "a": "Peltier", "senal": "corriente de la Peltier", "color": "#d62728", "tipo": "potencia", "explicacion": "Hasta 3 A filtrados."},
-    {"de": "Entrada", "a": "Peltier", "senal": "12 V del ventilador", "color": "#d62728", "tipo": "alimentacion", "explicacion": "El ventilador del disipador, siempre encendido."},
-    {"de": "MCU", "a": "Driver", "senal": "LED encendido", "color": "#ffd700", "tipo": "senal", "explicacion": "Enciende el LED durante la medida."},
-    {"de": "Driver", "a": "LED", "senal": "20 mA constantes", "color": "#ff7f0e", "tipo": "alimentacion", "explicacion": "Corriente constante al LED."},
-    {"de": "MCU", "a": "PC", "senal": "USB (perfiles y órdenes)", "color": "#9467bd", "tipo": "datos", "explicacion": "Perfiles, temperatura y órdenes de medida."}
+    {
+      "de": "Entrada",
+      "a": "Regulador",
+      "senal": "12 V",
+      "color": "#d62728",
+      "tipo": "alimentacion",
+      "explicacion": "Entrada de 12 V al regulador."
+    },
+    {
+      "de": "Entrada",
+      "a": "PuenteH",
+      "senal": "12 V",
+      "color": "#d62728",
+      "tipo": "alimentacion",
+      "explicacion": "Los 12 V van directos al puente H de la Peltier."
+    },
+    {
+      "de": "Regulador",
+      "a": "Driver",
+      "senal": "5 V",
+      "color": "#ff7f0e",
+      "tipo": "alimentacion",
+      "explicacion": "5 V a la placa del driver, que los reparte."
+    },
+    {
+      "de": "Driver",
+      "a": "MCU",
+      "senal": "5 V y GND",
+      "color": "#ff7f0e",
+      "tipo": "alimentacion",
+      "explicacion": "Alimentación del STM32."
+    },
+    {
+      "de": "Driver",
+      "a": "Sensor",
+      "senal": "5 V y GND",
+      "color": "#ff7f0e",
+      "tipo": "alimentacion",
+      "explicacion": "Alimentación del sensor y de su amplificador."
+    },
+    {
+      "de": "MCU",
+      "a": "Sensor",
+      "senal": "fM, SH, ICG",
+      "color": "#ffd700",
+      "tipo": "senal",
+      "explicacion": "Los relojes del sensor."
+    },
+    {
+      "de": "Sensor",
+      "a": "MCU",
+      "senal": "OS (perfil)",
+      "color": "#1f77b4",
+      "tipo": "analogica",
+      "explicacion": "La salida analógica amplificada: un valor por píxel."
+    },
+    {
+      "de": "Pt100",
+      "a": "MAX",
+      "senal": "Pt100 (4 hilos)",
+      "color": "#7f7f7f",
+      "tipo": "analogica",
+      "explicacion": "Medida a 4 hilos: dos llevan la corriente y otros dos miden la tensión, así que la resistencia de los cables no cuenta."
+    },
+    {
+      "de": "MAX",
+      "a": "MCU",
+      "senal": "SPI (temperatura)",
+      "color": "#ffd700",
+      "tipo": "senal",
+      "explicacion": "El STM32 lee la resistencia de la Pt100 por SPI y la convierte en temperatura con la ecuación de Callendar-Van Dusen."
+    },
+    {
+      "de": "MCU",
+      "a": "PuenteH",
+      "senal": "PWM IN1 / IN2",
+      "color": "#ffd700",
+      "tipo": "senal",
+      "explicacion": "El PID decide el sentido y la potencia de la Peltier."
+    },
+    {
+      "de": "PuenteH",
+      "a": "Peltier",
+      "senal": "corriente de la Peltier",
+      "color": "#d62728",
+      "tipo": "potencia",
+      "explicacion": "Hasta 3 A filtrados."
+    },
+    {
+      "de": "Entrada",
+      "a": "Peltier",
+      "senal": "12 V del ventilador",
+      "color": "#d62728",
+      "tipo": "alimentacion",
+      "explicacion": "El ventilador del disipador, siempre encendido."
+    },
+    {
+      "de": "MCU",
+      "a": "Driver",
+      "senal": "LED encendido",
+      "color": "#ffd700",
+      "tipo": "senal",
+      "explicacion": "Enciende el LED durante la medida."
+    },
+    {
+      "de": "Driver",
+      "a": "LED",
+      "senal": "20 mA constantes",
+      "color": "#ff7f0e",
+      "tipo": "alimentacion",
+      "explicacion": "Corriente constante al LED."
+    },
+    {
+      "de": "MCU",
+      "a": "PC",
+      "senal": "USB (perfiles y órdenes)",
+      "color": "#9467bd",
+      "tipo": "datos",
+      "explicacion": "Perfiles, temperatura y órdenes de medida."
+    }
   ],
   "externos": [
-    {"id": "PC", "nombre": "Ordenador con el programa O_RTMk", "x": 86, "y": 100, "color": "#555b63",
-     "que_hace": "Busca el borde con el modelo físico del perfil, aplica la calibración y calcula la incertidumbre.",
-     "por_que": "El cálculo del modelo y de la incertidumbre es cómodo en el ordenador.", "donde": "Fuera del instrumento, por USB.", "alimentacion": "—", "pines": []}
+    {
+      "id": "PC",
+      "nombre": "Ordenador con el programa O_RTMk",
+      "x": 86,
+      "y": 100,
+      "color": "#555b63",
+      "que_hace": "Busca el borde con el modelo físico del perfil, aplica la calibración y calcula la incertidumbre.",
+      "por_que": "El cálculo del modelo y de la incertidumbre es cómodo en el ordenador.",
+      "donde": "Fuera del instrumento, por USB.",
+      "alimentacion": "—",
+      "pines": []
+    }
   ]
 }

@@ -160,12 +160,12 @@
    "variante": null,
    "nombre": "M3 — completo",
    "resumen": "Diseño de referencia: prisma N-SF11 a medida, LED + filtro interferencial a 589,3 nm, lente f ≈ 64 mm, sensor TCD1304, montura de aluminio termostatada con Peltier y Pt100.",
-   "coste_min": 328,
-   "coste_max": 941,
-   "coste_tipico": 634,
-   "coste_min_cop": 1240000,
-   "coste_max_cop": 3557000,
-   "coste_tipico_cop": 2398000,
+   "coste_min": 339,
+   "coste_max": 954,
+   "coste_tipico": 646,
+   "coste_min_cop": 1281000,
+   "coste_max_cop": 3606000,
+   "coste_tipico_cop": 2444000,
    "U_brix_k2": 0.02,
    "nota": "",
    "rango_brix": [
@@ -191,8 +191,8 @@
      15.0
     ],
     "Temperatura": [
-     24.0,
-     60.0
+     35.0,
+     73.0
     ],
     "Mecánica": [
      40.0,

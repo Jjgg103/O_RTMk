@@ -49,6 +49,7 @@ const std::vector<ThermalMaterial>& thermalCatalog() {
         // Módulo Peltier visto como un bloque: placas de alúmina + pastillas de Bi₂Te₃ con huecos de aire
         // (conductancia pasiva de un módulo de 20×20×3,6 mm ≈ 0,1–0,15 W/K).
         {"peltier_modulo", 1.2, 4000, 500, 0.90},
+        {"N-SF11", 0.95, 3220, 431, 0.92},  // Schott N-SF11 (al final: el índice 2 es el agua)
     };
     return c;
 }

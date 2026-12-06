@@ -89,6 +89,8 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private Diseno? _diseno;
     /// <summary>Las pestañas Óptica, Térmico y Medida calculan con el diseño de láser (M1, M2).</summary>
     public bool EsLaser => Diseno?.EsLaser ?? true;
+    /// <summary>El térmico solo necesita las piezas cortadas por el plano (también el M3).</summary>
+    public bool HayTermico => Diseno == null || Diseno.Piezas.Count > 0;
     [ObservableProperty] private string _infoEscena = "";
     [ObservableProperty] private List<MaterialTermico> _materiales = new();
     // Lista fija (coincide con el catálogo del motor): si cambiase en tiempo de ejecución el ComboBox perdería la selección.
@@ -247,6 +249,7 @@ public partial class MainViewModel : ObservableObject
             Estado = $"Diseño {d.Modelo} cargado de {Path.GetFileName(ruta)} (CAD: {d.FuenteCad}, {d.Solidos.Count} sólidos)";
         });
         OnPropertyChanged(nameof(EsLaser));
+        OnPropertyChanged(nameof(HayTermico));
         if (EsLaser) await SimularOptica();
     }
 

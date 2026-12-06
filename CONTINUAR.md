@@ -15,7 +15,7 @@ sobre los detalles de taller (guías de montaje, plantillas).
 |---|---|---|---|
 | **M1 mínimo** | 24–44 € | ±1,5 °Bx | Terminado: CAD, motor, interfaz, montaje y documentación |
 | **M2 intermedio** | completo 127–235 €; sin Peltier 99–185 € (también en COP, `modelos/tipo_cambio.json`) | ±0,10 / ±0,11 °Bx | CAD con colores, electrónica realista (placas con sus piezas, 16 cables, `electronica.json`), motor (detector + PID), escenario térmico, costes, montaje en 19 pasos, plantillas, PDF y pestañas Electrónica, Sensor y Costes en la interfaz |
-| **M3 completo** | 328–941 € | ±0,02 °Bx | Motor del diseño de referencia, presupuesto de incertidumbre (`ortmk incertidumbre` sin `--diseno`, `engine/src/InstrumentBudget.cpp`), costes y CAD (`modelos/M3_completo/cad/m3_cad.py`, óptica de `ortmk geometria`, 72 piezas; `diseno.json` de tipo «instrumento»: la interfaz lo muestra en 3D, Electrónica y Costes, sin Óptica/Térmico/Medida). Sin guía de montaje |
+| **M3 completo** | 339–954 € (1.281.000–3.606.000 COP) | ±0,02 °Bx | Motor del diseño de referencia, presupuesto de incertidumbre (`ortmk incertidumbre` sin `--diseno`, `engine/src/InstrumentBudget.cpp`), costes y CAD (`modelos/M3_completo/cad/m3_cad.py`, óptica de `ortmk geometria`, 73 piezas con el deflector; `diseno.json` de tipo «instrumento»: la interfaz lo muestra en 3D, Montaje, Electrónica, Térmico y Costes, sin Óptica/Medida). Guía de montaje en 17 pasos (`montaje.json`) y escenario térmico (`escenario_m3.json`): Peltier de 30 mm con modelo físico, mantiene 20 °C hasta 35 °C de ambiente |
 
 Panel publicado con la comparativa (privado, del usuario): https://claude.ai/artifact/U2VHMpMW5uh3mdmaT2p8NA
 Se alimenta de `modelos/comparativa/*.csv`, que se suben como archivos: si cambian los costes,
@@ -121,8 +121,8 @@ cd interfaz && dotnet build ORTMk.sln -c Release && dotnet run --project ORTMk.A
 
 - Interfaz: con el M2, las pestañas Óptica y Medida aún hablan de «regla» y «pantalla» en algunos
   textos. En el diagrama de bloques, los nombres largos se salen de la caja.
-- M3: falta la guía de montaje y que el motor calcule con su `diseno.json` (hoy usa su instrumento
-  por defecto, del que sale el CAD con `ortmk geometria`).
+- M3: la óptica y la incertidumbre usan el instrumento por defecto del motor (del que sale el CAD con
+  `ortmk geometria`), no su `diseno.json`; el térmico sí usa el `diseno.json`. Falta un PDF del M3.
 - El catálogo de vidrios solo tiene coeficientes térmicos del N-BK7. El presupuesto del M3 acota el
   dn/dT del N-SF11 a ±5·10⁻⁶/K (pesa poco: 2·10⁻⁷). No se pudieron leer las constantes de Schott
   (el PDF del catálogo que se encontró es una imagen); si se consiguen, añadirlas en

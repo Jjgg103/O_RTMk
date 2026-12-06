@@ -1,0 +1,20 @@
+{
+  "_comentario": "M3: día caluroso (28 °C), muestra de nevera (8 °C), montura ya a la consigna de 20 °C. Peltier de 30 mm con su modelo físico (71 pares, 5 A, 8,6 V), disipador de 40 mm con ventilador (2 K/W, estimado). La electrónica disipa lo que dice electronica.json (calor_W) bajo la óptica; con el deflector se supone que calienta el aire alrededor de la montura 0,5 K por vatio (supuesto, no cálculo). La tapa del pocillo evita la evaporación.",
+  "T_ambiente_C": 28.0,
+  "humedad_relativa": 0.5,
+  "duracion_s": 600,
+  "paso_s": 0.5,
+  "malla_mm": 0.4,
+  "muestra": "sacarosa:12",
+  "T_muestra_C": 8.0,
+  "tapa": true,
+  "T_iniciales_C": {"base": 20.0, "prisma": 20.0, "termometro": 20.0, "peltier": 20.0, "disipador": 31.0},
+  "resistencias_contacto_m2K_W": {"base|peltier": 2e-05, "peltier|disipador": 2e-05, "base|termometro": 2e-05, "base|prisma": 1e-05},
+  "fuentes": [{"tipo": "disipador", "rol": "disipador", "valor": 2.0, "region": [-100, 22.0, 100, 40.0], "etiqueta": "aletas + ventilador (2 K/W)"}],
+  "mejillas": {"prisma": "base"},
+  "contacto_mejillas_m2K_W": 0.0001,
+  "electronica_desde": "electronica.json",
+  "calentamiento_aire_K_W": 0.5,
+  "retardo_aire_s": 120,
+  "tension_fuente_V": 12.0
+}

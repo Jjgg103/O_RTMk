@@ -35,7 +35,10 @@ M3 — completo,Óptica,Lente,"f ≈ 64 mm, Ø 12,7 mm (acromática o plano-conv
 M3 — completo,Detección,Sensor de línea TCD1304DG + driver,chip suelto + PCB propia,1,45,78,45,78,170000,295000,,LCSC / DigiKey + fabricante de PCB (módulo USB: 110–150 €)
 M3 — completo,Electrónica,Microcontrolador,"STM32F4 (USB, ADC de 12 bits)",1,5,15,5,15,19000,57000,,tienda online genérica
 M3 — completo,Temperatura,Pt100 clase 1/3 DIN + MAX31865,sensor de lámina + convertidor de 15 bits,1,12,30,12,30,45000,113000,,tienda de electrónica
-M3 — completo,Temperatura,"Peltier, disipador, ventilador y puente H","como el M2, con algo más de potencia",1,12,30,12,30,45000,113000,,tienda online genérica
+M3 — completo,Temperatura,Módulo Peltier,"30×30 mm, 71 pares (p. ej. TEC1-07105: 5 A, 8,6 V): con 28 °C de ambiente saca 4,4 W con 0,6 W eléctricos",1,4,10,4,10,15000,38000,,tienda online genérica
+M3 — completo,Temperatura,Disipador + ventilador,aletas 40×40×20 mm + ventilador 40 mm 12 V (≈ 2 K/W),1,5,10,5,10,19000,38000,,tienda online genérica
+M3 — completo,Temperatura,Puente H de la Peltier,"DRV8874 (placa de Pololu, 0,2 Ω), PWM a 20 kHz + filtro LC",1,11,15,11,15,42000,57000,,Pololu / distribuidor
+M3 — completo,Temperatura,Deflector de aire y pasta térmica,"chapa de aluminio de 1,5 mm sobre la electrónica; jeringa de pasta térmica",1,3,8,3,8,11000,30000,,recorte de chapa / tienda de informática
 M3 — completo,Mecánica,Montura termostatada y tubos ópticos,aluminio mecanizado (CNC por encargo) o impresión 3D + bloque de aluminio,1,40,200,40,200,151000,756000,,servicio de mecanizado / impresión 3D
 M3 — completo,Alimentación,Fuente y cableado,"12 V 3 A + regulador, conectores",1,10,20,10,20,38000,76000,,tienda online genérica
 M3 — completo,Calibración,Patrones de calibración,"agua destilada, sacarosa pesada y un líquido de índice alto (aceite de inmersión)",1,15,60,15,60,57000,227000,,laboratorio / tienda online

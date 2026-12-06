@@ -674,6 +674,25 @@ TEST(m2_peltier_fisica_disipador_y_electronica) {
     CHECK(r1.control_elec_mean_last_W > r0.control_elec_mean_last_W);
 }
 
+const std::string kM3 = std::string(ORTMK_SOURCE_DIR) + "/../modelos/M3_completo/diseno.json";
+
+TEST(m3_montura_termostatada_con_electronica) {
+    // Escenario del M3: 28 °C, muestra de nevera, electrónica y disipador; la Pt100 se queda en la consigna.
+    ThermalScenario sc = ThermalScenario::fromJson(json::parseFile(std::string(ORTMK_SOURCE_DIR) + "/../modelos/M3_completo/escenario_m3.json"));
+    sc.electronics = {{"placas", 0.5}};
+    sc.dt_s = 1.0;
+    sc.dx_mm = 0.6;
+    sc.snapshots = 2;
+    const Design d = Design::load(kM3);
+    CHECK(d.control.present && d.control.tec_imax_A > 0);
+    const ThermalResult r = simulateThermal(d, sc);
+    const std::size_t L = r.t.size() - 1;
+    CHECK_ABS(r.T_reading[L], 20.0, 0.05);
+    CHECK_ABS(r.T_contact[L], 20.0, 0.2);
+    CHECK(r.control_saturated_frac < 0.05);
+    CHECK(std::fabs(r.balance_J[L]) < 1e-3);
+}
+
 TEST(puentes_3d_unen_las_mitades_de_la_placa) {
     // Placa partida por un hueco de 18 mm con una mitad caliente: con el puente se igualan.
     Design d;

@@ -103,12 +103,19 @@ def build(G, P):
 
     # Peltier, disipador y ventilador.
     xp, lp, ep = P["x_peltier"], P["lado_peltier"], P["espesor_peltier"]
-    solido(doc, "Peltier", caja(xp, -lp / 2, mz, lp, lp, ep), "Peltier",
-           d("Peltier", "módulo Peltier de %.0f × %.0f mm (TEC1-07105 o similar) con pasta térmica en las dos caras" % (lp, lp)),
-           "#eef0f2", rol="peltier", material="peltier_modulo")
+    pel = solido(doc, "Peltier", caja(xp, -lp / 2, mz, lp, lp, ep), "Peltier",
+                 d("Peltier", "módulo Peltier de %.0f × %.0f mm y 71 pares (p. ej. TEC1-07105: %.0f A, %.1f V) con pasta térmica en las dos caras"
+                   % (lp, lp, P["tec_imax_A"], P["tec_vmax_V"])), "#eef0f2", rol="peltier", material="peltier_modulo")
+    prop(pel, "App::PropertyString", "OrtmkActuador", "peltier")
+    for k, nm in (("consigna_C", "OrtmkConsigna_C"), ("peltier_p_max_W", "OrtmkPmax_W"), ("peltier_p_min_W", "OrtmkPmin_W"),
+                  ("pid_kp_W_K", "OrtmkKp_W_K"), ("pid_ki_W_Ks", "OrtmkKi_W_Ks"), ("pid_kd_Ws_K", "OrtmkKd_Ws_K"),
+                  ("desfase_prisma_C", "OrtmkDesfasePrisma_C"), ("tec_imax_A", "OrtmkTecImax_A"), ("tec_vmax_V", "OrtmkTecVmax_V"),
+                  ("tec_dtmax_K", "OrtmkTecDTmax_K"), ("tec_th_K", "OrtmkTecTh_K"), ("v_limite_V", "OrtmkVLimite_V"), ("r_driver_ohm", "OrtmkRDriver_ohm")):
+        prop(pel, "App::PropertyFloat", nm, P[k])
+    prop(pel, "App::PropertyFloat", "OrtmkCOP", 0.6)
     ld, hd = P["lado_disipador"], P["alto_disipador"]
     xs = xp + lp / 2 - ld / 2
-    solido(doc, "Disipador", caja(xs, -ld / 2, mz + ep, ld, ld, hd), "Disipador", d("Peltier", "disipador de aletas de %.0f × %.0f × %.0f mm" % (ld, ld, hd)),
+    solido(doc, "Disipador", caja(xs, -ld / 2, mz + ep, ld, ld, hd), "Disipador", d("Peltier", "disipador de aletas de %.0f × %.0f × %.0f mm con ventilador (unos %.0f K/W)" % (ld, ld, hd, P["rth_disipador_K_W"])),
            "#8c96a3", rol="disipador", material="aluminio")
     hv = P["alto_ventilador"]
     zv = mz + ep + hd
@@ -290,12 +297,34 @@ def build(G, P):
         14: desde_franja(A["Driver.LEDp"], -37.0, ledc, 13),
         15: [usb, (usb[0] - 3.0, usb[1], usb[2]), (usb[0] - 3.0, usb[1], bz0 - 12.0)],
     }
+    cables_sh = []
     for i, cx in enumerate(E["conexiones"], start=1):
         rr = 0.9 if cx["tipo"] in ("potencia", "datos") else 0.6
         de = comp.get(cx["de"], {}).get("nombre", cx["de"])
         aa = comp.get(cx["a"], {}).get("nombre", "el ordenador" if cx["a"] == "PC" else cx["a"])
-        solido(doc, "Cable_%02d" % i, tubo(rutas[i], rr), "Cables", "Cable %d — %s: de %s a %s. %s" % (i, cx["senal"], de, aa, cx["explicacion"]),
+        cables_sh.append(tubo(rutas[i], rr))
+        solido(doc, "Cable_%02d" % i, cables_sh[-1], "Cables", "Cable %d — %s: de %s a %s. %s" % (i, cx["senal"], de, aa, cx["explicacion"]),
                cx["color"], rol="cable", material="")
+    # Deflector entre la electrónica y la óptica (como en el M2): el aire que calientan las placas no sube
+    # hasta la montura. Los cables lo atraviesan por agujeros a su medida.
+    placas = ("Regulador5V", "DriverLED", "STM32", "PuenteH", "MAX31865", "Entrada12V")
+    zt = max(ob.Shape.BoundBox.ZMax for ob in doc.Objects if getattr(ob, "OrtmkGrupo", "") in placas and ob.OrtmkRol != "cable")
+    zo = min(ob.Shape.BoundBox.ZMin for ob in doc.Objects
+             if getattr(ob, "OrtmkRol", "") not in ("", "cable", "panel", "electronica", "soporte") and ob.Shape.BoundBox.ZMin > zt)
+    ed = P["espesor_deflector"]
+    zd = 0.5 * (zt + zo) - ed / 2
+    defl = caja(bx0 + 3, yb, zd, bx1 - bx0 - 6, -1.0 - yb, ed)
+    for c in cables_sh:
+        defl = defl.cut(c)
+    # Recortes donde lo atraviesan el tubo de la lente y el soporte del sensor.
+    for ob in doc.Objects:
+        if getattr(ob, "OrtmkRol", "") not in ("", "cable", "panel") and ob.Shape.BoundBox.intersect(defl.BoundBox):
+            if defl.common(ob.Shape).Volume > 1e-6:
+                defl = defl.cut(ob.Shape)
+    solido(doc, "Deflector", defl, "Deflector",
+           "Deflector de chapa de aluminio de %.1f mm sobre la electrónica (z = %.0f mm): el aire que calientan las placas no sube hasta la montura" % (ed, zd),
+           "#aeb6bf", rol="deflector", material="aluminio")
+    print("deflector M3: placas hasta z = %.1f, óptica desde z = %.1f, deflector en z = %.1f" % (zt, zo, zd), flush=True)
     doc.recompute()
     colorear(doc)
     return doc

@@ -300,7 +300,7 @@
             </TabItem>
 
             <!-- ============================ TÉRMICO ============================ -->
-            <TabItem Header="Térmico" IsVisible="{Binding EsLaser}">
+            <TabItem Header="Térmico" IsVisible="{Binding HayTermico}">
                 <Grid ColumnDefinitions="290,*">
                     <ScrollViewer Grid.Column="0">
                         <StackPanel Margin="6" Spacing="4">

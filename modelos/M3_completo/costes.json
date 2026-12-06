@@ -87,12 +87,39 @@
     },
     {
       "grupo": "Temperatura",
-      "pieza": "Peltier, disipador, ventilador y puente H",
-      "especificacion": "como el M2, con algo más de potencia",
+      "pieza": "Módulo Peltier",
+      "especificacion": "30×30 mm, 71 pares (p. ej. TEC1-07105: 5 A, 8,6 V): con 28 °C de ambiente saca 4,4 W con 0,6 W eléctricos",
       "cantidad": 1,
-      "precio_min": 12,
-      "precio_max": 30,
+      "precio_min": 4,
+      "precio_max": 10,
       "proveedor": "tienda online genérica"
+    },
+    {
+      "grupo": "Temperatura",
+      "pieza": "Disipador + ventilador",
+      "especificacion": "aletas 40×40×20 mm + ventilador 40 mm 12 V (≈ 2 K/W)",
+      "cantidad": 1,
+      "precio_min": 5,
+      "precio_max": 10,
+      "proveedor": "tienda online genérica"
+    },
+    {
+      "grupo": "Temperatura",
+      "pieza": "Puente H de la Peltier",
+      "especificacion": "DRV8874 (placa de Pololu, 0,2 Ω), PWM a 20 kHz + filtro LC",
+      "cantidad": 1,
+      "precio_min": 11,
+      "precio_max": 15,
+      "proveedor": "Pololu / distribuidor"
+    },
+    {
+      "grupo": "Temperatura",
+      "pieza": "Deflector de aire y pasta térmica",
+      "especificacion": "chapa de aluminio de 1,5 mm sobre la electrónica; jeringa de pasta térmica",
+      "cantidad": 1,
+      "precio_min": 3,
+      "precio_max": 8,
+      "proveedor": "recorte de chapa / tienda de informática"
     },
     {
       "grupo": "Mecánica",
