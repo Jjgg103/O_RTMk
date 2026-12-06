@@ -7,6 +7,47 @@
   "fecha": "2026-12-04",
   "fuente": "Portafolio: 3.770,30 COP/€ el 4 de diciembre de 2026; Infobae: 3.795,08 COP/€ en la apertura del 3 de diciembre. Se redondea a 3.780."
  },
+ "importacion_colombia": {
+  "_comentario": "Supuestos para estimar el coste comprando desde Colombia (comparativa_costes.py). Es una estimación de orden de magnitud, no un cálculo aduanero: el trato real depende del país de origen, del transportista y de la norma vigente el día de la compra.",
+  "EUR_USD": 1.16,
+  "EUR_USD_fuente": "Supuesto: entre 1,15 y 1,18 USD/€ en las últimas cotizaciones publicadas de 2026 (Trading Economics, MarketScreener); no se encontró la de diciembre.",
+  "iva_europeo": 0.21,
+  "iva_europeo_nota": "Los precios de costes.json son de tiendas europeas con IVA (~21 %); al enviar fuera de la UE no se cobra, así que se descuenta.",
+  "iva_colombia": 0.19,
+  "umbral_iva_usd": 50,
+  "umbral_iva_fuente": "DIAN: el Decreto 1474 de 2025 bajó a 50 USD el valor hasta el que los envíos de tráfico postal y entrega rápida no pagan IVA durante 2026 (oficio DIAN 0407 de 2026). El valor incluye flete y seguro y no se puede fraccionar el envío.",
+  "umbral_arancel_usd": 200,
+  "arancel_min": 0.0,
+  "arancel_max": 0.1,
+  "arancel_nota": "Envíos de hasta 200 USD: pueden quedar exentos de arancel. Por encima se aplica el arancel de la subpartida; 0–10 % es un supuesto para componentes ópticos y electrónicos, no una consulta de la subpartida.",
+  "envio_usd_min": 15,
+  "envio_usd_max": 40,
+  "envio_nota": "Supuesto por pedido de courier internacional de un paquete pequeño (< 1 kg).",
+  "pedidos": {
+   "_comentario": "Palabra del proveedor → pedido internacional al que va. Lo que no coincide se compra en Colombia (ferretería, tienda de electrónica, mecanizado local...) al precio europeo convertido. Una partida puede fijarlo con «origen»: «local» o el nombre de un pedido.",
+   "optica": [
+    "taller óptico",
+    "Edmund",
+    "catálogo óptico"
+   ],
+   "electronica": [
+    "LCSC",
+    "DigiKey",
+    "Pololu",
+    "fabricante de PCB"
+   ],
+   "tienda_online": [
+    "tienda online",
+    "laboratorio / tienda online"
+   ]
+  },
+  "local_si_empieza_por": [
+   "tienda de electrónica",
+   "ferretería",
+   "recorte de chapa",
+   "AliExpress / ferretería"
+  ]
+ },
  "modelos": [
   {
    "modelo": "M1_minimo",
@@ -19,6 +60,10 @@
    "coste_min_cop": 89000,
    "coste_max_cop": 166000,
    "coste_tipico_cop": 128000,
+   "colombia_min_cop": 129000,
+   "colombia_max_cop": 320000,
+   "colombia_tipico_cop": 224000,
+   "pedidos_importados": 1,
    "U_brix_k2": 1.5,
    "nota": "",
    "rango_brix": [
@@ -60,6 +105,10 @@
    "coste_min_cop": 480000,
    "coste_max_cop": 888000,
    "coste_tipico_cop": 684000,
+   "colombia_min_cop": 590000,
+   "colombia_max_cop": 1188000,
+   "colombia_tipico_cop": 889000,
+   "pedidos_importados": 2,
    "U_brix_k2": 0.1,
    "nota": "consigna 20 °C; peor caso con 28 °C de ambiente",
    "rango_brix": [
@@ -113,6 +162,10 @@
    "coste_min_cop": 374000,
    "coste_max_cop": 699000,
    "coste_tipico_cop": 537000,
+   "colombia_min_cop": 461000,
+   "colombia_max_cop": 1001000,
+   "colombia_tipico_cop": 731000,
+   "pedidos_importados": 2,
    "U_brix_k2": 0.11,
    "nota": "medida a la temperatura ambiente (22–28 °C) con ATC; depende más del modelo térmico de la muestra",
    "rango_brix": [
@@ -166,6 +219,10 @@
    "coste_min_cop": 1281000,
    "coste_max_cop": 3606000,
    "coste_tipico_cop": 2444000,
+   "colombia_min_cop": 1438000,
+   "colombia_max_cop": 4213000,
+   "colombia_tipico_cop": 2826000,
+   "pedidos_importados": 3,
    "U_brix_k2": 0.02,
    "nota": "",
    "rango_brix": [

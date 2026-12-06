@@ -103,6 +103,9 @@ public sealed class CostesModelo
     /// <summary>Pesos colombianos por euro (modelos/tipo_cambio.json) y su fecha; 0 si no hay archivo.</summary>
     public double EurCop;
     public string FechaCambio = "";
+    public string Modelo = "";
+    /// <summary>Coste comprando desde Colombia (COP mín, máx y pedidos importados) por variante, de comparativa_costes.json.</summary>
+    public Dictionary<string, (double min, double max, int pedidos)> Colombia { get; } = new();
     public List<PartidaCoste> Partidas { get; } = new();
 
     public static string Cop(double x) =>
@@ -129,6 +132,12 @@ public sealed class CostesModelo
             c.EurCop = J.Num(t["EUR_COP"], 0);
             c.FechaCambio = J.Str(t["fecha"]);
         }
+        c.Modelo = J.Str(j["modelo"]);
+        var comp = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(cambio)!, "comparativa_costes.json");
+        if (System.IO.File.Exists(comp))
+            foreach (var r in JsonNode.Parse(System.IO.File.ReadAllText(comp))?["modelos"]?.AsArray() ?? new JsonArray())
+                if (J.Str(r?["modelo"]) == c.Modelo && r?["colombia_min_cop"] != null)
+                    c.Colombia[J.Str(r["variante"])] = (J.Num(r["colombia_min_cop"]), J.Num(r["colombia_max_cop"]), (int)J.Num(r["pedidos_importados"], 0));
         foreach (var p in j["partidas"]?.AsArray() ?? new JsonArray())
             c.Partidas.Add(new PartidaCoste(J.Str(p!["grupo"]), J.Str(p["pieza"]), J.Str(p["especificacion"]), J.Num(p["cantidad"], 1),
                 J.Num(p["precio_min"], 0), J.Num(p["precio_max"], 0), J.Str(p["solo_variante"]), J.Str(p["proveedor"]), c.EurCop));

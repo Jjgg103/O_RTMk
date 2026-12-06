@@ -751,6 +751,14 @@ TEST(m3_presupuesto_instrumento_de_referencia) {
     CHECK(c.items[4].u_n > 1e-5);
 }
 
+TEST(dn_dT_del_N_SF11_como_la_hoja_de_Schott) {
+    // Hoja de datos: Δn_abs/ΔT = 0,8·10⁻⁶/K (línea e, +20/+40 °C) y −0,5·10⁻⁶/K (−40/−20 °C).
+    const Glass& g = glassByName("N-SF11");
+    const double e = 0.5460740;
+    CHECK(std::fabs((g.index(e, 40) - g.index(e, 20)) / 20 - 0.8e-6) < 0.1e-6);
+    CHECK(std::fabs((g.index(e, -20) - g.index(e, -40)) / 20 + 0.5e-6) < 0.1e-6);
+}
+
 TEST(m3_sensor_de_linea_del_instrumento) {
     const Instrument in = defaultInstrument();
     const auto s = makeSample("sacarosa:20");

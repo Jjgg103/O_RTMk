@@ -278,6 +278,9 @@ public partial class MainViewModel
         {
             $"{value?.Nombre ?? c.Nombre}: {lo:0}–{hi:0} € (típico {(lo + hi) / 2:0} €)",
             c.EurCop > 0 ? $"En pesos colombianos: {CostesModelo.Cop(lo * c.EurCop)}–{CostesModelo.Cop(hi * c.EurCop)} (típico {CostesModelo.Cop((lo + hi) / 2 * c.EurCop)})" : "",
+            c.Colombia.TryGetValue(value?.Clave ?? "", out var co)
+                ? $"Comprando desde Colombia: {CostesModelo.Cop(co.min)}–{CostesModelo.Cop(co.max)} ({co.pedidos} pedido{(co.pedidos == 1 ? "" : "s")} al extranjero con envío, IVA del 19 % y arancel si toca)"
+                : "",
             $"Incertidumbre U(k = 2) = ±{(value?.U ?? c.U):0.00} °Bx (sacarosa al 20 %)",
             "",
             "Por grupos:",
@@ -292,7 +295,7 @@ public partial class MainViewModel
         }
         lineas.AddRange(new[] { "", "Precios de diciembre de 2026, con IVA y sin envío: estimaciones de catálogo, no presupuestos." });
         if (c.EurCop > 0)
-            lineas.Add($"Pesos colombianos: conversión directa a {c.EurCop:#,0} COP/€ ({c.FechaCambio}). Comprando en Colombia, el envío, el arancel y el IVA del 19 % pueden cambiar bastante la cifra.");
+            lineas.Add($"Pesos colombianos: conversión directa a {c.EurCop:#,0} COP/€ ({c.FechaCambio}). «Comprando desde Colombia» quita el IVA europeo a lo importado y suma 15–40 USD de envío por pedido, IVA del 19 % si el pedido pasa de 50 USD (Decreto 1474 de 2025) y arancel de 0–10 % si pasa de 200 USD; lo de ferretería o tienda de electrónica, al precio convertido. Supuestos en modelos/importacion_colombia.json.");
         ResumenCoste = string.Join("\n", lineas);
     }
 }

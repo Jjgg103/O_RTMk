@@ -15,7 +15,7 @@
       95
     ],
     "dominante": "repartido: longitud de onda del filtro, ruido del sensor, calibración y temperatura (5–7·10⁻⁶ cada uno)",
-    "origen": "ortmk incertidumbre --muestra sacarosa:20 (instrumento de referencia: calibración Monte Carlo con 3 patrones, repetibilidad, Pt100 ±0,1 °C, montura ±0,1 °C, filtro ±2 nm). Los parámetros electrónicos del sensor son ilustrativos y el dn/dT del N-SF11 es una cota a priori"
+    "origen": "ortmk incertidumbre --muestra sacarosa:20 (instrumento de referencia: calibración Monte Carlo con 3 patrones, repetibilidad, Pt100 ±0,1 °C, montura ±0,1 °C, filtro ±2 nm). Los parámetros electrónicos del sensor son ilustrativos y el dn/dT del N-SF11 es el de la hoja de datos de Schott"
   },
   "horas_montaje": [
     20,

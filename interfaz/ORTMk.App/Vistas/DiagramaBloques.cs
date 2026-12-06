@@ -33,7 +33,9 @@ public sealed class DiagramaBloques : Control
         AffectsRender<DiagramaBloques>(ElectronicaProperty, ComponenteProperty, ConexionProperty);
     }
 
-    private const double AnchoBloque = 150, AltoBloque = 40;
+    // Las cajas se ajustan al nombre (hasta 3 líneas de 200 px); la rejilla se reparte con el tamaño máximo.
+    private const double AnchoMin = 150, AnchoMax = 200, AltoMin = 40;
+    private double AnchoBloque = AnchoMin, AltoBloque = AltoMin;
     private readonly List<(Rect r, ComponenteElectronico c)> _cajas = new();
 
     private Point Centro(ComponenteElectronico c)
@@ -75,10 +77,23 @@ public sealed class DiagramaBloques : Control
         _cajas.Clear();
         if (e == null) return;
         var tinta = Estilo.Tinta(this);
+        FormattedText Nombre(ComponenteElectronico c, bool negrita, double alfa) =>
+            new(c.Nombre, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
+                new Typeface(Typeface.Default.FontFamily, FontStyle.Normal, negrita ? FontWeight.Bold : FontWeight.SemiBold), 11.5,
+                new SolidColorBrush(Estilo.ConAlfa(tinta, alfa)))
+            { MaxTextWidth = AnchoMax - 14, TextAlignment = TextAlignment.Center, MaxLineCount = 3, Trimming = TextTrimming.CharacterEllipsis };
+        var tam = e.Componentes.ToDictionary(c => c.Id, c =>
+        {
+            var ft = Nombre(c, true, 1);
+            return new Size(Math.Clamp(ft.WidthIncludingTrailingWhitespace + 18, AnchoMin, AnchoMax), Math.Max(AltoMin, ft.Height + 12));
+        });
+        AnchoBloque = tam.Values.Max(t => t.Width);
+        AltoBloque = tam.Values.Max(t => t.Height);
         var rects = e.Componentes.ToDictionary(c => c.Id, c =>
         {
             var p = Centro(c);
-            return new Rect(p.X - AnchoBloque / 2, p.Y - AltoBloque / 2, AnchoBloque, AltoBloque);
+            var t = tam[c.Id];
+            return new Rect(p.X - t.Width / 2, p.Y - t.Height / 2, t.Width, t.Height);
         });
         var sel = Componente;
         var con = Conexion;
@@ -87,7 +102,7 @@ public sealed class DiagramaBloques : Control
 
         // Flechas (las activas, encima). Si dos conexiones unen los mismos bloques, se separan.
         var pares = new Dictionary<string, int>();
-        var etiquetas = new List<(Point m, string texto)>();
+        var etiquetas = new List<(Point m, string texto, Vector normal)>();
         foreach (var x in e.Conexiones.OrderBy(Activa))
         {
             if (!rects.TryGetValue(x.De, out var ra) || !rects.TryGetValue(x.A, out var rb)) continue;
@@ -116,7 +131,7 @@ public sealed class DiagramaBloques : Control
                 g.EndFigure(true);
             }
             ctx.DrawGeometry(new SolidColorBrush(col), null, punta);
-            if (act) etiquetas.Add((a + (b - a) * (k % 2 == 0 ? 0.42 : 0.62), x.Senal));  // escalonadas si hay dos cables entre los mismos bloques
+            if (act) etiquetas.Add((a + (b - a) * (k % 2 == 0 ? 0.42 : 0.62), x.Senal, pu));  // escalonadas si hay dos cables entre los mismos bloques
         }
 
         // Bloques.
@@ -128,18 +143,22 @@ public sealed class DiagramaBloques : Control
             double alfa = hayFoco && !esSel && !(sel != null && e.Conexiones.Any(x => Activa(x) && (x.De == c.Id || x.A == c.Id))) ? 0.35 : 1.0;
             ctx.DrawRectangle(new SolidColorBrush(Estilo.ConAlfa(c.Color, 0.28 * alfa + 0.05)),
                 new Pen(new SolidColorBrush(Estilo.ConAlfa(c.Color, alfa)), esSel ? 3 : 1.5, c.Externo ? new DashStyle(new double[] { 3, 2 }, 0) : null), r, 6, 6);
-            var ft = new FormattedText(c.Nombre, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
-                new Typeface(Typeface.Default.FontFamily, FontStyle.Normal, esSel ? FontWeight.Bold : FontWeight.SemiBold), 11.5,
-                new SolidColorBrush(Estilo.ConAlfa(tinta, Math.Max(0.45, alfa))))
-            { MaxTextWidth = AnchoBloque - 10, TextAlignment = TextAlignment.Center, MaxLineCount = 2, Trimming = TextTrimming.CharacterEllipsis };
-            ctx.DrawText(ft, new Point(r.X + 5, r.Center.Y - ft.Height / 2));
+            var ft = Nombre(c, esSel, Math.Max(0.45, alfa));
+            ft.MaxTextWidth = r.Width - 14;
+            ctx.DrawText(ft, new Point(r.X + 7, r.Center.Y - ft.Height / 2));
         }
 
-        // Etiquetas de los cables activos, encima de todo.
-        foreach (var (m, texto) in etiquetas)
+        // Etiquetas de los cables activos, encima de todo. Si una pisa otra etiqueta o una caja, se aparta del cable
+        // (a un lado y a otro, cada vez más lejos) hasta encontrar sitio.
+        var ocupado = new List<Rect>(rects.Values);
+        foreach (var (m, texto, normal) in etiquetas)
         {
             var ft = new FormattedText(texto, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Typeface.Default, 11, new SolidColorBrush(tinta));
-            var r = new Rect(m.X - ft.Width / 2 - 3, m.Y - ft.Height / 2 - 1, ft.Width + 6, ft.Height + 2);
+            Rect En(Point p) => new(p.X - ft.Width / 2 - 3, p.Y - ft.Height / 2 - 1, ft.Width + 6, ft.Height + 2);
+            var r = En(m);
+            for (int i = 1; i <= 12 && ocupado.Any(o => o.Intersects(r)); ++i)
+                r = En(m + normal * ((i % 2 == 1 ? 1 : -1) * (ft.Height + 3) * ((i + 1) / 2)));
+            ocupado.Add(r);
             ctx.FillRectangle(new SolidColorBrush(Estilo.ConAlfa(fondo, 0.9)), r, 3);
             ctx.DrawText(ft, r.TopLeft + new Vector(3, 1));
         }

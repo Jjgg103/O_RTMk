@@ -61,8 +61,8 @@
    },
    {
     "fuente": "temperatura del prisma (±0.10 °C)",
-    "u_n": 2.31577683011e-07,
-    "nota": "el catálogo no tiene dn/dT del N-SF11: ±5·10⁻⁶/K a priori"
+    "u_n": 3.44491650304e-09,
+    "nota": "dn/dT del N-SF11 (catálogo) y geometría"
    },
    {
     "fuente": "longitud de onda del filtro",
@@ -70,10 +70,10 @@
     "nota": "±2.0 nm; la calibración corrige la parte del agua; dispersión de la muestra ±20 % de la del agua a priori"
    }
   ],
-  "u_n": 1.3575350361e-05,
-  "U_n_k2": 2.71507007221e-05,
-  "u_brix": 0.00815061706176,
-  "U_brix_k2": 0.0163012341235
+  "u_n": 1.35733754486e-05,
+  "U_n_k2": 2.71467508972e-05,
+  "u_brix": 0.00814943132773,
+  "U_brix_k2": 0.0162988626555
  },
  "repetibilidad": {
   "muestra": "sacarosa 20 °Bx (ICUMSA)",

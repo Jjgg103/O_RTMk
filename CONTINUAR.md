@@ -1,7 +1,8 @@
 # Cómo continuar en la siguiente sesión
 
-Estado al 2026-12-06. Todo está en commits; el último es `af09ea0` (PDF del M3). No hay cambios
-pendientes. Remoto: https://github.com/Jjgg103/O_RTMk (privado), rama `main` con seguimiento de `origin/main`.
+Estado al 2026-12-06 (segunda sesión): vista 3D en OpenGL, sensor del M3 sobre su CAD, dn/dT del
+N-SF11 de Schott, coste comprando desde Colombia, solicitud de presupuesto y detalles de la interfaz.
+Todo en commits locales (sin push). Remoto: https://github.com/Jjgg103/O_RTMk (privado), rama `main` con seguimiento de `origin/main`.
 
 ## Qué quiere el usuario
 
@@ -22,18 +23,25 @@ pendientes. Remoto: https://github.com/Jjgg103/O_RTMk (privado), rama `main` con
 | **M1 mínimo** | 24–44 € (89.000–166.000 COP) | 34 € | ±1,5 °Bx | Terminado: CAD, motor sobre el CAD, interfaz, montaje (12 pasos), plantillas, PDF |
 | **M2 completo** | 127–235 € (480.000–888.000 COP) | 181 € | ±0,10 °Bx | Terminado: CAD (75 piezas, electrónica con cables), motor (detector + PID + térmico con electrónica), montaje (19 pasos), plantillas, PDF (12 págs.) |
 | M2 sin Peltier | 99–185 € (374.000–699.000 COP) | 142 € | ±0,11 °Bx | variante en `costes.json` |
-| **M3 completo** | 339–954 € (1.281.000–3.606.000 COP) | 646 € | ±0,02 °Bx | Terminado: CAD (73 piezas), incertidumbre, térmico con electrónica, montaje (17 pasos), PDF (13 págs.) |
+| **M3 completo** | 339–954 € (1.281.000–3.606.000 COP) | 646 € | ±0,02 °Bx | Terminado: CAD (73 piezas), sensor e incertidumbre sobre la óptica de su CAD, térmico con electrónica, montaje (17 pasos), PDF (13 págs.) |
+
+Comprando desde Colombia (`modelos/importacion_colombia.json`): M1 129.000–320.000, M2 590.000–1.188.000,
+M2 sin Peltier 461.000–1.001.000, M3 1.438.000–4.213.000 COP. Es un orden de magnitud: precio sin IVA
+europeo + 15–40 USD de envío por pedido + IVA 19 % (> 50 USD, Decreto 1474 de 2025) + arancel 0–10 %
+(> 200 USD, supuesto). Lo local (ferretería, tienda de electrónica, mecanizado), al precio convertido.
 
 Los tres modelos tienen pestañas en la interfaz (selector «Modelo» arriba a la izquierda):
 - M1 y M2: Diseño CAD, Montaje, Óptica, Térmico, Medida (+ Electrónica, Sensor y Costes en el M2).
-- M3: Diseño CAD, Montaje, Electrónica, Térmico y Costes. Óptica y Medida se ocultan porque el motor
-  no calcula la óptica del M3 a partir de su CAD.
+- M3: Diseño CAD, Montaje, Electrónica, Sensor (con selector del método del borde), Térmico y Costes.
+  Óptica y Medida son de los modelos de láser (abanico y regla) y se ocultan.
 
 Panel publicado con la comparativa de costes (privado, del usuario):
 https://claude.ai/artifact/U2VHMpMW5uh3mdmaT2p8NA (slug `dadbeac1-f9f2-4ee3-b346-bfe8c10dcdaf`).
 Se alimenta de `modelos/comparativa/*.csv`. Si cambian los costes: `python3 modelos/comparativa_costes.py
 --md --csv`, subir los CSV con `upload_asset` y apuntar `datasets/<nombre>.source.url` al nuevo blob
-con `db_write` (merge). Versiones actuales: modelos v5, partidas v4, sensibilidad_m2 v2.
+con `db_write` (merge). Versiones actuales: modelos v5, partidas v4, sensibilidad_m2 v2. **Pendiente:**
+`modelos.csv` tiene ahora las columnas `colombia_*_cop` y `pedidos_importados`; el panel no las muestra
+hasta que se suba el CSV nuevo y se añada la columna al panel.
 
 ## Resultados clave
 
@@ -55,6 +63,10 @@ con `db_write` (merge). Versiones actuales: modelos v5, partidas v4, sensibilida
 **M2:** sensor a 45,8 mm del prisma, n = 1,3233–1,4841 (0–78 °Bx); ruido del borde ±0,6 px. Sin
 motor de vibración ±0,70 °Bx; sin patrón de sacarosa ±0,25; sin mejillas ±0,16.
 
+**M3, sensor** (`ortmk detector --diseno modelos/M3_completo/diseno.json`, sacarosa:20, 16 lecturas):
+método modelo ±0,023 px, σ(n) = 1,8·10⁻⁶, sin sesgo, 20,000 ± 0,001 °Bx; gradiente sesgo −4,1 px y
+σ(n) = 1,1·10⁻⁵; umbral −11,4 px y 1,4·10⁻⁵. Señal junto al borde ~70.000 e⁻, SNR 261 por lectura.
+
 **M3:** n = 1,30–1,54 (píxeles 182–3465). Incertidumbre repartida: calibración, ruido, termómetro,
 gradiente y filtro aportan 5–7·10⁻⁶ cada uno (u = 1,36·10⁻⁵). El método de borde «modelo» es el
 único sin error sistemático (7·10⁻⁶ frente a 3·10⁻⁴ del gradiente).
@@ -66,11 +78,11 @@ es la del agua); el M3 mide a 20 °C y no lo tiene.
 ## Estructura
 
 ```
-engine/                        Motor C++20 (CMake presets). 34 pruebas en tests/test_main.cpp
+engine/                        Motor C++20 (CMake presets). 36 pruebas en tests/test_main.cpp
   include/ortmk/Design.hpp       diseno.json → estructuras (DetectorSpec, ControlSpec con datos tec_*)
   include/ortmk/LaserOptics.hpp  abanico láser, regla, detector Monte Carlo (M1, M2)
   include/ortmk/Thermal.hpp      térmico 2D: PID, Peltier física, disipador, electrónica, mejillas, puentes 3D
-  include/ortmk/InstrumentBudget.hpp  presupuesto de incertidumbre del M3
+  include/ortmk/InstrumentBudget.hpp  presupuesto de incertidumbre del M3 y simulateInstrumentDetector (sensor)
   include/ortmk/Sample.hpp       catálogo de muestras (tablas + propiedades térmicas)
   apps/ortmk_cli.cpp             CLI `ortmk` (ver `ortmk ayuda`)
 modelos/
@@ -83,7 +95,9 @@ modelos/
   M3_completo/                   cad/m3_cad.py (+ geometria_m3.json del motor), diseno.json, electronica.json,
                                  escenario_m3.json, costes.json, montaje.json, docs/m3_completo.pdf
 interfaz/                      .NET 8 + Avalonia 11.3. MainViewModel.cs (+ .M2.cs: electrónica, sensor,
-                               costes, escenario del modelo), MainWindow.axaml, Vistas/Vista3D.cs, Servicios/Motor.cs
+                               costes, escenario del modelo), MainWindow.axaml, Servicios/Motor.cs
+                               Vistas/Vista3D.cs (cámara, selección, superposición) + LienzoGL.cs (OpenGL)
+                               + Vista3D.Pintor.cs (reserva sin OpenGL)
 docs/                          modelo_fisico.pdf y guia_tecnica.pdf (motor general, anteriores al M1)
 ```
 
@@ -116,25 +130,27 @@ DISPLAY=:0 interfaz/ORTMk.App/bin/Release/net8.0/ORTMk          # en la pantalla
 
 ## Siguientes pasos posibles
 
-- **Precios reales:** pedir presupuesto del prisma N-SF11 a medida y del mecanizado del M3; son las
-  partidas más inciertas (pueden variar el triple). Quizá también un coste en COP comprando en
-  Colombia (envío, arancel, IVA del 19 %), ahora es solo conversión directa.
-- **M3 sobre su CAD:** la óptica y la incertidumbre usan el instrumento interno del motor, no
-  `diseno.json` (el térmico sí). Para habilitar Óptica/Medida del M3 en la interfaz haría falta que
-  el motor leyera la óptica del diseño de tipo «instrumento».
-- **dn/dT del N-SF11:** el catálogo solo tiene coeficientes térmicos del N-BK7; el M3 usa una cota de
-  ±5·10⁻⁶/K (pesa 2·10⁻⁷). Si se consiguen las constantes de Schott, van en `engine/src/Optics.cpp`.
-- **Interfaz, detalles:** con el M2, Óptica y Medida aún dicen «regla» y «pantalla» en algunos textos;
-  en el diagrama de bloques los nombres largos se salen de la caja; la barra superior se monta a
-  1280 px de ancho.
-- **M1, menores:** dientes de sierra en la vista 3D (algoritmo del pintor); el térmico no incluye el
-  panel ni los tacos de DM.
+- **Precios reales:** enviar `modelos/M3_completo/fabricacion/solicitud_presupuesto.md` a talleres
+  (prisma N-SF11 y montura) y poner las respuestas en `M3_completo/costes.json`. Referencia: un prisma
+  recto de catálogo de N-SF11 de 10 mm cuesta ~164 USD en Edmund.
+- **Coste en Colombia:** sustituir los supuestos (envío, arancel 0–10 %) por cotizaciones de courier y la
+  subpartida arancelaria real; confirmar el umbral de IVA vigente el día de la compra.
+- **Panel publicado:** subir el `modelos.csv` nuevo y añadir la columna «comprando desde Colombia».
+- **Óptica del M3 en FreeCAD:** si se mueve la óptica en el CAD, el motor no lo ve (usa «instrumento»,
+  copiado de `geometria_m3.json`). Haría falta leerla de las piezas del CAD, como en el M1 y el M2.
+- **M1, menor:** el térmico no incluye el panel ni los tacos de DM.
 
 ## Trucos aprendidos
 
+- **Vista 3D:** OpenGL a través de `OpenGlControlBase`; las funciones de GL se cargan con
+  `GetProcAddress` (punteros `delegate* unmanaged`). En Xvfb, Avalonia rechaza llvmpipe y la vista pasa
+  al pintor; `ORTMK_GL_SOFTWARE=1` lo admite para probar. `ORTMK_TRAZA=1` escribe fps y ms por
+  fotograma en la consola. M2 arrastrando: pintor < 10 fps, OpenGL por software 24 fps.
+- **Ventana en :77:** buscarla con `xdotool search --name refract` (el título es «O_RTMk — refractómetro
+  casero (…)»). Combo «Modelo» en (152,34); M2 en (147,88), M3 en (147,117); pestañas en y = 86.
+
 - **Interfaz sin pantalla:** Xvfb en `:77`, `export DISPLAY=:77`, `xdotool` para pulsar e
-  `import -window root` para capturar. Combo «Modelo» en (152,24); M2 en (147,88), M3 en (147,117);
-  pestañas en y = 75. Tras crear archivos nuevos de un modelo, pulsar «Recargar».
+  `import -window root` para capturar. Tras crear archivos nuevos de un modelo, pulsar «Recargar».
 - **Cerrar mi copia de la app:** `pkill -f 'net8.0/[O]RTMk'` mata **también la del usuario**. Mejor
   buscar el PID de la copia en `:77` y matar solo ese. Siempre en un comando aparte (si no, mata la shell).
 - **FreeCAD con GUI:** el script debe terminar con `os._exit(0)`. Las figuras 3D se hacen con
@@ -146,6 +162,9 @@ DISPLAY=:0 interfaz/ORTMk.App/bin/Release/net8.0/ORTMk          # en la pantalla
   Una pieza partida por un hueco pasante no tiene conexión en la sección: para eso están los puentes 3D.
 - **Sacarosa y otras muestras:** heredan dispersión y dn/dT del agua; la incertidumbre añade
   términos a priori (ATC ±10 %, dispersión ±20 %).
+- **dn/dT de Schott:** la fórmula da Δn absoluto; el motor usa un aire fijo (Ciddor estándar) para todos
+  los índices, así que aplicarlo tal cual es coherente. El N-SF11 tiene dn/dT ≈ 0,09·10⁻⁶/K a 589 nm y
+  20 °C (casi nulo).
 - **Láser:** el borde no es un escalón (Fresnel sube durante ~100 px antes de θc); por eso el detector
   hace dos pasadas.
 - **LaTeX:** Unicode como Ω, ⁻⁵ o ‰ hay que traducirlo (función `tex()` de los generadores).

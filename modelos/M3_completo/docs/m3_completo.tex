@@ -159,6 +159,31 @@ sacarosa al 20~\% (\archivo{ortmk repetibilidad}) y error sistemático en todo e
 de fabricación (\archivo{ortmk barrido}).}
 \end{table}
 
+\subsection*{Simulación del sensor de línea}
+El motor lee la óptica del M3 de su \archivo{diseno.json} (la que se usó para el CAD) y simula el
+TCD1304 completo: la luz del LED reflejada en la cara de medida, la lente, los 3648 píxeles con el
+ruido de disparo, la oscuridad, el ruido de lectura y el conversor de 12 bits. Cada ensayo promedia 16
+lecturas de la muestra, del prisma seco y de la oscuridad, y convierte el borde en índice. Con
+sacarosa al 20~\% y 100 ensayos (\archivo{ortmk detector -{}-diseno modelos/M3\_completo/diseno.json}):
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lrrrr}
+\toprule
+método & sesgo del borde (px) & $\sigma$ del borde (px) & $\sigma(n)$ & error de $n$ sin calibrar \\
+\midrule
+modelo & $+0{,}00$ & 0,023 & $1{,}8\cdot10^{-6}$ & $+2\cdot10^{-7}$ \\
+gradiente & $-4{,}1$ & 0,14 & $1{,}1\cdot10^{-5}$ & $-3{,}3\cdot10^{-4}$ \\
+umbral & $-11{,}4$ & 0,18 & $1{,}4\cdot10^{-5}$ & $-8{,}9\cdot10^{-4}$ \\
+\bottomrule
+\end{tabular}
+\caption{Sensor del M3 con 16 lecturas por medida. El sesgo del gradiente y del umbral lo corrige
+la calibración con patrones; el ruido, no. Con el modelo, el sensor aporta $\pm0{,}001$~°Bx: el
+resto de la incertidumbre viene de la temperatura, la calibración y el filtro. La luz del LED no es
+coherente, así que no hay moteado ni hace falta el motor de vibración del M2. En la interfaz:
+pestaña \emph{Sensor}.}
+\end{table}
+
 % =====================================================================================
 \section{Electrónica}
 
@@ -276,7 +301,8 @@ B=engine/cmake-build-release/ortmk
 $B geometria --salida modelos/M3_completo/cad/geometria_m3.json
 freecad modelos/M3_completo/cad/m3_cad.py                     # CAD (con colores)
 ORTMK_FCSTD=modelos/M3_completo/cad/M3_completo.FCStd freecadcmd modelos/comun/exportar_diseno.py
-$B incertidumbre --muestra sacarosa:20
+$B incertidumbre --diseno modelos/M3_completo/diseno.json --muestra sacarosa:20
+$B detector --diseno modelos/M3_completo/diseno.json --muestra sacarosa:20 [--metodo gradiente]
 $B termico --diseno modelos/M3_completo/diseno.json --escenario modelos/M3_completo/escenario_m3.json
 python3 modelos/comparativa_costes.py --md --csv                # tabla de costes
 python3 modelos/M3_completo/docs/figuras/generar_figuras_m3.py
@@ -288,12 +314,14 @@ python3 modelos/M3_completo/docs/figuras/generar_figuras_m3.py
 \begin{itemize}
   \item Los precios son estimaciones; los del prisma a medida y el mecanizado pueden variar el
     triple según el taller y el número de unidades.
-  \item La óptica y la incertidumbre usan el instrumento interno del motor, del que sale el CAD;
-    no se recalculan a partir del CAD como en el M1 y el M2.
+  \item La óptica viene del motor (\archivo{ortmk geometria}): con ella se construye el CAD y el
+    exportador la copia a \archivo{diseno.json}, de donde la leen la simulación del sensor y la
+    incertidumbre. Si se mueve la óptica en FreeCAD, el motor no lo ve: hay que cambiarla en el motor.
   \item Los parámetros electrónicos del TCD1304 son valores típicos de la hoja de datos; no se ha
     medido ninguno.
-  \item El catálogo no tiene el $\dd n/\dd T$ del N-SF11: se usa una cota a priori de
-    $\pm 5\cdot10^{-6}$/K, que en la montura termostatada pesa poco.
+  \item El $\dd n/\dd T$ del N-SF11 sale de la hoja de datos de Schott (constantes $D_0$\ldots$\lambda_{TK}$
+    de 2014). A 589\,nm y 20\,°C es casi nulo ($\approx 0{,}09\cdot10^{-6}$/K), así que la temperatura del
+    prisma no pesa; son valores orientativos de la colada, no medidos en el prisma.
   \item El calor se resuelve en 2D sobre la sección del CAD; el calentamiento del aire por la
     electrónica es un supuesto.
   \item La lente se modela ideal (sin aberraciones), con un desenfoque de un píxel.

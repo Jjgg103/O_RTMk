@@ -30,22 +30,26 @@ medida, nD20 compensado (ATC) y °Brix (ICUMSA).
 |---|---|---|
 | **M1 — mínimo** (24–44 €, ±1,5 °Bx) | Puntero láser 650 nm + varilla de vidrio (abanico) + prisma N-BK7 + muestra en un pocillo de una placa de aluminio + regla en una pantalla. Sin control de temperatura: termómetro de sonda ±1 °C y ATC | hecho |
 | **M2 — intermedio** (99–235 €, ±0,10 °Bx) | La óptica del M1 con un sensor de línea TCD1304 en lugar de la regla, NTC calibrada y, en la versión completa, Peltier + PID | hecho: CAD, motor, electrónica, montaje (19 pasos), plantillas, costes y PDF |
-| **M3 — completo** (339–954 €, ±0,02 °Bx) | El diseño de referencia descrito arriba (TCD1304, LED 589 nm, N-SF11, montura termostatada con Pt100 y Peltier) | hecho: CAD, electrónica, motor (incertidumbre y térmico), montaje (17 pasos), costes y PDF |
+| **M3 — completo** (339–954 €, ±0,02 °Bx) | El diseño de referencia descrito arriba (TCD1304, LED 589 nm, N-SF11, montura termostatada con Pt100 y Peltier) | hecho: CAD, electrónica, motor (sensor, incertidumbre y térmico sobre la óptica de su CAD), montaje (17 pasos), costes y PDF |
 
 Los modelos son, por ahora, un **estudio de coste**: cuánto cuesta fabricar cada uno y qué se gana.
 `python3 modelos/comparativa_costes.py --md --csv` suma las listas de materiales y escribe
 `modelos/comparativa_costes.md`:
 
-| Modelo | Coste (€) | Típico (€) | Coste (COP) | Típico (COP) | U(k=2) °Bx | Montaje (h) |
+| Modelo | Coste (€) | Típico (€) | Coste (COP) | Comprando desde Colombia (COP) | U(k=2) °Bx | Montaje (h) |
 |---|---|---|---|---|---|---|
-| M1 — mínimo | 24–44 | 34 | 89.000–166.000 | 128.000 | ±1,50 | 3–5 |
-| M2 completo (detector + Peltier) | 127–235 | 181 | 480.000–888.000 | 684.000 | ±0,10 | 10–20 |
-| M2 sin Peltier (detector + NTC calibrada) | 99–185 | 142 | 374.000–699.000 | 537.000 | ±0,11 | 10–20 |
-| M3 — completo | 339–954 | 646 | 1.281.000–3.606.000 | 2.444.000 | ±0,02 | 20–40 |
+| M1 — mínimo | 24–44 | 34 | 89.000–166.000 | 129.000–320.000 | ±1,50 | 3–5 |
+| M2 completo (detector + Peltier) | 127–235 | 181 | 480.000–888.000 | 590.000–1.188.000 | ±0,10 | 10–20 |
+| M2 sin Peltier (detector + NTC calibrada) | 99–185 | 142 | 374.000–699.000 | 461.000–1.001.000 | ±0,11 | 10–20 |
+| M3 — completo | 339–954 | 646 | 1.281.000–3.606.000 | 1.438.000–4.213.000 | ±0,02 | 20–40 |
 
 Son precios estimados (2026-12, con IVA y sin envío) de tiendas online y catálogos, no presupuestos
-de proveedor. Los pesos colombianos son una conversión directa a 3.780 COP/€ (`modelos/tipo_cambio.json`);
-comprando en Colombia, el envío, el arancel y el IVA del 19 % pueden cambiar bastante la cifra.
+de proveedor. «Coste (COP)» es una conversión directa a 3.780 COP/€ (`modelos/tipo_cambio.json`).
+«Comprando desde Colombia» quita el IVA europeo a lo que se pide fuera y suma el envío de cada pedido,
+el IVA del 19 % (envíos de más de 50 USD, Decreto 1474 de 2025) y un arancel de 0–10 % si el pedido
+pasa de 200 USD; los supuestos están en `modelos/importacion_colombia.json`. Las partidas más inciertas
+del M3 son el prisma y la montura: `modelos/M3_completo/fabricacion/solicitud_presupuesto.md` es la
+solicitud de presupuesto lista para enviar a los talleres.
 
 En el M1 **el motor hace las cuentas sobre el CAD**: `exportar_diseno.py` corta cada pieza de
 FreeCAD por el plano de incidencia y escribe `diseno.json` (polígonos, materiales, profundidad
@@ -72,12 +76,14 @@ ambiente y el M3 hasta unos 35 °C.
 B=engine/cmake-build-release/ortmk
 $B detector --diseno modelos/M2_intermedio/diseno.json --muestra sacarosa:20 --T 20
 $B termico  --diseno modelos/M2_intermedio/diseno.json --escenario modelos/M2_intermedio/escenario_m2.json
-$B incertidumbre --muestra sacarosa:20                       # instrumento de referencia (M3)
+$B detector --diseno modelos/M3_completo/diseno.json --muestra sacarosa:20   # sensor del M3: borde y n ± σ
+$B incertidumbre --diseno modelos/M3_completo/diseno.json --muestra sacarosa:20
 $B termico  --diseno modelos/M3_completo/diseno.json --escenario modelos/M3_completo/escenario_m3.json
 $B muestras                                                  # catálogo de muestras
 ```
 
-**Interfaz:** selector de modelo (M1, M2, M3); tema claro, oscuro o el del sistema, con color de acento; el diseño se ve en 3D
+**Interfaz:** selector de modelo (M1, M2, M3); vista 3D en la tarjeta gráfica (OpenGL, con búfer de
+profundidad y antialiasing; sin OpenGL usa el algoritmo del pintor, y `ORTMK_3D=pintor` lo fuerza); tema claro, oscuro o el del sistema, con color de acento; el diseño se ve en 3D
 con los colores del CAD (vista isométrica, frontal, superior o lateral, cónica u ortográfica,
 corte por el plano del láser), y la óptica y el calor en la sección plana o en 3D. El abanico
 láser se dibuja como una lámina continua translúcida.
@@ -101,7 +107,7 @@ cd interfaz && dotnet run --project ORTMk.App -c Release   # interfaz gráfica
 ```bash
 cd engine
 cmake --preset release && cmake --build --preset release -j
-./cmake-build-release/ortmk_tests     # 34 pruebas (o: ctest --preset release)
+./cmake-build-release/ortmk_tests     # 36 pruebas (o: ctest --preset release)
 ./cmake-build-release/ortmk ayuda
 ```
 
@@ -152,7 +158,7 @@ modelo). Las cifras se regeneran con `python3 docs/figuras/generar_figuras.py`.
 ## Hipótesis que hay que confirmar con el hardware
 
 Los parámetros electrónicos del sensor son ilustrativos; la lente es ideal; el prisma se supone
-termostatado a 20 °C (coeficientes térmicos de Schott en cero hasta que se introduzcan los de la
-colada); la sacarosa hereda la dispersión y el coeficiente térmico del agua, y la tabla ICUMSA
+termostatado a 20 °C (coeficientes térmicos de la hoja de datos de Schott para N-BK7 y N-SF11, no
+medidos en la colada); la sacarosa hereda la dispersión y el coeficiente térmico del agua, y la tabla ICUMSA
 (cada 5 °Bx) debe contrastarse con la norma SPS-3 antes de un uso metrológico. Detalles en
 `docs/modelo_fisico.pdf`, sección «Hipótesis y limitaciones».

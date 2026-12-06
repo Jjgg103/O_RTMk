@@ -89,6 +89,31 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private Diseno? _diseno;
     /// <summary>Las pestañas Óptica, Térmico y Medida calculan con el diseño de láser (M1, M2).</summary>
     public bool EsLaser => Diseno?.EsLaser ?? true;
+
+    // ---- textos que dependen de si el modelo lee el borde en una regla (M1) o en un sensor de línea (M2) ----
+    /// <summary>Modelo de láser con sensor de línea en lugar de pantalla con regla.</summary>
+    public bool ConSensor => EsLaser && Diseno?.DetectorPixeles > 0;
+    public string TextoVerTodo => ConSensor ? "Ver láser y sensor" : "Ver láser y pantalla";
+    public string TextoVerTodoCompleto => ConSensor ? "Ver láser y sensor completos" : "Ver láser y pantalla completos";
+    public string OptTituloPerfil => ConSensor ? "Perfil de intensidad a lo largo del sensor de línea" : "Perfil de intensidad sobre la regla de la pantalla";
+    public string OptEjePerfil => ConSensor ? "s (mm a lo largo del sensor)" : "s (mm en la regla)";
+    public string OptExplicacion => ConSensor
+        ? "El láser, abierto en abanico por la varilla, ilumina la cara de medida (raya amarilla) con muchos ángulos. Lo que llega más inclinado que el ángulo crítico se refleja totalmente; lo menos inclinado pasa en gran parte a la muestra. Sobre el sensor de línea aparece un quiebre claro/oscuro cuya posición (en mm, o en píxeles de 8 µm) depende del índice de la muestra; el ruido y el moteado se simulan en la pestaña Sensor. El abanico se dibuja como una lámina de luz: roja y más opaca donde llega más potencia al sensor, naranja donde la luz se pierde."
+        : "El láser, abierto en abanico por la varilla, ilumina la cara de medida (raya amarilla) con muchos ángulos. Lo que llega más inclinado que el ángulo crítico se refleja totalmente; lo menos inclinado pasa en gran parte a la muestra. En la pantalla aparece un quiebre claro/oscuro cuya posición en la regla depende del índice de la muestra. El abanico se dibuja como una lámina de luz: roja y más opaca donde llega más potencia a la pantalla, naranja donde la luz se pierde.";
+    private string Donde => ConSensor ? "mm en el sensor" : "mm";
+    public string EtqBordeAgua => $"Borde con agua ({Donde})";
+    public string EtqBordeMuestra => $"Borde con la muestra ({Donde})";
+    public string EtqBordePatron => $"Borde del patrón ({Donde})";
+    public string MedConsejo => ConSensor
+        ? "Con sensor de línea, la posición del borde la da el detector (pestaña Sensor: ±0,6 px con el motor de vibración, unas centésimas de mm), así que aquí manda la temperatura: la NTC calibrada y la Peltier. Esta pestaña convierte una posición del borde en índice con el cero con agua, como haría el programa del microcontrolador."
+        : "En el modelo mínimo manda la lectura a ojo de la regla: la temperatura (termómetro de ±1 °C) pesa mucho menos. Para mejorar: regla con divisiones de 0,5 mm o una pantalla más lejana (más mm por unidad de índice), varias lecturas promediadas y siempre el cero con agua a la misma temperatura que la muestra.";
+
+    private void AvisarTextosModelo()
+    {
+        foreach (var n in new[] { nameof(ConSensor), nameof(TextoVerTodo), nameof(TextoVerTodoCompleto), nameof(OptTituloPerfil), nameof(OptEjePerfil),
+                                  nameof(OptExplicacion), nameof(EtqBordeAgua), nameof(EtqBordeMuestra), nameof(EtqBordePatron), nameof(MedConsejo) })
+            OnPropertyChanged(n);
+    }
     /// <summary>El térmico solo necesita las piezas cortadas por el plano (también el M3).</summary>
     public bool HayTermico => Diseno == null || Diseno.Piezas.Count > 0;
     [ObservableProperty] private string _infoEscena = "";
@@ -249,6 +274,7 @@ public partial class MainViewModel : ObservableObject
             Estado = $"Diseño {d.Modelo} cargado de {Path.GetFileName(ruta)} (CAD: {d.FuenteCad}, {d.Solidos.Count} sólidos)";
         });
         OnPropertyChanged(nameof(EsLaser));
+        AvisarTextosModelo();
         OnPropertyChanged(nameof(HayTermico));
         if (EsLaser) await SimularOptica();
     }
@@ -376,16 +402,21 @@ public partial class MainViewModel : ObservableObject
             if (!string.IsNullOrWhiteSpace(OptTp)) args.AddRange(new[] { "--Tp", F(Num(OptTp, 20)) });
             var r = ResultadoOptico.Desde(await Motor.Json(args.ToArray()));
             Optica = r;
-            Perfil = new List<Serie> { new("intensidad en la pantalla", Color.FromRgb(200, 20, 20), r.S, r.I) };
+            bool sen = ConSensor;
+            Perfil = new List<Serie> { new(sen ? "intensidad en el sensor" : "intensidad en la pantalla", Color.FromRgb(200, 20, 20), r.S, r.I) };
             BordeCursor = r.Borde;
-            string borde = double.IsNaN(r.Borde) ? "fuera de la pantalla" : $"{r.Borde:0.00} mm en la regla";
+            double paso = Diseno.DetectorPaso > 0 ? Diseno.DetectorPaso * 1e-3 : 0.008;
+            string borde = double.IsNaN(r.Borde) ? (sen ? "fuera del sensor" : "fuera de la pantalla")
+                : sen ? $"{r.Borde:0.00} mm a lo largo del sensor (píxel {r.Borde / paso:0})" : $"{r.Borde:0.00} mm en la regla";
             OptTexto = string.Join("\n", new[]
             {
                 $"n prisma (λ, Tp) = {r.NPrisma:0.000000}     n muestra = {r.NMuestra:0.000000}",
                 $"ángulo crítico θc = {r.ThetaC:0.000}°   (el abanico cubre {r.ThetaMin:0.00}–{r.ThetaMax:0.00}°)",
                 $"rango medible: n = {r.NMin:0.0000} … {r.NMax:0.0000}",
                 $"borde claro/oscuro: {borde}",
-                double.IsNaN(r.Borde) ? "" : $"sensibilidad: {r.DnDs:0.00e0} por mm  → 1 mm de regla ≈ {r.DnDs / 1.4e-4 * 0.1:0.0} °Bx",
+                double.IsNaN(r.Borde) ? "" : sen
+                    ? $"sensibilidad: {r.DnDs:0.00e0} por mm = {r.DnDs * paso:0.00e0} por píxel  → 1 píxel ≈ {r.DnDs * paso / 1.4e-4 * 0.1:0.000} °Bx"
+                    : $"sensibilidad: {r.DnDs:0.00e0} por mm  → 1 mm de regla ≈ {r.DnDs / 1.4e-4 * 0.1:0.0} °Bx",
                 double.IsNaN(r.Borde) ? "" : $"nitidez: σ = {r.Desenfoque:0.00} mm (transición 10–90 % {r.AnchoBorde:0.0} mm)",
                 $"luz que entra en la muestra: {100 * r.FraccionMuestra:0.0} % (se calienta si la absorbe)",
                 $"zona iluminada de la cara de medida: x = {r.ZonaX0:0.0} … {r.ZonaX1:0.0} mm",

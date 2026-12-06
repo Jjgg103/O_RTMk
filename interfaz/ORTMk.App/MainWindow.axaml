@@ -34,19 +34,14 @@
     <DockPanel>
         <!-- Barra superior: diseño y apariencia -->
         <Border DockPanel.Dock="Top" Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" Padding="8">
-            <DockPanel>
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
-                    <TextBlock Classes="etq" Text="Tema" />
-                    <ComboBox ItemsSource="{Binding Temas}" SelectedItem="{Binding TemaSel}" Width="110" />
-                    <TextBlock Classes="etq" Text="Acento" Margin="8,0,8,0" />
-                    <ComboBox ItemsSource="{Binding Acentos}" SelectedItem="{Binding AcentoSel}" Width="140" />
-                </StackPanel>
-                <StackPanel Orientation="Horizontal" Spacing="8">
+            <!-- WrapPanel: si la ventana es estrecha, el tema y el acento bajan a una segunda línea en vez de solaparse -->
+            <WrapPanel Orientation="Horizontal">
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,16,0">
                     <TextBlock Classes="etq" Text="Modelo:" />
                     <ComboBox ItemsSource="{Binding Modelos}" SelectedItem="{Binding ModeloSel}" MinWidth="150"
                               ToolTip.Tip="Modelos del proyecto con diseño exportado (modelos/*/diseno.json)" />
                     <TextBlock Classes="etq" Text="Diseño:" ToolTip.Tip="diseno.json exportado del CAD" />
-                    <TextBox Text="{Binding RutaDiseno}" Width="330" IsReadOnly="True" />
+                    <TextBox Text="{Binding RutaDiseno}" Width="260" IsReadOnly="True" ToolTip.Tip="{Binding RutaDiseno}" />
                     <Button Content="Abrir…" Click="AbrirDiseno_Click" />
                     <Button Content="Recargar" Command="{Binding RecargarDisenoCommand}" />
                     <Button Content="Exportar desde el CAD" Command="{Binding ExportarDesdeCadCommand}"
@@ -54,7 +49,13 @@
                     <Button Content="Abrir en FreeCAD" Command="{Binding AbrirEnFreeCadCommand}" />
                     <ProgressBar IsIndeterminate="True" IsVisible="{Binding Ocupado}" Width="80" VerticalAlignment="Center" />
                 </StackPanel>
-            </DockPanel>
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Classes="etq" Text="Tema" />
+                    <ComboBox ItemsSource="{Binding Temas}" SelectedItem="{Binding TemaSel}" Width="110" />
+                    <TextBlock Classes="etq" Text="Acento" Margin="8,0,8,0" />
+                    <ComboBox ItemsSource="{Binding Acentos}" SelectedItem="{Binding AcentoSel}" Width="140" />
+                </StackPanel>
+            </WrapPanel>
         </Border>
         <!-- Barra de estado -->
         <Border DockPanel.Dock="Bottom" Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" Padding="8,4">
@@ -74,7 +75,7 @@
                             <ComboBox ItemsSource="{Binding Vistas}" SelectedItem="{Binding DisVista}" Width="160" />
                             <CheckBox Content="Perspectiva cónica" IsChecked="{Binding Conica}" IsVisible="{Binding Dis3D}" />
                             <CheckBox Content="Cortar por el plano del láser" IsChecked="{Binding DisCorte}" IsVisible="{Binding Dis3D}" />
-                            <CheckBox Content="Ver láser y pantalla" IsChecked="{Binding VerTodoDiseno}" IsVisible="{Binding DisPlano}" />
+                            <CheckBox Content="{Binding TextoVerTodo}" IsChecked="{Binding VerTodoDiseno}" IsVisible="{Binding DisPlano}" />
                         </StackPanel>
                         <Border Grid.Row="1" Classes="marco">
                             <Panel>
@@ -273,13 +274,13 @@
                                 <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding OptRayos}" Margin="0,4,0,0"
                                          ToolTip.Tip="Número de rayos con que se reconstruye el abanico continuo (más = más suave)" />
                             </Grid>
-                            <CheckBox Content="Ver láser y pantalla completos" IsChecked="{Binding OptVerTodo}" IsVisible="{Binding OptPlano}" />
+                            <CheckBox Content="{Binding TextoVerTodoCompleto}" IsChecked="{Binding OptVerTodo}" IsVisible="{Binding OptPlano}" />
                             <Button Content="Calcular la óptica" Command="{Binding SimularOpticaCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
                             <TextBlock Classes="h" Text="Resultado" />
                             <TextBlock Text="{Binding OptTexto}" TextWrapping="Wrap" FontSize="12" />
                             <TextBlock Classes="h" Text="Cómo leerlo" />
                             <TextBlock Classes="sec"
-                                       Text="El láser, abierto en abanico por la varilla, ilumina la cara de medida (raya amarilla) con muchos ángulos. Lo que llega más inclinado que el ángulo crítico se refleja totalmente; lo menos inclinado pasa en gran parte a la muestra. En la pantalla aparece un quiebre claro/oscuro cuya posición en la regla depende del índice de la muestra. El abanico se dibuja como una lámina de luz: roja y más opaca donde llega más potencia a la pantalla, naranja donde la luz se pierde." />
+                                       Text="{Binding OptExplicacion}" />
                         </StackPanel>
                     </ScrollViewer>
                     <Grid Grid.Column="1" RowDefinitions="Auto,*,220">
@@ -297,8 +298,8 @@
                                            Conica="{Binding Conica}" Corte="{Binding OptCorte}" Info="{Binding InfoEscena, Mode=OneWayToSource}" />
                             </Panel>
                         </Border>
-                        <v:Grafica Grid.Row="2" Margin="0,6,0,0" Series="{Binding Perfil}" Titulo="Perfil de intensidad sobre la regla de la pantalla"
-                                   EjeX="s (mm en la regla)" EjeY="intensidad relativa" MarcaX="{Binding BordeCursor}" />
+                        <v:Grafica Grid.Row="2" Margin="0,6,0,0" Series="{Binding Perfil}" Titulo="{Binding OptTituloPerfil}"
+                                   EjeX="{Binding OptEjePerfil}" EjeY="intensidad relativa" MarcaX="{Binding BordeCursor}" />
                     </Grid>
                 </Grid>
             </TabItem>
@@ -451,14 +452,14 @@
                     <StackPanel Spacing="4">
                         <TextBlock Classes="h" Text="1. Cero con agua destilada" />
                         <Grid ColumnDefinitions="190,*" RowDefinitions="Auto,Auto">
-                            <TextBlock Classes="etq" Text="Borde con agua (mm)" />
+                            <TextBlock Classes="etq" Text="{Binding EtqBordeAgua}" />
                             <TextBox Grid.Column="1" Text="{Binding MedAgua}" Watermark="opcional" />
                             <TextBlock Grid.Row="1" Classes="etq" Text="T del agua (°C)" />
                             <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding MedTAgua}" Margin="0,3" />
                         </Grid>
                         <TextBlock Classes="h" Text="2. Muestra" />
                         <Grid ColumnDefinitions="190,*" RowDefinitions="Auto,Auto">
-                            <TextBlock Classes="etq" Text="Borde con la muestra (mm)" />
+                            <TextBlock Classes="etq" Text="{Binding EtqBordeMuestra}" />
                             <TextBox Grid.Column="1" Text="{Binding MedPosicion}" />
                             <TextBlock Grid.Row="1" Classes="etq" Text="T del termómetro (°C)" />
                             <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding MedT}" Margin="0,3" />
@@ -508,7 +509,7 @@
                         </ItemsControl>
                         <TextBlock Text="{Binding IncTexto}" FontWeight="SemiBold" Margin="0,8" />
                         <TextBlock Classes="sec"
-                                   Text="En el modelo mínimo manda la lectura a ojo de la regla: la temperatura (termómetro de ±1 °C) pesa mucho menos. Para mejorar: regla con divisiones de 0,5 mm o una pantalla más lejana (más mm por unidad de índice), varias lecturas promediadas y siempre el cero con agua a la misma temperatura que la muestra." />
+                                   Text="{Binding MedConsejo}" />
                     </StackPanel>
                 </Grid>
             </TabItem>
