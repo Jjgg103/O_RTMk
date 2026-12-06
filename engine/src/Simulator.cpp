@@ -145,4 +145,37 @@ Profile Simulator::dark(const AcquireOptions& o, std::mt19937_64& rng) const {
     return digitize(std::vector<double>(in_.sensor.pixels, 0.0), o, rng);
 }
 
+std::vector<double> Simulator::electrons(const Sample& s, const Conditions& c, double exposure) const {
+    auto e = irradiance(s, c);
+    const double scale = in_.sensor.peak_fraction * in_.sensor.full_well_e * exposure;
+    for (double& v : e) v *= scale;
+    return e;
+}
+
+namespace {
+Profile average(const std::vector<Profile>& v) {
+    Profile m;
+    if (v.empty()) return m;
+    m.adu.assign(v.front().adu.size(), 0.0);
+    for (const auto& p : v)
+        for (std::size_t i = 0; i < m.adu.size(); ++i) m.adu[i] += p.adu[i];
+    for (double& x : m.adu) x /= static_cast<double>(v.size());
+    return m;
+}
+}  // namespace
+
+Profile Simulator::acquireAveraged(const Sample& s, const Conditions& c, const AcquireOptions& o, int frames, std::mt19937_64& rng) const {
+    const auto e = electrons(s, c, o.exposure);
+    std::vector<Profile> v;
+    for (int k = 0; k < std::max(1, frames); ++k) v.push_back(digitize(e, o, rng));
+    return average(v);
+}
+
+Profile Simulator::darkAveraged(const AcquireOptions& o, int frames, std::mt19937_64& rng) const {
+    const std::vector<double> e(in_.sensor.pixels, 0.0);
+    std::vector<Profile> v;
+    for (int k = 0; k < std::max(1, frames); ++k) v.push_back(digitize(e, o, rng));
+    return average(v);
+}
+
 }  // namespace ortmk

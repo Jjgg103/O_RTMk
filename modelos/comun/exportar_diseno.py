@@ -96,6 +96,20 @@ def area_poligono(p):
     return abs(sum(p[i - 1][0] * p[i][1] - p[i][0] * p[i - 1][1] for i in range(len(p)))) / 2
 
 
+def instrumento_del_cad(carpeta_cad):
+    """«instrumento»: la geometría del motor que usó el CAD."""
+    import glob
+    rutas = [os.environ["ORTMK_GEOMETRIA"]] if os.environ.get("ORTMK_GEOMETRIA") else sorted(glob.glob(os.path.join(carpeta_cad, "geometria*.json")))
+    for ruta in rutas:
+        with open(ruta, encoding="utf-8") as f:
+            g = json.load(f)
+        if "instrumento" in g:
+            App.Console.PrintMessage("exportar: óptica del instrumento de %s\n" % os.path.basename(ruta))
+            return {"instrumento": g["instrumento"], "geometria_desde": os.path.basename(ruta)}
+    App.Console.PrintWarning("exportar: no hay geometria*.json con «instrumento» junto al CAD; el motor no podrá simular el sensor\n")
+    return {}
+
+
 def main():
     doc = App.ActiveDocument if (App.GuiUp and App.ActiveDocument) else App.openDocument(SRC)
     doc.recompute()
@@ -195,6 +209,9 @@ def main():
         out["tipo"] = "laser"
     else:
         out["tipo"] = "instrumento"
+        # La óptica del instrumento (prisma, LED, lente, sensor) sale del motor: es la misma geometría con la que
+        # se construyó el CAD (cad/geometria_*.json, o ORTMK_GEOMETRIA). Con ella el motor simula el sensor.
+        out.update(instrumento_del_cad(os.path.dirname(os.path.abspath(doc.FileName or SRC))))
     dst = DST or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(doc.FileName or SRC))), "diseno.json")
     with open(dst, "w", encoding="utf-8") as f:
         json.dump(out, f, indent=1, ensure_ascii=False)

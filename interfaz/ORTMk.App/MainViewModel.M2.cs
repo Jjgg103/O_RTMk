@@ -83,7 +83,12 @@ public partial class MainViewModel
         VarianteSel = VariantesCoste.FirstOrDefault();
 
         HayDetector = Diseno?.DetectorPixeles > 0;
+        SenEsInstrumento = Diseno?.HayInstrumento ?? false;
+        OnPropertyChanged(nameof(SenTituloGrafica));
+        OnPropertyChanged(nameof(SenDescripcion));
         SenSeries = new List<Serie>();
+        SenZoom = new List<Serie>();
+        SenBorde = double.NaN;
         SenTexto = HayDetector ? "Pulse «Simular el sensor»." : "";
         OnPropertyChanged(nameof(HayElectronica));
         OnPropertyChanged(nameof(HayCostes));
@@ -142,6 +147,24 @@ public partial class MainViewModel
     [ObservableProperty] private List<Serie> _senZoom = new();
     [ObservableProperty] private string _senTexto = "";
     [ObservableProperty] private double _senBorde = double.NaN;
+    /// <summary>Sensor del instrumento de luz reflejada (M3): LED, sin moteado, con método de borde a elegir.</summary>
+    [ObservableProperty] private bool _senEsInstrumento;
+    [ObservableProperty] private string _senMetodo = "modelo";
+    public List<string> MetodosBorde { get; } = new() { "modelo", "gradiente", "umbral" };
+    public string SenDescripcion => SenEsInstrumento
+        ? "El motor simula la luz del LED filtrado a 589,3 nm que se refleja en la cara de medida (Fresnel, reflexión total por " +
+          "encima del ángulo crítico, transmisión de las caras del prisma), la lente y los 3648 píxeles del TCD1304 con su ruido " +
+          "(disparo, oscuridad, lectura y conversor de 12 bits). Cada ensayo promedia las lecturas de la muestra, del prisma seco " +
+          "(referencia) y de la oscuridad, y busca el borde con el método elegido; se repite muchas veces para ver cuánto baila."
+        : "El motor simula 60 001 rayos hasta el sensor, el ruido de cada píxel, el moteado del láser y el promedio de varias lecturas, " +
+          "y busca el borde muchas veces para ver cuánto baila.";
+    public string SenTituloGrafica => $"Cociente muestra / referencia en los {Diseno?.DetectorPixeles ?? 0} píxeles";
+
+    partial void OnSenEsInstrumentoChanged(bool value)
+    {
+        OnPropertyChanged(nameof(SenDescripcion));
+        OnPropertyChanged(nameof(SenTituloGrafica));
+    }
 
     [RelayCommand]
     private async Task SimularSensor()
@@ -151,7 +174,8 @@ public partial class MainViewModel
         {
             var args = new List<string> { "detector", "--diseno", RutaDiseno, "--muestra", SenMuestra.Trim(), "--T", F(Num(SenT, 20)),
                 "--ensayos", F(Math.Clamp(Num(SenEnsayos, 100), 5, 1000)), "--lecturas", F(Math.Clamp(Num(SenLecturas, 16), 1, 256)), "--perfiles" };
-            if (!SenVibracion) args.Add("--moteado-fijo");
+            if (SenEsInstrumento) args.AddRange(new[] { "--metodo", SenMetodo });
+            else if (!SenVibracion) args.Add("--moteado-fijo");
             var j = await Motor.Json(args.ToArray());
             if (!(j["ok"]?.GetValue<bool>() ?? false))
             {
@@ -167,18 +191,24 @@ public partial class MainViewModel
             double eT = J.Num(j["borde_verdadero_px"]), eM = J.Num(j["borde_medio_px"]), sd = J.Num(j["sigma_borde_px"]);
             double dn = Math.Abs(J.Num(j["dn_dpx"]));
             SenBorde = eT;
+            string conRuido = SenEsInstrumento ? $"con ruido (una medida de {Num(SenLecturas, 16):0} lecturas)" : "con ruido y moteado (una medida)";
             SenSeries = new List<Serie>
             {
-                new("con ruido y moteado (una medida)", Color.FromRgb(150, 155, 165), px, ruido),
+                new(conRuido, Color.FromRgb(150, 155, 165), px, ruido),
                 new("sin ruido", Color.FromRgb(214, 39, 40), px, ideal),
             };
             int k0 = Math.Max(0, (int)eT - 120), k1 = Math.Min(ideal.Length, (int)eT + 120);
             var zx = px[k0..k1];
             SenZoom = new List<Serie>
             {
-                new("con ruido y moteado", Color.FromRgb(150, 155, 165), zx, ruido[k0..k1]),
+                new(SenEsInstrumento ? "con ruido" : "con ruido y moteado", Color.FromRgb(150, 155, 165), zx, ruido[k0..k1]),
                 new("sin ruido", Color.FromRgb(214, 39, 40), zx, ideal[k0..k1]),
             };
+            if (SenEsInstrumento)
+            {
+                SenTexto = TextoSensorInstrumento(j, eT, eM, sd, dn, ideal.Length);
+                return;
+            }
             double dB = dn * sd / 1.45e-3;  // la sacarosa cambia n en unos 1,45·10⁻³ por °Bx cerca del 20 %
             SenTexto = string.Join("\n", new[]
             {
@@ -194,6 +224,37 @@ public partial class MainViewModel
                     : "Sin el motor de vibración, el moteado es el mismo en las 16 lecturas: no se promedia y el borde baila varios píxeles.",
             });
         });
+    }
+
+    /// <summary>Resultado del sensor del M3: el motor convierte cada lectura en índice, así que da n ± σ y el error.</summary>
+    private string TextoSensorInstrumento(System.Text.Json.Nodes.JsonNode j, double eT, double eM, double sd, double dn, int pixeles)
+    {
+        double nV = J.Num(j["n_verdadero"]), nM = J.Num(j["n_medio"]), sn = J.Num(j["sigma_n"]);
+        double bM = J.Num(j["brix_medio"]), sb = J.Num(j["sigma_brix"]);
+        double sesgo = J.Num(j["borde_sin_ruido_px"]) - eT;
+        var rango = j["rango_n"]?.AsArray().Select(v => J.Num(v)).ToArray() ?? Array.Empty<double>();
+        string metodo = J.Str(j["metodo"]);
+        bool azucar = SenMuestra.Trim().StartsWith("sacarosa", StringComparison.OrdinalIgnoreCase) && double.IsFinite(bM);
+        var l = new List<string>
+        {
+            $"Ángulo crítico en el píxel {eT:0.0} de {pixeles}" + (rango.Length == 2 ? $" (el sensor cubre n = {rango[0]:0.0000}–{rango[1]:0.0000})" : ""),
+            $"Borde medido: {eM:0.000} ± {sd:0.000} px ({J.Num(j["ensayos"]):0} ensayos de {J.Num(j["lecturas"]):0} lecturas, {J.Num(j["fallos"]):0} fallos)",
+            $"Sesgo del método «{metodo}»: {sesgo:+0.00;-0.00} px" + (Math.Abs(sesgo) > 0.5 ? " (lo cancela la calibración con patrones)" : " (el ajuste del modelo no tiene sesgo)"),
+            $"Índice medido: {nM:0.000000} ± {sn:0.0e0} (verdadero {nV:0.000000}; error {nM - nV:+0.0e0;-0.0e0})",
+            azucar ? $"°Brix: {bM:0.000} ± {sb:0.000}" : $"Equivale a ±{sn / 1.45e-3:0.0000} °Bx en sacarosa al 20 %",
+            $"Anchura del borde (10–90 %): {J.Num(j["anchura_borde_px"]):0} px · sensibilidad {dn:0.00e0} de índice por píxel",
+            $"Señal junto al borde: {J.Num(j["senal_e"]):0} electrones por lectura; relación señal/ruido {J.Num(j["snr_lectura"]):0}",
+            "",
+            metodo switch
+            {
+                "modelo" => "«modelo» ajusta la curva de reflexión completa que predice la física (Fresnel, espectro del LED, desenfoque) al cociente medido: aprovecha todos los píxeles del borde y no tiene sesgo. Es lo que permite U = ±0,02 °Bx.",
+                "gradiente" => "«gradiente» toma el punto de máxima pendiente del cociente suavizado: es sencillo, pero el borde no es un escalón y el máximo cae unos píxeles antes del ángulo crítico; la calibración lo corrige, no el ruido.",
+                _ => "«umbral» toma el punto donde el cociente cruza la mitad entre las dos mesetas: el más sencillo y el más sensible a la forma del borde y al ruido.",
+            },
+            "Aquí no hay moteado: la luz del LED no es coherente, así que no hace falta motor de vibración. El ruido que queda es el del sensor y se reduce promediando lecturas (σ ∝ 1/√lecturas).",
+            "Compare la incertidumbre total en la pestaña Costes: el sensor aporta solo una parte; la temperatura y la calibración pesan tanto como él.",
+        };
+        return string.Join("\n", l);
     }
 
     // ---- Costes ----

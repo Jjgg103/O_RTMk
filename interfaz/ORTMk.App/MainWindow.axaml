@@ -219,14 +219,13 @@
                 </Grid>
             </TabItem>
 
-            <!-- ============================ SENSOR (M2) ============================ -->
+            <!-- ============================ SENSOR (M2 y M3) ============================ -->
             <TabItem Header="Sensor" IsVisible="{Binding HayDetector}">
                 <Grid ColumnDefinitions="320,*">
                     <ScrollViewer>
                         <StackPanel Margin="6" Spacing="6">
                             <TextBlock Classes="h" Text="Simulación del sensor de línea" />
-                            <TextBlock Classes="sec" TextWrapping="Wrap"
-                                       Text="El motor simula 60 001 rayos hasta el sensor, el ruido de cada píxel, el moteado del láser y el promedio de varias lecturas, y busca el borde muchas veces para ver cuánto baila." />
+                            <TextBlock Classes="sec" TextWrapping="Wrap" Text="{Binding SenDescripcion}" />
                             <AutoCompleteBox Text="{Binding SenMuestra}" ItemsSource="{Binding MuestrasEjemplo}" FilterMode="None" MinimumPrefixLength="0" />
                             <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" Margin="0,4">
                                 <TextBlock Classes="etq" Text="T muestra (°C)" />
@@ -237,14 +236,19 @@
                                 <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding SenEnsayos}" Margin="0,4,0,0"
                                          ToolTip.Tip="Veces que se repite la medida para estimar cuánto baila el borde" />
                             </Grid>
-                            <CheckBox Content="Motor de vibración (moteado variable)" IsChecked="{Binding SenVibracion}" />
+                            <CheckBox Content="Motor de vibración (moteado variable)" IsChecked="{Binding SenVibracion}" IsVisible="{Binding !SenEsInstrumento}" />
+                            <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding SenEsInstrumento}">
+                                <TextBlock Classes="etq" Text="Método del borde" />
+                                <ComboBox Grid.Column="1" ItemsSource="{Binding MetodosBorde}" SelectedItem="{Binding SenMetodo}" HorizontalAlignment="Stretch"
+                                          ToolTip.Tip="modelo: ajuste del modelo físico (sin sesgo) · gradiente: máxima pendiente · umbral: cruce de la mitad" />
+                            </Grid>
                             <Button Content="Simular el sensor" Command="{Binding SimularSensorCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
                             <TextBlock Classes="h" Text="Resultado" />
                             <TextBlock Text="{Binding SenTexto}" TextWrapping="Wrap" FontSize="12" LineHeight="18" />
                         </StackPanel>
                     </ScrollViewer>
                     <Grid Grid.Column="1" RowDefinitions="*,6,*">
-                        <v:Grafica Series="{Binding SenSeries}" Titulo="Cociente muestra / referencia en los 3648 píxeles"
+                        <v:Grafica Series="{Binding SenSeries}" Titulo="{Binding SenTituloGrafica}"
                                    EjeX="píxel" EjeY="muestra / referencia" MarcaX="{Binding SenBorde}" />
                         <v:Grafica Grid.Row="2" Series="{Binding SenZoom}" Titulo="Detalle del borde (±120 píxeles)"
                                    EjeX="píxel" EjeY="muestra / referencia" MarcaX="{Binding SenBorde}" />

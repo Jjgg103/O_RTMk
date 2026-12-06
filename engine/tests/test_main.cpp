@@ -751,6 +751,27 @@ TEST(m3_presupuesto_instrumento_de_referencia) {
     CHECK(c.items[4].u_n > 1e-5);
 }
 
+TEST(m3_sensor_de_linea_del_instrumento) {
+    const Instrument in = defaultInstrument();
+    const auto s = makeSample("sacarosa:20");
+    // Método del modelo: sin sesgo y con σ(n) del orden de 10⁻⁶ al promediar 16 lecturas.
+    const DetectorResult m = simulateInstrumentDetector(in, *s, 20, 20, 20, 16, AnalysisOptions{EdgeMethod::Model});
+    CHECK(m.ok && m.failures == 0);
+    CHECK(std::fabs(m.edge_ideal_px - m.edge_true_px) < 0.05);
+    CHECK(std::fabs(m.n_mean - m.n_true) < 1e-5);
+    CHECK(m.n_std > 2e-7 && m.n_std < 1e-5);
+    CHECK(std::fabs(m.brix_mean - 20) < 0.01);
+    CHECK(m.ratio_ideal.size() == 3648u && m.ratio_noisy.size() == 3648u);
+    // El gradiente tiene sesgo (lo cancela la calibración) y más ruido.
+    const DetectorResult g = simulateInstrumentDetector(in, *s, 20, 20, 20, 16, AnalysisOptions{EdgeMethod::Gradient});
+    CHECK(g.ok && std::fabs(g.edge_ideal_px - g.edge_true_px) > 1.0 && g.n_std > m.n_std);
+    // Promediar menos lecturas aumenta σ(n) (≈ √16 = 4 veces).
+    const DetectorResult u = simulateInstrumentDetector(in, *s, 20, 20, 20, 1, AnalysisOptions{EdgeMethod::Model});
+    CHECK(u.n_std > 2 * m.n_std);
+    // Un índice fuera del rango del sensor no da medida.
+    CHECK(!simulateInstrumentDetector(in, *makeSample("n:1.60"), 20, 20, 5).ok);
+}
+
 int main() {
     int failed = 0;
     for (const auto& t : registry()) {

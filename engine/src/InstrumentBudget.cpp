@@ -1,5 +1,6 @@
 #include "ortmk/InstrumentBudget.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <random>
@@ -152,6 +153,93 @@ UncertaintyBudget instrumentUncertaintyBudget(const Instrument& nominal, const S
     b.u_brix = b.u_n / dndB;
     b.U_brix = 2 * b.u_brix;
     return b;
+}
+
+DetectorResult simulateInstrumentDetector(const Instrument& in, const Sample& s, double T_sample, double T_prism, int trials, int frames,
+                                          const AnalysisOptions& o, unsigned seed) {
+    DetectorResult R;
+    R.method = edgeMethodName(o.method);
+    R.frames = std::max(1, frames);
+    const Simulator sim(in);
+    const Refractometer rf(in);
+    const Conditions c{T_sample, T_prism};
+    const double l0 = in.lambda0_um();
+    const auto [nlo, nhi] = in.sensorRange(l0, T_prism);
+    R.range_n_min = nlo;
+    R.range_n_max = nhi;
+    R.n_true = s.index(l0, T_sample).real();
+    R.edge_true_px = in.indexToPixel(R.n_true, l0, T_prism);
+    if (!std::isfinite(R.edge_true_px) || R.edge_true_px < 0 || R.edge_true_px > in.sensor.pixels - 1) {
+        char b[160];
+        std::snprintf(b, sizeof b, "n = %.5f está fuera del rango del sensor (%.4f–%.4f)", R.n_true, nlo, nhi);
+        R.message = b;
+        return R;
+    }
+    R.dn_dpx = in.indexPerPixel(R.n_true, l0, T_prism);
+    R.ratio_ideal = sim.idealRatio(s, c);
+
+    // Sin ruido: sesgo del método y anchura del borde.
+    std::mt19937_64 rng(seed);
+    AcquireOptions limpio;
+    limpio.noise = false;
+    const Reading r0 = rf.analyze(sim.acquire(s, c, limpio, rng), sim.acquire(AirSample{}, c, limpio, rng), sim.dark(limpio, rng), c, o);
+    if (!r0.ok) {
+        R.message = r0.message;
+        return R;
+    }
+    R.edge_ideal_px = r0.edge_px;
+    R.width_px = r0.width_px;
+
+    // Señal en la meseta clara junto al borde (electrones por lectura) y relación señal/ruido.
+    const auto e = sim.electrons(s, c);
+    auto media = [&](int a, int b) {
+        a = std::clamp(a, 0, in.sensor.pixels);
+        b = std::clamp(b, a, in.sensor.pixels);
+        double acc = 0;
+        for (int i = a; i < b; ++i) acc += e[static_cast<std::size_t>(i)];
+        return b > a ? acc / (b - a) : 0.0;
+    };
+    const int k = static_cast<int>(std::lround(R.edge_true_px));
+    R.signal_e = std::max(media(k - 100, k - 30), media(k + 30, k + 100));
+    R.snr = R.signal_e / std::sqrt(R.signal_e + in.sensor.read_noise_e * in.sensor.read_noise_e + in.sensor.dark_e);
+
+    // Con ruido: cada ensayo es una medida completa (muestra, referencia y oscuridad promediadas).
+    AcquireOptions ruido;
+    std::vector<double> px, n, bx;
+    for (int t = 0; t < std::max(1, trials); ++t) {
+        const Profile P = sim.acquireAveraged(s, c, ruido, R.frames, rng);
+        const Profile Ref = sim.acquireAveraged(AirSample{}, c, ruido, R.frames, rng);
+        const Profile D = sim.darkAveraged(ruido, R.frames, rng);
+        if (t == 0) {
+            const Ratio q = normalizeProfile(P, Ref, D, o.min_reference);
+            R.ratio_noisy.resize(q.r.size());
+            for (std::size_t i = 0; i < q.r.size(); ++i) R.ratio_noisy[i] = q.valid[i] ? q.r[i] : 0.0;
+        }
+        const Reading r = rf.analyze(P, Ref, D, c, o);
+        if (!r.ok) {
+            ++R.failures;
+            continue;
+        }
+        px.push_back(r.edge_px);
+        n.push_back(r.n_T);
+        if (std::isfinite(r.brix)) bx.push_back(r.brix);
+    }
+    R.trials = std::max(1, trials);
+    auto stats = [](const std::vector<double>& v, double& m, double& sd) {
+        if (v.empty()) return;
+        m = 0;
+        for (double x : v) m += x;
+        m /= static_cast<double>(v.size());
+        double q = 0;
+        for (double x : v) q += (x - m) * (x - m);
+        sd = v.size() > 1 ? std::sqrt(q / static_cast<double>(v.size() - 1)) : 0.0;
+    };
+    stats(px, R.edge_mean_px, R.edge_std_px);
+    stats(n, R.n_mean, R.n_std);
+    if (bx.size() == n.size()) stats(bx, R.brix_mean, R.brix_std);
+    R.ok = !px.empty();
+    if (!R.ok) R.message = "no se encontró el borde en ningún ensayo";
+    return R;
 }
 
 }  // namespace ortmk

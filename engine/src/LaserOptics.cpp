@@ -520,6 +520,20 @@ json::Value DetectorResult::toJson(bool profiles) const {
     v["senal_e"] = signal_e;
     v["snr_lectura"] = snr;
     v["anchura_borde_px"] = width_px;
+    if (!method.empty()) {
+        v["tipo"] = "instrumento";
+        v["metodo"] = method;
+        v["lecturas"] = frames;
+        v["n_verdadero"] = n_true;
+        v["n_medio"] = n_mean;
+        v["sigma_n"] = n_std;
+        v["error_n"] = n_mean - n_true;
+        if (std::isfinite(brix_mean)) {
+            v["brix_medio"] = brix_mean;
+            v["sigma_brix"] = brix_std;
+        }
+        v["rango_n"] = json::Value::array(std::vector<double>{range_n_min, range_n_max});
+    }
     if (profiles) {
         v["cociente_ideal"] = json::Value::array(ratio_ideal);
         v["cociente_ruido"] = json::Value::array(ratio_noisy);

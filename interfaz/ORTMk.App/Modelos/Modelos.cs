@@ -79,6 +79,10 @@ public sealed class Diseno
     /// <summary>«laser» (M1, M2: el motor calcula con --diseno) o «instrumento» (M3: solo para verlo).</summary>
     public string Tipo { get; init; } = "laser";
     public bool EsLaser => Tipo != "instrumento";
+    /// <summary>El diseño trae la óptica del instrumento (M3): el motor puede simular su sensor.</summary>
+    public bool HayInstrumento;
+    public double AnchoBandaNm, BetaPrisma, FocalLente, RangoNMin, RangoNMax;
+    public string VidrioPrisma = "";
     public List<Pieza> Piezas { get; } = new();
     public Point LaserOrigen, LaserDir;
     public double LongitudOnda, Potencia, DiametroHaz, Polarizacion;
@@ -140,6 +144,23 @@ public sealed class Diseno
             d.DetectorModelo = J.Str(de["modelo"]);
             d.DetectorPixeles = (int)J.Num(de["pixeles"]);
             d.DetectorPaso = J.Num(de["paso_um"]);
+        }
+        // Instrumento de luz reflejada (M3): la óptica del motor con la que se hizo el CAD.
+        if (j["instrumento"] is JsonObject ins)
+        {
+            d.HayInstrumento = true;
+            var sen = ins["sensor"];
+            d.DetectorModelo = J.Str(sen?["modelo"]);
+            d.DetectorPixeles = (int)J.Num(sen?["pixeles"], 0);
+            d.DetectorPaso = J.Num(sen?["paso_um"], 0);
+            d.PantallaLongitud = d.DetectorPixeles * d.DetectorPaso * 1e-3;
+            d.LongitudOnda = J.Num(ins["fuente"]?["centro_nm"], 589.3);
+            d.AnchoBandaNm = J.Num(ins["fuente"]?["fwhm_nm"], 10);
+            d.VidrioPrisma = J.Str(ins["prisma"]?["vidrio"]);
+            d.BetaPrisma = J.Num(ins["prisma"]?["beta_deg"]);
+            d.FocalLente = J.Num(ins["lente"]?["focal_mm"]);
+            d.RangoNMin = J.Num(ins["rango"]?["n_min"]);
+            d.RangoNMax = J.Num(ins["rango"]?["n_max"]);
         }
         if (j["control"] is JsonObject co)
         {

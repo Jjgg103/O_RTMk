@@ -7,6 +7,7 @@
 #pragma once
 
 #include <deque>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -93,6 +94,13 @@ struct DetectorResult {
     double snr = 0;              // señal/ruido en la meseta, por lectura
     double width_px = 0;         // anchura 10–90 % del borde en el cociente
     std::vector<double> ratio_ideal, ratio_noisy;  // cociente por píxel (para dibujar)
+    // Solo en el instrumento de luz reflejada (M3), que convierte cada lectura en índice:
+    std::string method;          // método del borde
+    int frames = 0;              // lecturas promediadas
+    double n_true = std::numeric_limits<double>::quiet_NaN();  // índice de la muestra (λ0, T)
+    double n_mean = std::numeric_limits<double>::quiet_NaN(), n_std = std::numeric_limits<double>::quiet_NaN();
+    double brix_mean = std::numeric_limits<double>::quiet_NaN(), brix_std = std::numeric_limits<double>::quiet_NaN();
+    double range_n_min = 0, range_n_max = 0;  // índices que cubre el sensor
     json::Value toJson(bool profiles = false) const;
 };
 

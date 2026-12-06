@@ -34,6 +34,13 @@ struct InstrumentBudgetOptions {
     AnalysisOptions analysis{EdgeMethod::Model};
 };
 
+// Sensor de línea del instrumento de luz reflejada (M3): Monte Carlo del borde y del índice. Cada ensayo
+// promedia «frames» lecturas de la muestra, de la referencia (prisma seco) y de la oscuridad, normaliza y
+// busca el borde con el método elegido; con «modelo» ajusta el modelo físico completo al cociente.
+DetectorResult simulateInstrumentDetector(const Instrument& in, const Sample& s, double T_sample, double T_prism, int trials = 100,
+                                          int frames = 16, const AnalysisOptions& o = AnalysisOptions{EdgeMethod::Model},
+                                          unsigned seed = 12345);
+
 UncertaintyBudget instrumentUncertaintyBudget(const Instrument& nominal, const Sample& s, const InstrumentBudgetOptions& o = {});
 
 }  // namespace ortmk

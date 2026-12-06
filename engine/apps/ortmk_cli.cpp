@@ -57,7 +57,9 @@ Modelos caseros definidos en el CAD (--diseno diseno.json, exportado de FreeCAD)
                  [--rayos 4001] [--dibujar 41]
   regla          Lectura de la regla → n, nD20, °Brix.  --posicion s_mm --T T
                  [--agua s_mm --T-agua T]  [--patron S --posicion-patron s_mm --T-patron T]
-  detector       Sensor de línea (M2): Monte Carlo del borde.  --muestra S [--T 20] [--Tp T]
+  detector       Sensor de línea: Monte Carlo del borde.  --muestra S [--T 20] [--Tp T]
+                 Con un diseño de tipo «instrumento» (M3): LED, prisma, lente y TCD1304 de luz reflejada,
+                 [--metodo modelo|gradiente|umbral] [--lecturas 16] [--ensayos 100]; da también n ± σ
                  [--ensayos 200] [--semilla 12345] [--perfiles] [--moteado-fijo] [--lecturas 16]
   incertidumbre  Presupuesto de incertidumbre.  --muestra S [--T 22] [--gradiente 0.5]
                  Sin --diseno: instrumento de referencia (M3) [--config i.json] [--T 20] [--gradiente 0.1]
@@ -595,6 +597,15 @@ std::size_t utf8Width(const std::string& s) {
     return n;
 }
 
+// Un diseño del CAD de tipo «instrumento» (M3) lleva la óptica del motor en «instrumento».
+bool designIsInstrument(const Args& a) {
+    const std::string k = a.has("diseno") ? "diseno" : (a.has("diseño") ? "diseño" : "");
+    if (k.empty()) return false;
+    return json::parseFile(a.str(k)).find("instrumento") != nullptr;
+}
+
+Instrument instrumentFromDesign(const Args& a) { return loadInstrument(a.str(a.has("diseno") ? "diseno" : "diseño")); }
+
 Design loadDesign(const Args& a) {
     if (!a.has("diseno")) throw std::runtime_error("falta --diseno diseno.json (exportado del CAD)");
     return Design::load(a.str("diseno"));
@@ -655,12 +666,13 @@ int cmdRuler(const Args& a) {
 int cmdUncertainty(const Args& a) {
     const SamplePtr s = makeSample(a.str("muestra", "agua"));
     UncertaintyBudget b;
-    if (a.has("diseno") || a.has("diseño")) {
+    const bool instrumento = designIsInstrument(a);
+    if ((a.has("diseno") || a.has("diseño")) && !instrumento) {
         const LaserRefractometer lr(loadDesign(a));
         b = uncertaintyBudget(lr, *s, a.num("T", 22.0), a.num("gradiente", 0.5));
     } else {
-        // Instrumento de referencia (M3): --config o el diseño por defecto.
-        const Instrument in = a.has("config") ? loadInstrument(a.str("config")) : defaultInstrument();
+        // Instrumento de referencia (M3): el de su diseño del CAD, --config o el diseño por defecto.
+        const Instrument in = instrumento ? instrumentFromDesign(a) : (a.has("config") ? loadInstrument(a.str("config")) : defaultInstrument());
         InstrumentBudgetOptions o;
         o.T_C = a.num("T", 20.0);
         o.gradient_C = a.num("gradiente", o.gradient_C);
@@ -677,7 +689,7 @@ int cmdUncertainty(const Args& a) {
         std::cout << json::dump(b.toJson()) << "\n";
         return 0;
     }
-    const bool laser = a.has("diseno") || a.has("diseño");
+    const bool laser = (a.has("diseno") || a.has("diseño")) && !instrumento;
     std::cout << "Presupuesto de incertidumbre" << (laser ? "" : " (instrumento de referencia)") << ": " << s->describe() << " a "
               << a.num("T", laser ? 22.0 : 20.0) << " °C\n";
     std::size_t w = 0;
@@ -689,7 +701,43 @@ int cmdUncertainty(const Args& a) {
     return 0;
 }
 
+int cmdDetectorInstrument(const Args& a) {
+    const Instrument in = instrumentFromDesign(a);
+    const SamplePtr s = makeSample(a.str("muestra", "agua"));
+    const double T = a.num("T", 20.0), Tp = a.num("Tp", T);
+    AnalysisOptions o = analysisOptions(a);
+    if (!a.has("metodo")) o.method = EdgeMethod::Model;
+    const DetectorResult r = simulateInstrumentDetector(in, *s, T, Tp, static_cast<int>(a.num("ensayos", 100)),
+                                                        static_cast<int>(a.num("lecturas", 16)), o,
+                                                        static_cast<unsigned>(a.num("semilla", 12345)));
+    if (a.has("json")) {
+        std::cout << json::dump(r.toJson(a.has("perfiles"))) << "\n";
+        return 0;
+    }
+    std::cout << "Sensor " << in.sensor.model << " del instrumento (" << in.sensor.pixels << " px de " << fmt("%.1f", in.sensor.pitch_um)
+              << " µm, LED " << fmt("%.1f", in.source.center_nm) << " nm, " << r.frames << " lecturas, método " << r.method
+              << "): " << s->describe() << " a " << fmt("%.1f", T) << " °C\n";
+    if (!r.ok) {
+        std::cout << "  " << r.message << "\n";
+        return 2;
+    }
+    std::cout << "  borde (ángulo crítico)  " << fmt("%.2f", r.edge_true_px) << " px\n"
+              << "  borde sin ruido         " << fmt("%.2f", r.edge_ideal_px) << " px   (sesgo del método " << fmt("%+.2f", r.edge_ideal_px - r.edge_true_px)
+              << " px)\n"
+              << "  con ruido               " << fmt("%.3f", r.edge_mean_px) << " ± " << fmt("%.3f", r.edge_std_px) << " px   (" << r.trials
+              << " ensayos, " << r.failures << " fallos)\n"
+              << "  índice                  " << fmt("%.6f", r.n_mean) << " ± " << fmt("%.1e", r.n_std) << "   (verdadero " << fmt("%.6f", r.n_true)
+              << ", error " << fmt("%+.1e", r.n_mean - r.n_true) << ")\n"
+              << "  anchura del borde       " << fmt("%.0f", r.width_px) << " px (10–90 %)\n"
+              << "  sensibilidad            " << fmt("%.2e", r.dn_dpx) << " por píxel\n"
+              << "  señal en la meseta      " << fmt("%.0f", r.signal_e) << " e⁻   SNR por lectura " << fmt("%.0f", r.snr) << "\n";
+    if (std::isfinite(r.brix_mean))
+        std::cout << "  °Brix                   " << fmt("%.3f", r.brix_mean) << " ± " << fmt("%.3f", r.brix_std) << "\n";
+    return 0;
+}
+
 int cmdDetector(const Args& a) {
+    if (designIsInstrument(a)) return cmdDetectorInstrument(a);
     Design dz = loadDesign(a);
     if (a.has("moteado-fijo")) dz.detector.speckle_varies = false;  // sin motor de vibración
     if (a.has("lecturas")) dz.detector.frames = static_cast<int>(a.num("lecturas", dz.detector.frames));
@@ -860,7 +908,9 @@ int main(int argc, char** argv) {
         if (a.command == "termico" || a.command == "térmico") return cmdThermal(a);
         if (a.command == "materiales") return cmdMaterials();
         if (a.command == "muestras") return cmdSamples();
-        const Instrument in = a.has("config") ? loadInstrument(a.str("config")) : defaultInstrument();
+        // --config, o el diseño del CAD si es un instrumento (M3), o el instrumento de referencia.
+        const Instrument in = a.has("config") ? loadInstrument(a.str("config"))
+                                              : (designIsInstrument(a) ? instrumentFromDesign(a) : defaultInstrument());
         const Instrument cal = a.has("calibrado") ? loadInstrument(a.str("calibrado")) : in;
         if (a.command == "config") {
             std::cout << json::dump(in.toJson()) << "\n";

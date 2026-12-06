@@ -289,10 +289,17 @@ public partial class MainViewModel : ObservableObject
         ParametrosCad = d.Parametros.Select(p => $"{p.clave} = {p.valor}").ToList();
         if (!d.EsLaser)
         {
-            ResumenDiseno = "Instrumento de referencia (M3): LED ámbar con difusor y filtro interferencial de 589,3 nm, prisma de N-SF11 a medida, " +
-                            "lente de f ≈ 64 mm y sensor TCD1304 en su plano focal; montura termostatada con Pt100 y Peltier.\n" +
-                            "La óptica la calcula el motor con su instrumento por defecto (ortmk medir, ortmk incertidumbre sin --diseno); " +
-                            "este CAD se ha generado con «ortmk geometria», así que coincide con él.";
+            ResumenDiseno = d.HayInstrumento
+                ? string.Join("\n", new[]
+                {
+                    $"Instrumento de luz reflejada (M3): LED ámbar con difusor y filtro interferencial de {d.LongitudOnda:0.0} nm (anchura {d.AnchoBandaNm:0} nm)",
+                    $"Prisma de {d.VidrioPrisma} a medida, β = {d.BetaPrisma:0.00}°; lente de f = {d.FocalLente:0.0} mm enfocada a infinito",
+                    $"Sensor de línea {d.DetectorModelo}: {d.DetectorPixeles} píxeles de {d.DetectorPaso:0.#} µm ({d.PantallaLongitud:0.#} mm), rango de diseño n = {d.RangoNMin:0.00}–{d.RangoNMax:0.00}",
+                    d.HayControl ? $"Montura termostatada: consigna {d.ControlConsigna:0.#} °C, Peltier ±{d.ControlPmax:0.#} W" : "",
+                    d.HayTermometro ? $"Pt100: exactitud ±{d.TermExactitud:0.##} °C, resolución {d.TermResolucion:0.##} °C, τ = {d.TermTau:0} s" : "",
+                    "La óptica viene del motor («ortmk geometria»): con ella se construyó el CAD y con ella se simula el sensor (pestaña Sensor).",
+                }.Where(t => t.Length > 0))
+                : "Instrumento de referencia (M3). Este diseño no trae la óptica del instrumento: vuelva a exportarlo desde el CAD.";
             return;
         }
         ResumenDiseno = string.Join("\n", new[]

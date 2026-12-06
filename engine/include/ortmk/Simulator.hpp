@@ -47,6 +47,11 @@ public:
 
     Profile acquire(const Sample& s, const Conditions& c, const AcquireOptions& o, std::mt19937_64& rng) const;
     Profile dark(const AcquireOptions& o, std::mt19937_64& rng) const;
+    // Promedio de «frames» lecturas (la irradiancia se calcula una vez; cambia solo el ruido).
+    Profile acquireAveraged(const Sample& s, const Conditions& c, const AcquireOptions& o, int frames, std::mt19937_64& rng) const;
+    Profile darkAveraged(const AcquireOptions& o, int frames, std::mt19937_64& rng) const;
+    // Electrones medios por píxel (sin oscuridad ni ruido) con la exposición dada.
+    std::vector<double> electrons(const Sample& s, const Conditions& c, double exposure = 1.0) const;
 
     double illumination(double theta) const;  // perfil angular I(θ), máximo 1
 
