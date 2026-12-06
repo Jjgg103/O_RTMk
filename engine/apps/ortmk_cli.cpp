@@ -15,6 +15,7 @@
 #include "ortmk/LaserOptics.hpp"
 #include "ortmk/Thermal.hpp"
 #include "ortmk/Instrument.hpp"
+#include "ortmk/InstrumentBudget.hpp"
 #include "ortmk/Json.hpp"
 #include "ortmk/Optics.hpp"
 #include "ortmk/Raytrace.hpp"
@@ -58,6 +59,9 @@ Modelos caseros definidos en el CAD (--diseno diseno.json, exportado de FreeCAD)
   detector       Sensor de línea (M2): Monte Carlo del borde.  --muestra S [--T 20] [--Tp T]
                  [--ensayos 200] [--semilla 12345] [--perfiles]
   incertidumbre  Presupuesto de incertidumbre.  --muestra S [--T 22] [--gradiente 0.5]
+                 Sin --diseno: instrumento de referencia (M3) [--config i.json] [--T 20] [--gradiente 0.1]
+                 [--termometro 0.1] [--desfase-prisma 0.1] [--tolerancia-nm 2] [--patrones agua,sacarosa:40,n:1.51]
+                 [--metodo modelo] [--calibraciones 12]
   termico        Simulación térmica transitoria.  [--escenario e.json] [--muestra S]
                  [--T-amb 22] [--T-muestra 8] [--HR 0.5] [--duracion 600] [--paso 0.5]
                  [--malla 0.4] [--placa aluminio] [--pasta] [--tapa] [--termometro-en muestra]
@@ -634,14 +638,33 @@ int cmdRuler(const Args& a) {
 }
 
 int cmdUncertainty(const Args& a) {
-    const LaserRefractometer lr(loadDesign(a));
     const SamplePtr s = makeSample(a.str("muestra", "agua"));
-    const UncertaintyBudget b = uncertaintyBudget(lr, *s, a.num("T", 22.0), a.num("gradiente", 0.5));
+    UncertaintyBudget b;
+    if (a.has("diseno") || a.has("diseño")) {
+        const LaserRefractometer lr(loadDesign(a));
+        b = uncertaintyBudget(lr, *s, a.num("T", 22.0), a.num("gradiente", 0.5));
+    } else {
+        // Instrumento de referencia (M3): --config o el diseño por defecto.
+        const Instrument in = a.has("config") ? loadInstrument(a.str("config")) : defaultInstrument();
+        InstrumentBudgetOptions o;
+        o.T_C = a.num("T", 20.0);
+        o.gradient_C = a.num("gradiente", o.gradient_C);
+        o.thermometer_C = a.num("termometro", o.thermometer_C);
+        o.prism_offset_C = a.num("desfase-prisma", o.prism_offset_C);
+        o.wavelength_tol_nm = a.num("tolerancia-nm", o.wavelength_tol_nm);
+        if (a.has("patrones")) o.standards = splitList(a.str("patrones"));
+        if (a.has("metodo")) o.analysis.method = parseEdgeMethod(a.str("metodo"));
+        o.calibrations = static_cast<int>(a.num("calibraciones", o.calibrations));
+        o.seed = static_cast<unsigned>(a.num("semilla", o.seed));
+        b = instrumentUncertaintyBudget(in, *s, o);
+    }
     if (a.has("json")) {
         std::cout << json::dump(b.toJson()) << "\n";
         return 0;
     }
-    std::cout << "Presupuesto de incertidumbre: " << s->describe() << " a " << a.num("T", 22.0) << " °C\n";
+    const bool laser = a.has("diseno") || a.has("diseño");
+    std::cout << "Presupuesto de incertidumbre" << (laser ? "" : " (instrumento de referencia)") << ": " << s->describe() << " a "
+              << a.num("T", laser ? 22.0 : 20.0) << " °C\n";
     std::size_t w = 0;
     for (const auto& i : b.items) w = std::max(w, utf8Width(i.name));
     for (const auto& i : b.items)

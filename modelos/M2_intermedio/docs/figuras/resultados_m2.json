@@ -1,0 +1,377 @@
+{
+ "optica_s20": {
+  "n_prisma": 1.51452030856,
+  "n_muestra": 1.36215999039,
+  "theta_c_deg": 64.0793484197,
+  "borde_mm": 5.37059865615,
+  "n_min": 1.32330047936,
+  "n_max": 1.48412156892
+ },
+ "detector": {
+  "agua": {
+   "ok": true,
+   "borde_verdadero_px": 138.505621978,
+   "borde_sin_ruido_px": 136.524862988,
+   "borde_medio_px": 136.417653921,
+   "sigma_borde_px": 0.714327855732,
+   "ensayos": 200,
+   "fallos": 0,
+   "dn_dpx": 5.96533495687e-05,
+   "senal_e": 18110.0902582,
+   "snr_lectura": 127.866705943,
+   "anchura_borde_px": 27
+  },
+  "sacarosa:20": {
+   "ok": true,
+   "borde_verdadero_px": 670.824832019,
+   "borde_sin_ruido_px": 668.834762591,
+   "borde_medio_px": 668.822147313,
+   "sigma_borde_px": 0.628981881069,
+   "ensayos": 200,
+   "fallos": 0,
+   "dn_dpx": 5.61207572747e-05,
+   "senal_e": 31699.7101528,
+   "snr_lectura": 172.809095442,
+   "anchura_borde_px": 27
+  }
+ },
+ "termico": {
+  "28 °C, con mejillas": {
+   "T_contacto_final": 20.686,
+   "T_ntc_final": 20,
+   "t_ok_s": 201,
+   "P_max_W": 6,
+   "P_elec_max_W": 10,
+   "P_media_final_W": -3.72023514423,
+   "oscilacion_C": 0.026
+  },
+  "28 °C, sin mejillas": {
+   "T_contacto_final": 22.081,
+   "T_ntc_final": 20,
+   "t_ok_s": -1,
+   "P_max_W": 6,
+   "P_elec_max_W": 10,
+   "P_media_final_W": -3.57377198115,
+   "oscilacion_C": 0.113
+  },
+  "22 °C, con mejillas": {
+   "T_contacto_final": 19.972,
+   "T_ntc_final": 20,
+   "t_ok_s": 52.5,
+   "P_max_W": 5.89312577743,
+   "P_elec_max_W": 9.82187629572,
+   "P_media_final_W": -2.32069582204,
+   "oscilacion_C": 0.002
+  }
+ },
+ "incertidumbre_m2": {
+  "n": 1.36384,
+  "brix": 20,
+  "contribuciones": [
+   {
+    "fuente": "ruido del detector y moteado (muestra)",
+    "u_n": 3.52989394777e-05,
+    "nota": "σ = 0.63 px, 16 lecturas promediadas"
+   },
+   {
+    "fuente": "ruido del detector y moteado (cero con agua)",
+    "u_n": 3.92428426117e-05,
+    "nota": "σ = 0.66 px"
+   },
+   {
+    "fuente": "sesgo del método de borde (muestra − agua)",
+    "u_n": 3.01670623247e-07,
+    "nota": "sesgos -1.99 y -1.98 px, rectangular"
+   },
+   {
+    "fuente": "paso de píxel (cuantización de la posición)",
+    "u_n": 1.12241514549e-06,
+    "nota": "interpolación sub-píxel: ±0,02 px"
+   },
+   {
+    "fuente": "exactitud del termómetro (ATC)",
+    "u_n": 5.18974220911e-06,
+    "nota": "±0.10 °C, rectangular"
+   },
+   {
+    "fuente": "gradiente termómetro–cara de medida",
+    "u_n": 3.63281954638e-05,
+    "nota": "del modelo térmico"
+   },
+   {
+    "fuente": "ATC: coeficiente térmico de la muestra ≠ agua",
+    "u_n": 0,
+    "nota": "modelo con dn/dT del agua: ±10 % a priori"
+   },
+   {
+    "fuente": "longitud de onda del láser",
+    "u_n": 1.89701045055e-06,
+    "nota": "±10.0 nm"
+   },
+   {
+    "fuente": "dispersión de la muestra (λ láser → 589 nm con la del agua)",
+    "u_n": 4.84976999465e-05,
+    "nota": "modelo con la dispersión del agua: ±5 % a priori"
+   },
+   {
+    "fuente": "temperatura del prisma (±0.3 °C)",
+    "u_n": 1.26117402665e-08,
+    "nota": "dn/dT del vidrio"
+   }
+  ],
+  "u_n": 8.05584481174e-05,
+  "U_n_k2": 0.000161116896235,
+  "u_brix": 0.0483671540131,
+  "U_brix_k2": 0.0967343080262
+ },
+ "incertidumbre_m1": {
+  "n": 1.36384,
+  "brix": 20,
+  "contribuciones": [
+   {
+    "fuente": "lectura de la regla (muestra)",
+    "u_n": 0.000727676753461,
+    "nota": "división de 1.00 mm, rectangular"
+   },
+   {
+    "fuente": "lectura de la regla (cero con agua)",
+    "u_n": 0.000727676753461,
+    "nota": "misma regla"
+   },
+   {
+    "fuente": "nitidez del borde (geometría + divergencia)",
+    "u_n": 0.00010350581171,
+    "nota": "σ del quiebre en la pantalla"
+   },
+   {
+    "fuente": "juicio visual del quiebre",
+    "u_n": 0.000727676753461,
+    "nota": "±0.50 mm, rectangular"
+   },
+   {
+    "fuente": "exactitud del termómetro (ATC)",
+    "u_n": 5.5770321582e-05,
+    "nota": "±1.00 °C, rectangular"
+   },
+   {
+    "fuente": "gradiente termómetro–cara de medida",
+    "u_n": 2.7885160791e-05,
+    "nota": "del modelo térmico"
+   },
+   {
+    "fuente": "ATC: coeficiente térmico de la muestra ≠ agua",
+    "u_n": 1.11540643164e-05,
+    "nota": "modelo con dn/dT del agua: ±10 % a priori"
+   },
+   {
+    "fuente": "longitud de onda del láser",
+    "u_n": 1.40716620067e-06,
+    "nota": "±10.0 nm"
+   },
+   {
+    "fuente": "dispersión de la muestra (λ láser → 589 nm con la del agua)",
+    "u_n": 0.000193795030099,
+    "nota": "modelo con la dispersión del agua: ±20 % a priori"
+   },
+   {
+    "fuente": "temperatura del prisma (±3.0 °C)",
+    "u_n": 1.10656918684e-07,
+    "nota": "dn/dT del vidrio"
+   }
+  ],
+  "u_n": 0.00128094678102,
+  "U_n_k2": 0.00256189356204,
+  "u_brix": 0.769078249247,
+  "U_brix_k2": 1.53815649849
+ },
+ "comparativa": [
+  {
+   "modelo": "M1_minimo",
+   "variante": null,
+   "nombre": "M1 — mínimo",
+   "resumen": "Puntero láser + varilla + prisma N-BK7 + regla en una pantalla, lectura a ojo; termómetro de sonda ±1 °C sin control.",
+   "coste_min": 24,
+   "coste_max": 44,
+   "coste_tipico": 34,
+   "U_brix_k2": 1.5,
+   "nota": "",
+   "rango_brix": [
+    0,
+    85
+   ],
+   "dominante": "lectura a ojo de la regla",
+   "horas_montaje": [
+    3,
+    5
+   ],
+   "grupos": {
+    "Óptica": [
+     14.0,
+     24.0
+    ],
+    "Mecánica": [
+     5.0,
+     11.0
+    ],
+    "Temperatura": [
+     4.0,
+     8.0
+    ],
+    "Lectura": [
+     0.5,
+     1.0
+    ]
+   }
+  },
+  {
+   "modelo": "M2_intermedio",
+   "variante": "con_peltier",
+   "nombre": "M2 completo (detector + Peltier)",
+   "resumen": "Óptica del M1 con un sensor de línea TCD1304 en lugar de la pantalla, NTC calibrada y, en la versión completa, placa estabilizada con Peltier + PID.",
+   "coste_min": 112,
+   "coste_max": 215,
+   "coste_tipico": 164,
+   "U_brix_k2": 0.1,
+   "nota": "consigna 20 °C; peor caso con 28 °C de ambiente",
+   "rango_brix": [
+    0,
+    78
+   ],
+   "dominante": "dispersión supuesta de la muestra (650 → 589 nm), ruido del detector y gradiente térmico",
+   "horas_montaje": [
+    10,
+    20
+   ],
+   "grupos": {
+    "Óptica": [
+     12.0,
+     23.0
+    ],
+    "Detección": [
+     45.0,
+     78.0
+    ],
+    "Electrónica": [
+     4.0,
+     10.0
+    ],
+    "Temperatura": [
+     25.0,
+     54.0
+    ],
+    "Mecánica": [
+     9.0,
+     20.0
+    ],
+    "Alimentación": [
+     7.0,
+     12.0
+    ],
+    "Calibración": [
+     10.0,
+     18.0
+    ]
+   }
+  },
+  {
+   "modelo": "M2_intermedio",
+   "variante": "sin_peltier",
+   "nombre": "M2 sin Peltier (detector + NTC calibrada)",
+   "resumen": "Óptica del M1 con un sensor de línea TCD1304 en lugar de la pantalla, NTC calibrada y, en la versión completa, placa estabilizada con Peltier + PID.",
+   "coste_min": 94,
+   "coste_max": 177,
+   "coste_tipico": 136,
+   "U_brix_k2": 0.11,
+   "nota": "medida a la temperatura ambiente (22–28 °C) con ATC; depende más del modelo térmico de la muestra",
+   "rango_brix": [
+    0,
+    78
+   ],
+   "dominante": "dispersión supuesta de la muestra (650 → 589 nm), ruido del detector y gradiente térmico",
+   "horas_montaje": [
+    10,
+    20
+   ],
+   "grupos": {
+    "Óptica": [
+     12.0,
+     23.0
+    ],
+    "Detección": [
+     45.0,
+     78.0
+    ],
+    "Electrónica": [
+     4.0,
+     10.0
+    ],
+    "Temperatura": [
+     12.0,
+     24.0
+    ],
+    "Mecánica": [
+     9.0,
+     20.0
+    ],
+    "Alimentación": [
+     2.0,
+     4.0
+    ],
+    "Calibración": [
+     10.0,
+     18.0
+    ]
+   }
+  },
+  {
+   "modelo": "M3_completo",
+   "variante": null,
+   "nombre": "M3 — completo",
+   "resumen": "Diseño de referencia: prisma N-SF11 a medida, LED + filtro interferencial a 589,3 nm, lente f ≈ 64 mm, sensor TCD1304, montura de aluminio termostatada con Peltier y Pt100.",
+   "coste_min": 328,
+   "coste_max": 941,
+   "coste_tipico": 634,
+   "U_brix_k2": 0.02,
+   "nota": "",
+   "rango_brix": [
+    0,
+    95
+   ],
+   "dominante": "repartido: longitud de onda del filtro, ruido del sensor, calibración y temperatura (5–7·10⁻⁶ cada uno)",
+   "horas_montaje": [
+    20,
+    40
+   ],
+   "grupos": {
+    "Óptica": [
+     189.0,
+     508.0
+    ],
+    "Detección": [
+     45.0,
+     78.0
+    ],
+    "Electrónica": [
+     5.0,
+     15.0
+    ],
+    "Temperatura": [
+     24.0,
+     60.0
+    ],
+    "Mecánica": [
+     40.0,
+     200.0
+    ],
+    "Alimentación": [
+     10.0,
+     20.0
+    ],
+    "Calibración": [
+     15.0,
+     60.0
+    ]
+   }
+  }
+ ]
+}

@@ -23,6 +23,7 @@ add_library(ortmk_core STATIC
         src/Design.cpp
         src/LaserOptics.cpp
         src/Thermal.cpp
+        src/InstrumentBudget.cpp
         include/ortmk/Json.hpp
         include/ortmk/Optics.hpp
         include/ortmk/Sample.hpp
@@ -33,7 +34,8 @@ add_library(ortmk_core STATIC
         include/ortmk/Analysis.hpp
         include/ortmk/Design.hpp
         include/ortmk/LaserOptics.hpp
-        include/ortmk/Thermal.hpp)
+        include/ortmk/Thermal.hpp
+        include/ortmk/InstrumentBudget.hpp)
 target_include_directories(ortmk_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(ortmk_core PRIVATE -Wall -Wextra -Wpedantic)

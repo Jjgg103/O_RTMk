@@ -148,13 +148,13 @@
    "coste_min": 328,
    "coste_max": 941,
    "coste_tipico": 634,
-   "U_brix_k2": 0.03,
+   "U_brix_k2": 0.02,
    "nota": "",
    "rango_brix": [
     0,
     95
    ],
-   "dominante": "calibración con patrones y temperatura (estimación)",
+   "dominante": "repartido: longitud de onda del filtro, ruido del sensor, calibración y temperatura (5–7·10⁻⁶ cada uno)",
    "horas_montaje": [
     20,
     40

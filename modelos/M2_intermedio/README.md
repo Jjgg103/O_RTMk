@@ -39,7 +39,7 @@ Sin la Peltier, midiendo a la temperatura ambiente con ATC, queda en ±0,11 °Bx
 | `costes.json` | lista de materiales con precios mínimo y máximo, variantes y sensibilidad |
 
 ```bash
-DISPLAY=:0 freecad modelos/M2_intermedio/cad/m2_cad.py          # con colores; freecadcmd: sin colores
+freecad modelos/M2_intermedio/cad/m2_cad.py                     # con colores (Xvfb vale); freecadcmd: sin colores
 ORTMK_FCSTD=modelos/M2_intermedio/cad/M2_intermedio.FCStd freecadcmd modelos/comun/exportar_diseno.py
 B=engine/cmake-build-release/ortmk; D=modelos/M2_intermedio/diseno.json
 $B detector --diseno $D --muestra sacarosa:20 --T 20
@@ -47,4 +47,6 @@ $B incertidumbre --diseno $D --muestra sacarosa:20 --T 20 --gradiente 0.7
 $B termico --diseno $D --escenario modelos/M2_intermedio/escenario_m2.json [--sin-mejillas] [--sin-control]
 ```
 
-El M2 es un estudio de coste: todavía no tiene guía de montaje, plantillas ni PDF propio.
+Documento: `docs/m2_intermedio.pdf` (figuras con `docs/figuras/generar_figuras_m2.py`, que también
+escribe la tabla de materiales del PDF desde `costes.json`). El M2 es un estudio de coste: no tiene
+guía de montaje, plantillas ni firmware.

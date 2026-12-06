@@ -7,4 +7,4 @@ Precios de 2026-12, EUR con IVA y sin envío. Generado por `modelos/comparativa_
 | M1 — mínimo | 24–44 | 34 | ±1.50 | 3–5 |
 | M2 completo (detector + Peltier) | 112–215 | 164 | ±0.10 | 10–20 |
 | M2 sin Peltier (detector + NTC calibrada) | 94–177 | 136 | ±0.11 | 10–20 |
-| M3 — completo | 328–941 | 634 | ±0.03 | 20–40 |
+| M3 — completo | 328–941 | 634 | ±0.02 | 20–40 |

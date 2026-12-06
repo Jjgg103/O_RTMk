@@ -14,8 +14,8 @@ sobre los detalles de taller (guías de montaje, plantillas).
 | Modelo | Coste estimado | U(k=2) | Estado |
 |---|---|---|---|
 | **M1 mínimo** | 24–44 € | ±1,5 °Bx | Terminado: CAD, motor, interfaz, montaje y documentación |
-| **M2 intermedio** | completo 112–215 €; sin Peltier 94–177 € | ±0,10 / ±0,11 °Bx | CAD, motor (detector + PID), escenario térmico y costes. Sin PDF, montaje ni interfaz |
-| **M3 completo** | 328–941 € | ±0,03 °Bx (estimación) | Motor del diseño de referencia y costes. Falta su presupuesto de incertidumbre completo |
+| **M2 intermedio** | completo 112–215 €; sin Peltier 94–177 € | ±0,10 / ±0,11 °Bx | CAD con colores, motor (detector + PID), escenario térmico, costes y PDF (`docs/m2_intermedio.pdf`). Sin montaje ni interfaz |
+| **M3 completo** | 328–941 € | ±0,02 °Bx | Motor del diseño de referencia, presupuesto de incertidumbre (`ortmk incertidumbre` sin `--diseno`, `engine/src/InstrumentBudget.cpp`) y costes. Sin CAD |
 
 Panel publicado con la comparativa (privado, del usuario): https://claude.ai/artifact/U2VHMpMW5uh3mdmaT2p8NA
 Se alimenta de `modelos/comparativa/*.csv`, que se suben como archivos: si cambian los costes,
@@ -105,14 +105,20 @@ cd interfaz && dotnet build ORTMk.sln -c Release && dotnet run --project ORTMk.A
 
 ## Siguientes pasos posibles
 
-- M3: presupuesto de incertidumbre completo en el motor (ahora es una estimación) y, si interesa,
-  un CAD en `modelos/M3_completo/` con el patrón de los otros.
-- M2: PDF con figuras como el del M1, y el selector de modelo en la interfaz.
+- Interfaz: selector de modelo (M1/M2) para que las pestañas usen el `diseno.json` elegido.
+- M3: si interesa, un CAD en `modelos/M3_completo/` con el patrón de los otros.
+- El catálogo de vidrios solo tiene coeficientes térmicos del N-BK7. El presupuesto del M3 acota el
+  dn/dT del N-SF11 a ±5·10⁻⁶/K (pesa poco: 2·10⁻⁷). No se pudieron leer las constantes de Schott
+  (el PDF del catálogo que se encontró es una imagen); si se consiguen, añadirlas en
+  `engine/src/Optics.cpp`.
 - Precios: son estimaciones de tiendas online y catálogos (2026-12). Si el usuario quiere más
   precisión, pedir presupuestos reales del prisma N-SF11 a medida y del mecanizado del M3, que son
   las partidas más inciertas.
 
 ## Trucos de esta sesión
+
+- **FreeCAD con colores sin abrir ventanas:** `Xvfb :77 &` y `DISPLAY=:77 freecad script.py`.
+- **Vistas 3D de un diseño:** `modelos/comun/figuras3d.py` (`dibujar3d`), compartido por las figuras.
 
 - **Artefactos del corte 2D.** Una pieza partida por un hueco pasante (la placa con el pocillo) no
   tiene conexión en la sección: por eso están los puentes 3D, que vienen activados por defecto. Al

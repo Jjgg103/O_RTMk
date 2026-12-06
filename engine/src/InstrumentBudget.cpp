@@ -1,0 +1,157 @@
+#include "ortmk/InstrumentBudget.hpp"
+
+#include <cmath>
+#include <cstdio>
+#include <random>
+#include <stdexcept>
+
+#include "ortmk/Optics.hpp"
+#include "ortmk/Simulator.hpp"
+
+namespace ortmk {
+
+namespace {
+
+std::string num(double x, int dec) {
+    char buf[32];
+    std::snprintf(buf, sizeof buf, "%.*f", dec, x);
+    return buf;
+}
+
+struct Shot {
+    Profile P, R, D;
+};
+
+Shot shoot(const Simulator& sim, const Sample& s, const Conditions& c, bool noise, std::mt19937_64& rng) {
+    AcquireOptions ao;
+    ao.noise = noise;
+    return {sim.acquire(s, c, ao, rng), sim.acquire(AirSample{}, c, ao, rng), sim.dark(ao, rng)};
+}
+
+}  // namespace
+
+UncertaintyBudget instrumentUncertaintyBudget(const Instrument& nominal, const Sample& s, const InstrumentBudgetOptions& o) {
+    UncertaintyBudget b;
+    const double T = o.T_C, sq3 = std::sqrt(3.0);
+    const double l0 = nominal.lambda0_um();
+    const double n_true = s.index(l0, T).real();
+    b.n = s.index(kSodiumD_um, kReferenceT_C).real();
+    b.brix = brixFromIndex20(b.n);
+    const auto add = [&](const std::string& name, double u, const std::string& note) { b.items.push_back({name, std::fabs(u), note}); };
+    const Conditions c{T, T};
+    std::mt19937_64 rng(o.seed);
+    std::normal_distribution<double> gauss(0.0, 1.0);
+
+    // 1) Calibración: instrumentos con errores de fabricación distintos, calibrados con los patrones
+    //    (medidos con ruido); error que les queda en la muestra (medida sin ruido).
+    double sum2 = 0;
+    int okCal = 0;
+    Instrument typical = nominal;  // un instrumento calibrado, para los demás términos
+    Instrument typicalReal = nominal;
+    for (int k = 0; k < o.calibrations; ++k) {
+        Instrument real = nominal;
+        real.sensor.center_px = nominal.sensor.p0() + o.error_p0_px * gauss(rng);
+        real.prism.beta_deg = nominal.prism.beta_deg + o.error_beta_deg * gauss(rng);
+        real.lens.focal_mm = nominal.lens.focal_mm * (1.0 + o.error_focal_rel * gauss(rng));
+        const Simulator sim(real);
+        std::vector<Standard> stds;
+        for (const auto& spec : o.standards) {
+            Standard st;
+            st.sample = makeSample(spec);
+            st.conditions = c;
+            const Shot sh = shoot(sim, *st.sample, c, true, rng);
+            st.profile = sh.P;
+            st.reference = sh.R;
+            st.dark = sh.D;
+            stds.push_back(std::move(st));
+        }
+        const CalibrationResult cal = calibrate(nominal, stds, o.analysis);
+        const Refractometer rf(cal.instrument);
+        const Shot sh = shoot(sim, s, c, false, rng);
+        const Reading r = rf.analyze(sh.P, sh.R, sh.D, c, o.analysis);
+        if (!r.ok) continue;
+        const double e = r.n_T - n_true;
+        sum2 += e * e;
+        ++okCal;
+        if (k == 0) {
+            typical = cal.instrument;
+            typicalReal = real;
+        }
+    }
+    if (okCal < 2) throw std::runtime_error("incertidumbre M3: la calibración simulada no da lecturas");
+    const double rmsCal = std::sqrt(sum2 / okCal);
+    add("calibración con patrones (errores de fabricación)", rmsCal,
+        "RMS de " + std::to_string(okCal) + " instrumentos calibrados con " + std::to_string(o.standards.size()) + " patrones");
+
+    // 2) Repetibilidad: medidas repetidas con ruido en un instrumento calibrado.
+    const Simulator simT(typicalReal);
+    const Refractometer rfT(typical);
+    std::vector<double> reps;
+    for (int k = 0; k < o.repeats; ++k) {
+        const Shot sh = shoot(simT, s, c, true, rng);
+        const Reading r = rfT.analyze(sh.P, sh.R, sh.D, c, o.analysis);
+        if (r.ok) reps.push_back(r.n_T);
+    }
+    if (reps.size() < 2) throw std::runtime_error("incertidumbre M3: no se encuentra el borde con ruido");
+    double m = 0;
+    for (double v : reps) m += v;
+    m /= reps.size();
+    double v2 = 0;
+    for (double v : reps) v2 += (v - m) * (v - m);
+    add("ruido del sensor (repetibilidad)", std::sqrt(v2 / (reps.size() - 1)), std::to_string(reps.size()) + " medidas, método " + edgeMethodName(o.analysis.method));
+
+    // 3) Temperatura.
+    const double dT = 0.05;
+    const double dns = (s.index(kSodiumD_um, T + dT).real() - s.index(kSodiumD_um, T - dT).real()) / (2 * dT);
+    const double dnw = (waterIndex(kSodiumD_um, T + dT) - waterIndex(kSodiumD_um, T - dT)) / (2 * dT);
+    add("exactitud del sensor de temperatura", dnw * o.thermometer_C / sq3, "±" + num(o.thermometer_C, 2) + " °C, rectangular");
+    add("gradiente sensor–cara de medida", dns * o.gradient_C / sq3, "±" + num(o.gradient_C, 2) + " °C en la montura termostatada");
+    add("ATC: coeficiente térmico de la muestra ≠ agua", o.atc_prior * std::fabs(dnw) * std::fabs(T - kReferenceT_C) / sq3,
+        std::fabs(T - kReferenceT_C) < 1e-9 ? "se mide a 20 °C: no hay corrección" : "±" + num(100 * o.atc_prior, 0) + " % a priori");
+    {
+        // Prisma más caliente que lo que indica el sensor. Con el dn/dT del catálogo se simula así y se
+        // analiza con la T del sensor; si el vidrio no tiene datos térmicos en el catálogo, se toma una
+        // cota a priori y se propaga con la geometría: a ψ fijo (mismo píxel), n_s = n_p·sin θ(ψ, n_p).
+        const double dnp = typical.prismIndex(l0, T + 1.0) - typical.prismIndex(l0, T);
+        const std::string glass = typical.prism.glass;
+        if (std::fabs(dnp) > 1e-9) {
+            const Shot sh = shoot(simT, s, Conditions{T, T + o.prism_offset_C}, false, rng);
+            const Shot sh0 = shoot(simT, s, c, false, rng);
+            const double e = rfT.analyze(sh.P, sh.R, sh.D, c, o.analysis).n_T - rfT.analyze(sh0.P, sh0.R, sh0.D, c, o.analysis).n_T;
+            add("temperatura del prisma (±" + num(o.prism_offset_C, 2) + " °C)", e / sq3, "dn/dT del " + glass + " (catálogo) y geometría");
+        } else {
+            const double np0 = typical.prismIndex(l0, T);
+            const double psi = typical.internalToExit(std::asin(std::min(1.0, n_true / np0)), np0);
+            const double d = o.prism_dndT_prior * o.prism_offset_C;
+            const double e = (np0 + d) * std::sin(typical.exitToInternal(psi, np0 + d)) - np0 * std::sin(typical.exitToInternal(psi, np0));
+            add("temperatura del prisma (±" + num(o.prism_offset_C, 2) + " °C)", e / sq3,
+                "el catálogo no tiene dn/dT del " + glass + ": ±" + num(o.prism_dndT_prior * 1e6, 0) + "·10⁻⁶/K a priori");
+        }
+    }
+
+    // 4) Longitud de onda central del filtro: los patrones se calibran con su índice a λ0, así que
+    //    queda la diferencia de dispersión entre la muestra y el agua.
+    {
+        const double l1 = l0 + o.wavelength_tol_nm * 1e-3;
+        const double ds = s.index(l1, T).real() - s.index(l0, T).real();
+        const double dw = waterIndex(l1, T) - waterIndex(l0, T);
+        // Si el modelo de la muestra usa la dispersión del agua (sacarosa), la diferencia no se ve: a priori.
+        const bool prior = std::fabs(ds - dw) < 1e-3 * std::fabs(dw);
+        add("longitud de onda del filtro", (prior ? o.dispersion_prior * dw : ds - dw) / sq3,
+            "±" + num(o.wavelength_tol_nm, 1) + " nm; la calibración corrige la parte del agua" +
+                (prior ? "; dispersión de la muestra ±" + num(100 * o.dispersion_prior, 0) + " % de la del agua a priori" : ""));
+    }
+
+    double s2 = 0;
+    for (const auto& i : b.items) s2 += i.u_n * i.u_n;
+    b.u_n = std::sqrt(s2);
+    b.U_n = 2 * b.u_n;
+    const double dB = 0.5;
+    const double nb = std::isfinite(b.brix) ? b.brix : 0.0;
+    const double dndB = (sucroseIndex20(nb + dB) - sucroseIndex20(std::max(0.0, nb - dB))) / (nb + dB - std::max(0.0, nb - dB));
+    b.u_brix = b.u_n / dndB;
+    b.U_brix = 2 * b.u_brix;
+    return b;
+}
+
+}  // namespace ortmk

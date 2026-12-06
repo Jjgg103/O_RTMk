@@ -12,6 +12,7 @@
 #include "ortmk/LaserOptics.hpp"
 #include "ortmk/Thermal.hpp"
 #include "ortmk/Instrument.hpp"
+#include "ortmk/InstrumentBudget.hpp"
 #include "ortmk/Json.hpp"
 #include "ortmk/Numerics.hpp"
 #include "ortmk/Optics.hpp"
@@ -680,6 +681,20 @@ TEST(puentes_3d_unen_las_mitades_de_la_placa) {
     const double without = spread(false), with = spread(true);
     CHECK(without > 3.0);
     CHECK(with < 0.5 * without);
+}
+
+TEST(m3_presupuesto_instrumento_de_referencia) {
+    InstrumentBudgetOptions o;
+    o.calibrations = 4;
+    o.repeats = 10;
+    const UncertaintyBudget b = instrumentUncertaintyBudget(defaultInstrument(), *makeSample("sacarosa:20"), o);
+    CHECK(b.items.size() == 7);
+    CHECK(b.U_brix > 0.005 && b.U_brix < 0.1);
+    for (const auto& i : b.items) CHECK(std::isfinite(i.u_n));
+    // Medir lejos de 20 °C añade el término de la ATC.
+    o.T_C = 30;
+    const UncertaintyBudget c = instrumentUncertaintyBudget(defaultInstrument(), *makeSample("sacarosa:20"), o);
+    CHECK(c.items[4].u_n > 1e-5);
 }
 
 int main() {

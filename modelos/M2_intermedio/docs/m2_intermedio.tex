@@ -1,0 +1,275 @@
+% O_RTMk — Modelo M2 (intermedio): sensor de línea y control de temperatura con Peltier.
+% Compilar con pdfLaTeX (dos veces):  pdflatex m2_intermedio.tex
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{babel}
+\babelprovide[import,main,hyphenrules=spanish nohyphenation]{spanish}
+
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage{listings}
+\usepackage{microtype}
+\usepackage[hyphens]{url}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\emergencystretch}{3em}
+\newcommand{\archivo}[1]{\texttt{\hyphenchar\font=`\-\relax #1}}
+\newcommand{\dd}{\mathrm{d}}
+\graphicspath{{figuras/}}
+\lstset{basicstyle=\ttfamily\small, columns=fullflexible, keepspaces=true, breaklines=true,
+  frame=single, framerule=0.3pt, rulecolor=\color{gray!60}, backgroundcolor=\color{gray!6},
+  extendedchars=true, inputencoding=utf8,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1 {°}{{\textdegree}}1
+           {→}{{$\to$}}1 {θ}{{$\theta$}}1 {σ}{{$\sigma$}}1 {≈}{{$\approx$}}1 {–}{{--}}1
+           {·}{{$\cdot$}}1 {²}{{$^2$}}1 {³}{{$^3$}}1 {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1}
+
+\usepackage{longtable}
+
+\title{\textbf{O\_RTMk — Modelo M2 (intermedio)}\\[4pt]
+  \large Sensor de línea y temperatura estabilizada con Peltier:\\
+  estudio de coste y de prestaciones calculado por el motor a partir del CAD}
+\author{Juan José García Gil\thanks{Desarrollado con la ayuda de Claude (Anthropic), un asistente
+  de inteligencia artificial, a través de Claude Code.}}
+\date{Diciembre de 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+% =====================================================================================
+\section{Qué es este documento}
+
+El M2 no se va a fabricar todavía. Es un estudio de coste: con la misma herramienta que el M1
+(CAD en FreeCAD, exportado a \archivo{diseno.json} y calculado por el motor del proyecto), responde
+a dos preguntas:
+\begin{enumerate}
+  \item ¿Cuánto cuesta fabricar una unidad desde cero, sin contar lo que ya se tenga en casa?
+  \item ¿Qué precisión se gana a cambio, y qué aporta cada pieza?
+\end{enumerate}
+Por eso faltan la guía de montaje, las plantillas y el firmware, y los precios son de catálogo y
+de tiendas online en diciembre de 2026, con IVA y sin envío: estimaciones, no presupuestos.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lrrr}
+\toprule
+Modelo & Coste (€) & Típico (€) & $U(k=2)$ (°Bx) \\
+\midrule
+M1 — mínimo (regla leída a ojo) & 24--44 & 34 & $\pm 1{,}5$ \\
+M2 completo (sensor + Peltier) & 112--215 & 164 & $\pm 0{,}10$ \\
+M2 sin Peltier (sensor + NTC calibrada) & 94--177 & 136 & $\pm 0{,}11$ \\
+M3 — completo (referencia) & 328--941 & 634 & $\pm 0{,}02$ \\
+\bottomrule
+\end{tabular}
+\caption{Coste y prestaciones de los modelos. $U(k=2)$: incertidumbre expandida de una medida de
+sacarosa al 20~\% (\archivo{ortmk incertidumbre}).}
+\end{table}
+
+El M2 cuesta unas cinco veces lo que el M1 y divide la incertidumbre por quince: es el salto que
+más rinde. El M3 cuesta otras cuatro veces más para dividirla por cinco.
+
+% =====================================================================================
+\section{Qué cambia respecto al M1}
+
+La óptica es la del M1: puntero láser de 650~nm, varilla de vidrio que abre el haz en abanico,
+prisma equilátero de BK7 de 25~mm y muestra en el pocillo de una placa de aluminio. Los cambios
+son:
+\begin{description}[style=nextline]
+  \item[Sensor de línea TCD1304] (3648 píxeles de 8~µm, 29,2~mm) en lugar de la pantalla con
+    regla. La disposición del CAD lo coloca a 45,8~mm del prisma, a la distancia en la que el
+    intervalo $n = 1{,}323$--$1{,}484$ (0--78~°Bx) ocupa toda la fila. Un microcontrolador lo lee
+    con un ADC de 12 bits.
+  \item[Motor de vibración] de móvil, pegado al soporte de la varilla. Mueve la varilla unas
+    micras para que el moteado del láser cambie en cada lectura y se promedie al acumular 16.
+  \item[NTC de 10~k$\Omega$ calibrada] a $\pm 0{,}1$~°C, en un taladro lateral de la placa.
+  \item[Versión completa:] una Peltier TEC1-03104 de $20\times 20$~mm bajo la placa, con
+    disipador y ventilador encima, controlada por un PID que lee la NTC (consigna de 20~°C,
+    $\pm 6$~W). Dos mejillas de aluminio abrazan las caras triangulares del prisma, que no son
+    ópticas, para que siga a la placa.
+\end{description}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{m2_3d_conjunto.pdf}
+\caption{El M2 en el CAD (\archivo{cad/M2\_intermedio.FCStd}, 18 piezas). La disposición
+comprueba que ninguna pieza se solape.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{m2_geometria.pdf}
+\caption{Sección por el plano de incidencia con el abanico láser hasta el sensor (sacarosa al
+20~\%, 20~°C). Los rayos rojos llegan al sensor; los naranjas, más allá del ángulo crítico, se
+refractan hacia la muestra.}
+\end{figure}
+
+% =====================================================================================
+\section{Lista de materiales}
+
+Cada partida tiene precio mínimo y máximo (\archivo{costes.json}); el típico es la media. Las
+partidas marcadas con una versión solo cuentan en ella.
+
+{\small
+\input{figuras/tabla_partidas_m2.tex}
+}
+
+Lo que más pesa es la detección (45--78~€: el sensor, su placa y el microcontrolador) y, en la
+versión completa, la temperatura (25--54~€: Peltier, disipador, ventilador, puente H, NTC y
+mejillas). Dos supuestos mueven mucho el total:
+\begin{itemize}
+  \item El sensor se presupuesta como chip suelto con una placa propia. Montado en un módulo USB
+    comercial cuesta 110--150~€, lo que sube el M2 en unos 70~€.
+  \item El prisma es de calidad óptica económica (8--15~€). Uno de catálogo óptico costaría
+    80--120~€.
+\end{itemize}
+No se incluyen herramientas, ordenador, horas de diseño ni la programación del firmware. El
+montaje se estima en 10--20~h.
+
+% =====================================================================================
+\section{Lectura del borde con el sensor}
+
+El motor simula el sensor con 60\,001 rayos: perfil de la muestra y de una referencia con aire,
+desenfoque de 1,5~px, señal al 60~\% del pozo, ruido de disparo, de lectura y de oscuridad,
+moteado del láser (contraste 3~\%, grano de 3~px) y 16 lecturas promediadas. El borde es el
+máximo del gradiente del cociente muestra/referencia, buscado en dos pasadas: una gruesa con
+suavizado ancho para no confundirse con el moteado y otra fina en $\pm 80$~px.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{m2_cociente.pdf}
+\caption{Cociente muestra/referencia cerca del borde, con y sin ruido (\archivo{ortmk detector},
+200 ensayos). La desviación del borde es de unas 0,6--0,7~px, es decir, unos
+$4\cdot 10^{-5}$ en índice.}
+\end{figure}
+
+El borde detectado queda unos 2~px antes del ángulo crítico porque la transición tiene anchura
+(unos 27~px). Ese sesgo es casi igual para el agua y para la muestra, así que el cero con agua lo
+cancela. Sin el motor de vibración el moteado queda fijo, no se promedia, y la desviación sube a
+unos $\pm 8$~px.
+
+% =====================================================================================
+\section{Temperatura}
+
+El modelo térmico es el del M1 (volúmenes finitos en la sección $y=0$), con tres añadidos:
+\begin{itemize}
+  \item \textbf{Peltier:} la cara fría da a la placa la potencia $P$ que pide el PID; la caliente
+    entrega al disipador $P + |P|/\mathrm{COP}$, con COP $= 0{,}6$.
+  \item \textbf{Mejillas:} un acoplamiento entre las caras $\pm y$ del prisma y la placa, con
+    resistencia de contacto.
+  \item \textbf{Puentes 3D:} el pocillo pasante parte la placa en dos en la sección, pero en 3D
+    las dos mitades están unidas alrededor del pocillo; el modelo las acopla. (Este añadido
+    también corrigió el M1: el tiempo con muestra de nevera pasó de 104 a 110~s.)
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{m2_termico.pdf}
+\caption{Muestra de nevera (8~°C) con el PID a 20~°C (\archivo{escenario\_m2.json}). Izquierda:
+cara de medida y lectura de la NTC. Derecha: calor que la Peltier mete en la placa (negativo:
+enfría).}
+\end{figure}
+
+Con 28~°C de ambiente el disipador está a 31~°C y la cara de medida se queda 0,7~°C por encima de
+la NTC (2,1~°C sin mejillas). Con 22~°C, la diferencia baja a 0,03~°C. La Peltier llega a
+consumir 10~W eléctricos y la temperatura oscila 0,03~°C. Ese gradiente de 0,7~°C es el término
+térmico del presupuesto.
+
+% =====================================================================================
+\section{Incertidumbre}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{m2_incertidumbre.pdf}
+\caption{Contribuciones a $u(n)$ para sacarosa al 20~\%. M1 a 22~°C con la regla; M2 completo con
+28~°C de ambiente (gradiente de 0,7~°C), cero con agua y patrón de sacarosa.}
+\end{figure}
+
+En el M1 manda la lectura de la regla a ojo. En el M2, una vez que el sensor la sustituye, quedan
+tres términos parecidos, de unos $4\cdot 10^{-5}$ cada uno:
+\begin{enumerate}
+  \item \textbf{La dispersión de la muestra.} El láser es de 650~nm y el °Brix se define a
+    589~nm. El motor pasa de una a otra con la dispersión del agua y supone que la de la muestra
+    puede diferir en un 5~\% (con patrón de sacarosa; sin él, un 20~\%). Un láser de 589~nm
+    eliminaría el término, pero cuesta mucho más.
+  \item \textbf{El ruido del sensor}, en la muestra y en el cero con agua.
+  \item \textbf{El gradiente} entre la NTC y la cara de medida.
+\end{enumerate}
+
+% =====================================================================================
+\section{Qué aporta cada pieza}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{m2_costes.pdf}
+\caption{Izquierda: coste frente a incertidumbre de los modelos (las barras van del mínimo al
+máximo). Derecha: $U(k=2)$ del M2 quitando una cosa cada vez.}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lrr}
+\toprule
+Cambio respecto al M2 completo & $U(k=2)$ (°Bx) & Ahorro (€) \\
+\midrule
+Ninguno (28~°C de ambiente) & 0,10 & --- \\
+Ambiente a 22~°C & 0,09 & --- \\
+Sin Peltier (NTC calibrada, medida a 28~°C con ATC) & 0,11 & 18--38 \\
+Sin mejillas en el prisma & 0,16 & 3--6 \\
+Sin patrón de sacarosa (solo cero con agua) & 0,25 & 10--18 \\
+Sin motor de vibración & 0,70 & 1--2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{El motor de vibración} es lo que más rinde: 1--2~€ dividen la incertidumbre por
+    siete.
+  \item \textbf{El patrón de sacarosa} pesado reduce la dispersión supuesta del 20 al 5~\%.
+  \item \textbf{La Peltier} aporta poco con sacarosa, porque la compensación de temperatura (ATC)
+    con el coeficiente del agua le va bien. Gana importancia con muestras cuyo coeficiente
+    térmico no se conoce, o para medir siempre a 20~°C sin corregir. Si solo se mide sacarosa, el
+    M2 sin Peltier es la opción más equilibrada.
+\end{itemize}
+
+% =====================================================================================
+\section{Cómo reproducir las cifras}
+
+\begin{lstlisting}
+freecad modelos/M2_intermedio/cad/m2_cad.py                  # CAD (con colores)
+ORTMK_FCSTD=modelos/M2_intermedio/cad/M2_intermedio.FCStd freecadcmd modelos/comun/exportar_diseno.py
+B=engine/cmake-build-release/ortmk; D=modelos/M2_intermedio/diseno.json
+$B detector --diseno $D --muestra sacarosa:20 --T 20
+$B termico --diseno $D --escenario modelos/M2_intermedio/escenario_m2.json
+$B incertidumbre --diseno $D --muestra sacarosa:20 --T 20 --gradiente 0.7
+python3 modelos/comparativa_costes.py --md --csv               # tabla de costes
+python3 modelos/M2_intermedio/docs/figuras/generar_figuras_m2.py
+\end{lstlisting}
+
+% =====================================================================================
+\section{Limitaciones}
+
+\begin{itemize}
+  \item Los precios son estimaciones de catálogo y de tiendas online; los del sensor y la óptica
+    varían mucho según el proveedor.
+  \item Los parámetros electrónicos del TCD1304 (pozo, ruido, oscuridad) son valores típicos de
+    la hoja de datos; no se ha medido ninguno.
+  \item La óptica y el calor se resuelven en 2D; las mejillas y los puentes 3D son acoplamientos
+    aproximados.
+  \item La Peltier usa un COP fijo; en la realidad depende de la diferencia de temperatura entre
+    caras y de la corriente.
+  \item La sacarosa usa la dispersión y el $\dd n/\dd T$ del agua; la incertidumbre lo compensa
+    con términos a priori.
+\end{itemize}
+
+\end{document}

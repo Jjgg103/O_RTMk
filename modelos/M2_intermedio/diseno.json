@@ -16653,7 +16653,7 @@
    "material": "peltier_modulo",
    "color": "#eef0f2",
    "alfa": 1.0,
-   "descripcion": "Módulo Peltier de 20×20×3.6 mm (p. ej. TES1-03104) con pasta térmica: bombea calor entre la placa y el disipador",
+   "descripcion": "Módulo Peltier de 20×20×3.6 mm (p. ej. TEC1-03104) con pasta térmica: bombea calor entre la placa y el disipador",
    "vertices": [
     [
      19.0,
