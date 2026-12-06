@@ -68,6 +68,24 @@ ThermalMaterial thermalMaterial(const std::string& name) {
         m.name = name;
         return m;
     }
+    // Muestras del catálogo: propiedades del agua mezcladas con las del soluto por fracción en masa.
+    for (const auto& e : sampleCatalog()) {
+        if (name.rfind(e.key, 0) != 0) continue;
+        const auto colon = name.find(':');
+        const double c = e.quantity.empty() ? 0.0 : (colon == std::string::npos ? e.c_default : std::stod(name.substr(colon + 1)));
+        const double w = std::clamp(e.w_offset + e.w_per_c * c, 0.0, 1.0);
+        struct P { double k, rho, c; };
+        const P water{0.598, 998, 4182};
+        P sol = water;
+        if (e.thermal == "etanol") sol = {0.167, 789, 2440};
+        else if (e.thermal == "glicerina") sol = {0.285, 1261, 2430};
+        else if (e.thermal == "miel") sol = {0.40, 1590, 1250};       // azúcares de la miel (miel al 18 %: k ≈ 0,5, c ≈ 2,4 kJ/kgK)
+        else if (e.thermal == "aceite") sol = {0.17, 915, 1970};
+        else if (e.key == "glucosa") sol = {0.33, 1540, 1250};
+        else sol = {0.60, 2160, 870};                                    // sales
+        const double rho = 1.0 / ((1 - w) / water.rho + w / sol.rho);
+        return ThermalMaterial{name, (1 - w) * water.k + w * sol.k, rho, (1 - w) * water.c + w * sol.c, 0.95};
+    }
     std::string known;
     for (const auto& m : thermalCatalog()) known += (known.empty() ? "" : ", ") + m.name;
     throw std::runtime_error("material térmico desconocido «" + name + "» (" + known + ", agua, sacarosa:<°Bx>)");
@@ -95,8 +113,9 @@ ThermalScenario ThermalScenario::fromJson(const json::Value& v) {
     s.snapshots = v.getInt("instantaneas", s.snapshots);
     s.sample = v.getString("muestra", s.sample);
     if (const auto* t = v.find("T_muestra_C"); t && t->isNumber()) s.T_sample0 = t->asNumber();
-    if (const auto* ti = v.find("T_inicial_C"))
-        for (const auto& [k, x] : ti->members()) s.T_initial[k] = x.asNumber();
+    for (const char* key : {"T_inicial_C", "T_iniciales_C"})
+        if (const auto* ti = v.find(key))
+            for (const auto& [k, x] : ti->members()) s.T_initial[k] = x.asNumber();
     s.lid = v.getBool("tapa", s.lid);
     s.evaporation = v.getBool("evaporacion", s.evaporation);
     s.radiation = v.getBool("radiacion", s.radiation);
@@ -121,8 +140,9 @@ ThermalScenario ThermalScenario::fromJson(const json::Value& v) {
                 h.z0 = std::min(r->items()[1].asNumber(), r->items()[3].asNumber());
                 h.z1 = std::max(r->items()[1].asNumber(), r->items()[3].asNumber());
             }
-            if (h.type != "temperatura" && h.type != "potencia" && h.type != "flujo")
-                throw std::runtime_error("fuente de calor: tipo desconocido «" + h.type + "» (temperatura, potencia, flujo)");
+            if (h.type != "temperatura" && h.type != "potencia" && h.type != "flujo" && h.type != "disipador")
+                throw std::runtime_error("fuente de calor: tipo desconocido «" + h.type + "» (temperatura, potencia, flujo, disipador)");
+            if (h.type == "disipador" && !(h.value > 0)) throw std::runtime_error("fuente «disipador»: la resistencia térmica debe ser > 0 K/W");
             s.sources.push_back(h);
         }
     if (const auto* mj = v.find("mejillas"))
@@ -133,6 +153,12 @@ ThermalScenario ThermalScenario::fromJson(const json::Value& v) {
     s.bridges_3d = v.getBool("puentes_3d", s.bridges_3d);
     s.control = v.getBool("control", s.control);
     s.control_from_s = v.get("control_desde_s", s.control_from_s);
+    if (const auto* el = v.find("electronica"))
+        for (const auto& e : el->items()) s.electronics.emplace_back(e.getString("nombre", "?"), e.get("W", 0.0));
+    s.air_rise_K_W = v.get("calentamiento_aire_K_W", s.air_rise_K_W);
+    s.other_consumption_W = v.get("otro_consumo_W", s.other_consumption_W);
+    s.air_tau_s = v.get("retardo_aire_s", s.air_tau_s);
+    s.supply_V = v.get("tension_fuente_V", s.supply_V);
     s.thermometer_location = v.getString("termometro_en", s.thermometer_location);
     s.thermometer_offset_C = v.get("sesgo_termometro_C", s.thermometer_offset_C);
     if (!(s.dt_s > 0) || !(s.duration_s > 0) || !(s.dx_mm > 0)) throw std::runtime_error("escenario: paso, duración y malla deben ser > 0");
@@ -154,6 +180,11 @@ json::Value ThermalScenario::toJson() const {
     v["evaporacion"] = evaporation;
     v["radiacion"] = radiation;
     v["absorcion_laser_muestra"] = laser_absorptance;
+    if (!T_initial.empty()) {
+        json::Value ti = json::Value::object();
+        for (const auto& [k, x] : T_initial) ti[k] = x;
+        v["T_iniciales_C"] = ti;
+    }
     json::Value rc = json::Value::object();
     for (const auto& [k, x] : contact_resistance) rc[k] = x;
     v["resistencias_contacto_m2K_W"] = rc;
@@ -183,6 +214,20 @@ json::Value ThermalScenario::toJson() const {
     v["puentes_3d"] = bridges_3d;
     v["control"] = control;
     v["control_desde_s"] = control_from_s;
+    if (!electronics.empty()) {
+        json::Value el = json::Value::array();
+        for (const auto& [n, w] : electronics) {
+            json::Value e = json::Value::object();
+            e["nombre"] = n;
+            e["W"] = w;
+            el.push(e);
+        }
+        v["electronica"] = el;
+    }
+    v["calentamiento_aire_K_W"] = air_rise_K_W;
+    v["otro_consumo_W"] = other_consumption_W;
+    v["retardo_aire_s"] = air_tau_s;
+    v["tension_fuente_V"] = supply_V;
     v["termometro_en"] = thermometer_location;
     v["sesgo_termometro_C"] = thermometer_offset_C;
     return v;
@@ -194,7 +239,13 @@ ThermalResult simulateThermal(const Design& d, const ThermalScenario& sc) {
     R.scenario = sc;
     R.sample = sc.sample;
     const SamplePtr sample = makeSample(sc.sample);
-    const double Ta = sc.T_ambient;
+    // Aire alrededor de la óptica: ambiente + calentamiento por la electrónica (ya en régimen al empezar,
+    // porque la electrónica se enciende antes de poner la muestra). Las pérdidas del driver se añaden en
+    // cada paso con el retardo del aire.
+    double Pstatic = 0;
+    for (const auto& e : sc.electronics) Pstatic += e.second;
+    R.electronics_W = Pstatic;
+    double Ta = sc.T_ambient + sc.air_rise_K_W * Pstatic;
 
     // Piezas y materiales.
     std::vector<const DesignPart*> parts;
@@ -421,7 +472,10 @@ ThermalResult simulateThermal(const Design& d, const ThermalScenario& sc) {
     double ctrlCtot = 0, sinkCtot = 0;
     for (int c : ctrlCells) ctrlCtot += C[c];
     for (int c : sinkCells) sinkCtot += C[c];
-    double integ = 0, prevErr = 0, ctrlP = 0, ctrlElec = 0;
+    double integ = 0, prevErr = 0, ctrlP = 0, ctrlElec = 0, ctrlI = 0, driverLoss = 0, sinkW = 0;
+    double lastElec = 0, lastPumped = 0, lastDriver = 0, lastSink = 0;
+    int lastN = 0, lastSat = 0;
+    bool ctrlSat = false;
     bool firstCtrl = true;
 
     // Mejillas: conductancia de cada celda abrazada con la pieza a la que van unidas (pasta + medio
@@ -521,7 +575,8 @@ ThermalResult simulateThermal(const Design& d, const ThermalScenario& sc) {
         aw = xw;
     }
     const double hmass = sc.h_conv / (kRhoAir * kCpAir * std::pow(kLewis, 2.0 / 3.0));  // m/s
-    const double rhoVapAir = sc.relative_humidity * saturationPressure(Ta) / (kRv * TaK);
+    // Humedad absoluta del aire de la habitación (calentarlo no le añade vapor).
+    const double rhoVapAir = sc.relative_humidity * saturationPressure(sc.T_ambient) / (kRv * (sc.T_ambient + 273.15));
     const auto evapFlux = [&](double Ts) {  // W/m²
         const double rhoVapS = aw * saturationPressure(Ts) / (kRv * (Ts + 273.15));
         return std::max(0.0, hmass * (rhoVapS - rhoVapAir) * kLv);
@@ -623,6 +678,7 @@ ThermalResult simulateThermal(const Design& d, const ThermalScenario& sc) {
         // Fuentes activas.
         std::fill(srcW.begin(), srcW.end(), 0.0);
         std::fill(fixed.begin(), fixed.end(), 0);
+        sinkW = 0;
         for (const auto& a : srcs) {
             const auto& s = *a.src;
             if (t <= s.t_on || t > s.t_off) continue;
@@ -631,6 +687,15 @@ ThermalResult simulateThermal(const Design& d, const ThermalScenario& sc) {
                     fixed[c] = 1;
                     fixedT[c] = s.value;
                 }
+            } else if (s.type == "disipador") {
+                double Ctot = 0, Tm = 0;
+                for (int c : a.cells) {
+                    Ctot += C[c];
+                    Tm += C[c] * T[c];
+                }
+                const double q = (Tm / Ctot - Ta) / s.value;  // W que se llevan las aletas al aire
+                sinkW += q;
+                for (int c : a.cells) srcW[c] -= q * C[c] / Ctot;
             } else if (s.type == "potencia") {
                 double Ctot = 0;
                 for (int c : a.cells) Ctot += C[c];
@@ -651,12 +716,53 @@ ThermalResult simulateThermal(const Design& d, const ThermalScenario& sc) {
                 ctrlP = std::clamp(unsat, d.control.p_min_W, d.control.p_max_W);
                 if (unsat == ctrlP || (unsat > ctrlP && err < 0) || (unsat < ctrlP && err > 0)) integ += err * dt;
             }
-            for (int c : ctrlCells) srcW[c] += ctrlP * C[c] / ctrlCtot;
-            if (peltier) {
+            ctrlI = 0;
+            ctrlSat = false;
+            if (peltier && d.control.tec_imax_A > 0) {
+                // Modelo físico del módulo: la cara que recibe el calor bombeado está a Th y la otra a Tc.
+                // Qc = S·I·Tc − ½·I²·R (calor que se saca de la cara fría), Qh = S·I·Th + ½·I²·R,
+                // P = Qh − Qc = S·I·(Th − Tc) + I²·R. La conducción entre caras la hace la malla.
+                double Tp = 0, Ts = 0;
+                for (int c : ctrlCells) Tp += C[c] * T[c];
+                for (int c : sinkCells) Ts += C[c] * T[c];
+                Tp = Tp / ctrlCtot + 273.15;
+                Ts = Ts / sinkCtot + 273.15;
+                const auto& cs = d.control;
+                const double S = cs.tec_vmax_V / cs.tec_th_K;
+                const double Rm = cs.tec_vmax_V * (cs.tec_th_K - cs.tec_dtmax_K) / (cs.tec_imax_A * cs.tec_th_K);
+                const double Vlim = cs.v_limit_V > 0 ? cs.v_limit_V : cs.tec_vmax_V;
+                const bool cooling = ctrlP < 0;
+                const double Th = cooling ? Ts : Tp, Tc = cooling ? Tp : Ts;
+                const double Q = std::fabs(ctrlP);
+                double I;
+                if (cooling) {
+                    const double disc = S * S * Tc * Tc - 2 * Rm * Q;
+                    I = disc >= 0 ? (S * Tc - std::sqrt(disc)) / Rm : S * Tc / Rm;
+                    if (disc < 0) ctrlSat = true;
+                } else {
+                    I = (-S * Th + std::sqrt(S * S * Th * Th + 2 * Rm * Q)) / Rm;
+                }
+                const double Imax = std::min(cs.tec_imax_A, std::max(0.0, (Vlim - S * (Th - Tc)) / Rm));
+                if (I > Imax) {
+                    I = Imax;
+                    ctrlSat = true;
+                }
+                const double Qc = S * I * Tc - 0.5 * I * I * Rm, Qh = S * I * Th + 0.5 * I * I * Rm;
+                const double qPlate = cooling ? -Qc : Qh;      // calor que entra en la placa
+                const double qSink = cooling ? Qh : -Qc;       // calor que entra en el disipador
+                for (int c : ctrlCells) srcW[c] += qPlate * C[c] / ctrlCtot;
+                for (int c : sinkCells) srcW[c] += qSink * C[c] / sinkCtot;
+                ctrlElec = Qh - Qc;
+                ctrlI = I;
+                ctrlP = qPlate;
+                driverLoss = I * I * cs.r_driver_ohm;
+            } else if (peltier) {
+                for (int c : ctrlCells) srcW[c] += ctrlP * C[c] / ctrlCtot;
                 const double elec = std::fabs(ctrlP) / std::max(1e-3, d.control.cop);
                 ctrlElec = elec;
                 for (int c : sinkCells) srcW[c] += (-ctrlP + elec) * C[c] / sinkCtot;
             } else {
+                for (int c : ctrlCells) srcW[c] += ctrlP * C[c] / ctrlCtot;
                 ctrlElec = std::max(0.0, ctrlP);
             }
         }
@@ -815,7 +921,24 @@ ThermalResult simulateThermal(const Design& d, const ThermalScenario& sc) {
             if (useControl) {
                 R.control_W.push_back(ctrlP);
                 R.control_elec_W.push_back(ctrlElec);
+                R.control_I_A.push_back(ctrlI);
             }
+            R.T_air.push_back(round3(Ta));
+        }
+        // Estadística del último 20 % (en cada paso, no solo en los registrados).
+        if (step > 0.8 * steps) {
+            ++lastN;
+            lastElec += ctrlElec;
+            lastPumped += std::fabs(ctrlP);
+            lastDriver += driverLoss;
+            lastSink += sinkW;
+            if (ctrlSat || ctrlP <= d.control.p_min_W + 1e-9 || ctrlP >= d.control.p_max_W - 1e-9) ++lastSat;
+        }
+        R.control_I_peak_A = std::max(R.control_I_peak_A, ctrlI);
+        // El aire alrededor de la óptica sigue al calor de la electrónica con su retardo.
+        {
+            const double target = sc.T_ambient + sc.air_rise_K_W * (Pstatic + driverLoss);
+            Ta = target + (Ta - target) * std::exp(-dt / std::max(1e-6, sc.air_tau_s));
         }
         if (step % snapEvery == 0 || step == steps) {
             if (R.snapshot_t.empty() || R.snapshot_t.back() < t - 1e-9) {
@@ -850,6 +973,16 @@ ThermalResult simulateThermal(const Design& d, const ThermalScenario& sc) {
         }
         R.T_contact_spread_last = R.t.size() > k0 ? mx - mn : 0.0;
         R.control_mean_last_W = R.t.size() > k0 ? sumP / static_cast<double>(R.t.size() - k0) : 0.0;
+        if (lastN > 0) {
+            R.control_elec_mean_last_W = lastElec / lastN;
+            R.control_cop_last = lastElec > 0 ? lastPumped / lastElec : 0.0;
+            R.control_saturated_frac = static_cast<double>(lastSat) / lastN;
+            R.driver_loss_mean_last_W = lastDriver / lastN;
+            R.sink_removed_last_W = lastSink / lastN;
+        }
+        R.T_air_last_C = Ta;
+        for (std::size_t q = 0; q < R.parts.size(); ++q)
+            if (R.parts[q].role == d.control.sink_role && !R.part_mean_T[q].empty()) R.sink_T_last_C = R.part_mean_T[q].back();
     }
     return R;
 }
@@ -927,6 +1060,37 @@ json::Value ThermalResult::toJson(bool include_snapshots) const {
         c["potencia_electrica_max_W"] = control_elec_peak_W;
         c["potencia_media_final_W"] = control_mean_last_W;
         c["oscilacion_T_contacto_final_C"] = T_contact_spread_last;
+        if (!control_I_A.empty() && control_I_peak_A > 0) {
+            c["corriente_A"] = Value::array(control_I_A);
+            c["corriente_max_A"] = control_I_peak_A;
+            c["eficiencia_final"] = control_cop_last;
+            c["fraccion_saturada_final"] = control_saturated_frac;
+        }
+        c["potencia_electrica_media_final_W"] = control_elec_mean_last_W;
+        c["T_disipador_final_C"] = sink_T_last_C;
+        c["calor_disipador_final_W"] = sink_removed_last_W;
+    }
+    // Balance eléctrico y calor de la electrónica.
+    {
+        Value& b = v["electronica"];
+        Value lst = Value::array();
+        for (const auto& [n, w] : scenario.electronics) {
+            Value e = Value::object();
+            e["nombre"] = n;
+            e["W"] = w;
+            lst.push(e);
+        }
+        b["componentes"] = lst;
+        b["electronica_W"] = electronics_W;
+        b["otro_consumo_W"] = scenario.other_consumption_W;
+        b["perdidas_driver_W"] = driver_loss_mean_last_W;
+        b["peltier_W"] = control_elec_mean_last_W;
+        const double tot = electronics_W + scenario.other_consumption_W + driver_loss_mean_last_W + control_elec_mean_last_W;
+        b["total_W"] = tot;
+        b["corriente_fuente_A"] = tot / scenario.supply_V;
+        b["T_aire_optica_C"] = T_air_last_C;
+        b["calentamiento_aire_C"] = T_air_last_C - scenario.T_ambient;
+        b["serie_T_aire_C"] = Value::array(T_air);
     }
     if (include_snapshots) {
         Value& sn = v["instantaneas"];

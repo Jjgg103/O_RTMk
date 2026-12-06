@@ -27,22 +27,23 @@ medida, nD20 compensado (ATC) y °Brix (ICUMSA).
 | Modelo | Qué es | Estado |
 |---|---|---|
 | **M1 — mínimo** (24–44 €, ±1,5 °Bx) | Puntero láser 650 nm + varilla de vidrio (abanico) + prisma N-BK7 + muestra en un pocillo de una placa de aluminio + regla en una pantalla. Sin control de temperatura: termómetro de sonda ±1 °C y ATC | hecho |
-| **M2 — intermedio** (99–223 €, ±0,10 °Bx) | La óptica del M1 con un sensor de línea TCD1304 en lugar de la regla, NTC calibrada y, en la versión completa, Peltier + PID | CAD, motor, electrónica, montaje, plantillas, costes y PDF |
+| **M2 — intermedio** (99–235 €, ±0,10 °Bx) | La óptica del M1 con un sensor de línea TCD1304 en lugar de la regla, NTC calibrada y, en la versión completa, Peltier + PID | CAD, motor, electrónica, montaje, plantillas, costes y PDF |
 | M3 — completo (328–941 €, ±0,02 °Bx) | El diseño de referencia descrito arriba (TCD1304, LED 589 nm, N-SF11, termostatado) | CAD, electrónica, motor (incertidumbre) y costes |
 
 Los modelos son, por ahora, un **estudio de coste**: cuánto cuesta fabricar cada uno y qué se gana.
 `python3 modelos/comparativa_costes.py --md --csv` suma las listas de materiales y escribe
 `modelos/comparativa_costes.md`:
 
-| Modelo | Coste (€) | Típico (€) | U(k=2) °Bx | Montaje (h) |
-|---|---|---|---|---|
-| M1 — mínimo | 24–44 | 34 | ±1,50 | 3–5 |
-| M2 completo (detector + Peltier) | 117–223 | 170 | ±0,10 | 10–20 |
-| M2 sin Peltier (detector + NTC calibrada) | 99–185 | 142 | ±0,11 | 10–20 |
-| M3 — completo | 328–941 | 634 | ±0,02 | 20–40 |
+| Modelo | Coste (€) | Típico (€) | Coste (COP) | Típico (COP) | U(k=2) °Bx | Montaje (h) |
+|---|---|---|---|---|---|---|
+| M1 — mínimo | 24–44 | 34 | 89.000–166.000 | 128.000 | ±1,50 | 3–5 |
+| M2 completo (detector + Peltier) | 127–235 | 181 | 480.000–888.000 | 684.000 | ±0,10 | 10–20 |
+| M2 sin Peltier (detector + NTC calibrada) | 99–185 | 142 | 374.000–699.000 | 537.000 | ±0,11 | 10–20 |
+| M3 — completo | 328–941 | 634 | 1.240.000–3.557.000 | 2.398.000 | ±0,02 | 20–40 |
 
 Son precios estimados (2026-12, con IVA y sin envío) de tiendas online y catálogos, no presupuestos
-de proveedor.
+de proveedor. Los pesos colombianos son una conversión directa a 3.780 COP/€ (`modelos/tipo_cambio.json`);
+comprando en Colombia, el envío, el arancel y el IVA del 19 % pueden cambiar bastante la cifra.
 
 En el M1 **el motor hace las cuentas sobre el CAD**: `exportar_diseno.py` corta cada pieza de
 FreeCAD por el plano de incidencia y escribe `diseno.json` (polígonos, materiales, profundidad

@@ -349,7 +349,12 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private IReadOnlyList<Serie>? _perfil;
     [ObservableProperty] private double _bordeCursor = double.NaN;
 
-    public List<string> MuestrasEjemplo { get; } = new() { "agua", "sacarosa:5", "sacarosa:12", "sacarosa:20", "sacarosa:40", "sacarosa:60", "n:1.4", "n:1.47:30", "aire" };
+    public List<string> MuestrasEjemplo { get; } = new()
+    {
+        "agua", "sacarosa:5", "sacarosa:12", "sacarosa:20", "sacarosa:40", "sacarosa:60",
+        "glucosa:10", "glucosa:30", "sal:5", "sal:20", "agua_mar:35", "etanol:12", "etanol:40",
+        "glicerina:50", "miel:18", "aceite_oliva", "aceite_girasol", "n:1.4", "n:1.47:30", "aire",
+    };
 
     [RelayCommand]
     private async Task SimularOptica()
@@ -460,6 +465,7 @@ public partial class MainViewModel : ObservableObject
             if (mano > 0)  // dedos sujetando el prisma: flujo por las caras inclinadas durante «mano» segundos
                 fuentes.Add(new JsonObject { ["tipo"] = "temperatura", ["rol"] = "prisma", ["region"] = new JsonArray(-20, -30, 20, -14), ["valor"] = 34.0, ["hasta_s"] = mano, ["etiqueta"] = "dedos (34 °C)" });
             e["fuentes"] = fuentes;
+            AplicarEscenarioModelo(e, fuentes);
             var tmp = Path.Combine(Path.GetTempPath(), $"ortmk_escenario_{Environment.ProcessId}.json");
             await File.WriteAllTextAsync(tmp, e.ToJsonString());
             var (json, _) = await Motor.JsonArchivo("termico", "--diseno", RutaDiseno, "--escenario", tmp);
@@ -527,7 +533,7 @@ public partial class MainViewModel : ObservableObject
             $"{r.Muestra}: °Brix real {r.BrixReal:0.00}, nD20 real {r.ND20Real:0.00000}",
             $"Error < 0,1 °Bx {espera}.  Al final: cara {r.TContacto[L]:0.00} °C, termómetro {r.TLectura[L]:0.0} °C → {r.BrixEst[L]:0.00} °Bx",
             $"Láser absorbido disponible: {r.LaserW * 1e3:0.00} mW llegan a la muestra.   Balance de energía: {r.Balance[L]:0.0e0} J (debe ser ≈ 0)",
-        });
+        }.Concat(r.ResumenElectrico));
     }
 
     private void ActualizarInstante()

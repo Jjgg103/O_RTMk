@@ -162,6 +162,11 @@ def main():
                 "p_max_W": o.OrtmkPmax_W, "p_min_W": o.OrtmkPmin_W, "kp_W_K": o.OrtmkKp_W_K, "ki_W_Ks": o.OrtmkKi_W_Ks,
                 "kd_Ws_K": o.OrtmkKd_Ws_K, "desfase_prisma_C": o.OrtmkDesfasePrisma_C, "cop": getattr(o, "OrtmkCOP", 0.6),
             }
+            if hasattr(o, "OrtmkTecImax_A"):
+                out["control"].update({
+                    "tec_imax_A": o.OrtmkTecImax_A, "tec_vmax_V": o.OrtmkTecVmax_V, "tec_dtmax_K": o.OrtmkTecDTmax_K,
+                    "tec_th_K": o.OrtmkTecTh_K, "v_limite_V": o.OrtmkVLimite_V, "r_driver_ohm": o.OrtmkRDriver_ohm,
+                })
         elif rol == "pantalla":
             u = o.Placement.Rotation.multVec(App.Vector(1, 0, 0))
             n = math.hypot(u.x, u.z)

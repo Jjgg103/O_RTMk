@@ -91,7 +91,12 @@ struct ControlSpec {
     std::string role = "peltier";      // pieza del actuador
     std::string plate_role = "base";   // pieza que se controla (cara fría/caliente de la Peltier que la toca)
     std::string sink_role = "disipador";  // pieza que recibe el calor bombeado (Peltier)
-    double cop = 0.6;                  // calor bombeado / potencia eléctrica (Peltier con ΔT pequeño)
+    double cop = 0.6;                  // calor bombeado / potencia eléctrica, si no hay datos del módulo
+    // Datos de catálogo del módulo Peltier (si tec_imax_A > 0 se usa el modelo físico: Seebeck S = Vmax/Th,
+    // R = Vmax·(Th − ΔTmax)/(Imax·Th); la conducción entre caras ya la pone el material del módulo en la malla).
+    double tec_imax_A = 0, tec_vmax_V = 0, tec_dtmax_K = 0, tec_th_K = 300.0;
+    double v_limit_V = 0;              // tensión máxima que da el driver (0 ⇒ Vmax del módulo)
+    double r_driver_ohm = 0;           // resistencia del puente H + bobina: pérdidas I²R en la electrónica
     double setpoint_C = 20.0;
     double p_max_W = 6.0;              // calor máximo que se bombea hacia la placa
     double p_min_W = -4.0;             // calor máximo que se extrae (0 con resistencia)

@@ -14,7 +14,7 @@ sobre los detalles de taller (guías de montaje, plantillas).
 | Modelo | Coste estimado | U(k=2) | Estado |
 |---|---|---|---|
 | **M1 mínimo** | 24–44 € | ±1,5 °Bx | Terminado: CAD, motor, interfaz, montaje y documentación |
-| **M2 intermedio** | completo 117–223 €; sin Peltier 99–185 € | ±0,10 / ±0,11 °Bx | CAD con colores, electrónica realista (placas con sus piezas, 16 cables, `electronica.json`), motor (detector + PID), escenario térmico, costes, montaje en 18 pasos, plantillas, PDF y pestañas Electrónica, Sensor y Costes en la interfaz |
+| **M2 intermedio** | completo 127–235 €; sin Peltier 99–185 € (también en COP, `modelos/tipo_cambio.json`) | ±0,10 / ±0,11 °Bx | CAD con colores, electrónica realista (placas con sus piezas, 16 cables, `electronica.json`), motor (detector + PID), escenario térmico, costes, montaje en 19 pasos, plantillas, PDF y pestañas Electrónica, Sensor y Costes en la interfaz |
 | **M3 completo** | 328–941 € | ±0,02 °Bx | Motor del diseño de referencia, presupuesto de incertidumbre (`ortmk incertidumbre` sin `--diseno`, `engine/src/InstrumentBudget.cpp`), costes y CAD (`modelos/M3_completo/cad/m3_cad.py`, óptica de `ortmk geometria`, 72 piezas; `diseno.json` de tipo «instrumento»: la interfaz lo muestra en 3D, Electrónica y Costes, sin Óptica/Térmico/Medida). Sin guía de montaje |
 
 Panel publicado con la comparativa (privado, del usuario): https://claude.ai/artifact/U2VHMpMW5uh3mdmaT2p8NA
@@ -88,6 +88,20 @@ python3 modelos/M1_minimo/fabricacion/generar_plantillas.py
 # Interfaz
 cd interfaz && dotnet build ORTMk.sln -c Release && dotnet run --project ORTMk.App -c Release
 ```
+
+## Modelo térmico con electrónica (2026-12-05)
+
+- `ortmk termico` incluye el calor de la electrónica (`electronica.json` → `calor_W` de cada componente,
+  vía `"electronica_desde"` en el escenario), que calienta el aire junto a la óptica con
+  `calentamiento_aire_K_W` (supuesto: 0,5 con deflector, 1,5 sin él, 3–4 en caja cerrada).
+- Fuente `"disipador"`: resistencia térmica aletas–aire (K/W). La Peltier usa el modelo físico del
+  módulo si el diseño trae `tec_imax_A`, `tec_vmax_V`, `tec_dtmax_K`; el driver pierde `r_driver_ohm`·I².
+- El escenario del M2 nunca aplicaba sus temperaturas iniciales (clave `T_iniciales_C` frente a
+  `T_inicial_C`); ahora se aceptan las dos.
+- Resultado: el diseño anterior (disipador de 25 mm, DRV8871) se saturaba con 28 °C de ambiente. Se cambió
+  a disipador de 40 mm, DRV8874 y deflector; aguanta 20 °C hasta unos 30 °C de ambiente.
+- Muestras nuevas (`ortmk muestras`): glucosa, sal, agua_mar, etanol, glicerina, miel, aceite_oliva,
+  aceite_girasol. Valores de tablas con 4 decimales.
 
 ## Trucos aprendidos (para no volver a tropezar)
 

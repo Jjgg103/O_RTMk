@@ -25,8 +25,8 @@ Sin la Peltier, midiendo a la temperatura ambiente con ATC, queda en ±0,11 °Bx
 
 | Versión | Coste estimado |
 |---|---|
-| Completa (detector + Peltier) | 117–223 € (típico 170 €) |
-| Sin Peltier | 99–185 € (típico 142 €) |
+| Completa (detector + Peltier) | 127–235 € (típico 181 €; 480.000–888.000 COP) |
+| Sin Peltier | 99–185 € (típico 142 €; 374.000–699.000 COP) |
 
 ## Archivos
 
@@ -53,7 +53,7 @@ escribe las tablas de materiales, electrónica y cables desde `costes.json` y `e
 - `electronica.json`: qué hace cada placa, dónde va, sus pines y los 16 cables. Lo leen el CAD
   (que construye las placas con sus piezas y los cables con su recorrido) y la interfaz (pestaña
   Electrónica: diagrama de bloques y 3D con la placa o el cable resaltados).
-- `montaje.json`: guía de montaje en 18 pasos (pestaña Montaje de la interfaz).
+- `montaje.json`: guía de montaje en 19 pasos (pestaña Montaje de la interfaz).
 - `fabricacion/plantillas_m2.pdf` (`generar_plantillas_m2.py`): panel 1:1 con placas y cables,
   taladrado de la placa y de las mejillas, tabla de cableado.
 

@@ -259,7 +259,7 @@
                         <StackPanel Margin="6" Spacing="6">
                             <TextBlock Classes="h" Text="Muestra" />
                             <AutoCompleteBox Text="{Binding OptMuestra}" ItemsSource="{Binding MuestrasEjemplo}" FilterMode="None" MinimumPrefixLength="0" />
-                            <TextBlock Classes="sec" Text="agua · sacarosa:&lt;°Bx&gt; · n:&lt;nD20&gt;[:V[:dn/dT[:k]]] · aire" />
+                            <TextBlock Classes="sec" Text="agua · sacarosa:&lt;°Bx&gt; · glucosa:&lt;%&gt; · sal:&lt;%&gt; · agua_mar:&lt;‰&gt; · etanol:&lt;%&gt; · glicerina:&lt;%&gt; · miel:&lt;% agua&gt; · aceite_oliva · aceite_girasol · n:&lt;nD20&gt;[:V[:dn/dT[:k]]] · aire" TextWrapping="Wrap" />
                             <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" Margin="0,4">
                                 <TextBlock Classes="etq" Text="T muestra (°C)" />
                                 <TextBox Grid.Column="1" Text="{Binding OptT}" />
@@ -336,6 +336,20 @@
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <CheckBox Content="Calentar la placa (W)" IsChecked="{Binding TerCalentar}" />
                                 <TextBox Text="{Binding TerPotencia}" Width="60" MinWidth="50" />
+                            </StackPanel>
+                            <StackPanel IsVisible="{Binding HayEscenarioModelo}" Spacing="4" Margin="0,4,0,0">
+                                <TextBlock Classes="sec" Text="Electrónica y disipador (del escenario del modelo)" />
+                                <CheckBox Content="Incluir el calor de la electrónica" IsChecked="{Binding TerElectronica}" />
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Classes="etq" Text="Aire calentado (K/W)" VerticalAlignment="Center" />
+                                    <TextBox Text="{Binding TerAireKW}" Width="60" MinWidth="50"
+                                             ToolTip.Tip="Cuántos grados sube el aire alrededor de la óptica por cada vatio que disipa la electrónica. Supuesto: 0,5 con el deflector, 1,5 sin él, 3–4 en una caja cerrada." />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Classes="etq" Text="Disipador (K/W)" VerticalAlignment="Center" />
+                                    <TextBox Text="{Binding TerDisipadorKW}" Width="60" MinWidth="50"
+                                             ToolTip.Tip="Resistencia térmica aletas–aire del disipador con su ventilador: 2 K/W el de 40 mm del M2, unos 6 K/W uno de 25 mm." />
+                                </StackPanel>
                             </StackPanel>
                             <Button Content="Simular" Command="{Binding SimularTermicoCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,6" />
                             <TextBlock Text="{Binding ResumenTermico}" TextWrapping="Wrap" FontSize="12" />
@@ -507,22 +521,24 @@
                     </ScrollViewer>
                     <ScrollViewer Grid.Column="1">
                         <StackPanel>
-                            <Grid ColumnDefinitions="110,190,*,40,110" Margin="0,0,0,4">
+                            <Grid ColumnDefinitions="110,190,*,40,90,150" Margin="0,0,0,4">
                                 <TextBlock Classes="th" Text="Grupo" />
                                 <TextBlock Grid.Column="1" Classes="th" Text="Pieza" />
                                 <TextBlock Grid.Column="2" Classes="th" Text="Especificación" />
                                 <TextBlock Grid.Column="3" Classes="th" Text="Ud." />
-                                <TextBlock Grid.Column="4" Classes="th" Text="Subtotal" />
+                                <TextBlock Grid.Column="4" Classes="th" Text="Euros" />
+                                <TextBlock Grid.Column="5" Classes="th" Text="Pesos colombianos" />
                             </Grid>
                             <ItemsControl ItemsSource="{Binding PartidasCoste}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="m:PartidaCoste">
-                                        <Grid ColumnDefinitions="110,190,*,40,110" Margin="0,3" Background="Transparent" ToolTip.Tip="{Binding Proveedor}">
+                                        <Grid ColumnDefinitions="110,190,*,40,90,150" Margin="0,3" Background="Transparent" ToolTip.Tip="{Binding Proveedor}">
                                             <TextBlock Classes="td" Text="{Binding Grupo}" />
                                             <TextBlock Grid.Column="1" Classes="td" Text="{Binding Pieza}" TextWrapping="Wrap" />
                                             <TextBlock Grid.Column="2" Classes="td" Text="{Binding Especificacion}" TextWrapping="Wrap" />
                                             <TextBlock Grid.Column="3" Classes="td" Text="{Binding Ud}" />
                                             <TextBlock Grid.Column="4" Classes="td" Text="{Binding Subtotal}" />
+                                            <TextBlock Grid.Column="5" Classes="td" Text="{Binding SubtotalCop}" />
                                         </Grid>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>

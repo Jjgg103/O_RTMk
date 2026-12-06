@@ -1,5 +1,5 @@
 {
-  "_comentario": "M2: día caluroso (28 °C), muestra de nevera (8 °C). La Peltier y su PID arrancan 300 s antes de poner la muestra (placa ya estabilizada); aquí se simula desde que se pone la muestra con la placa a la consigna. El disipador con ventilador se trata como una temperatura impuesta 3 °C por encima del ambiente en su parte superior. El prisma va abrazado por dos mejillas de aluminio anodizado atornilladas a la placa, con pasta térmica en sus caras triangulares (no ópticas).",
+  "_comentario": "M2: día caluroso (28 °C), muestra de nevera (8 °C). La Peltier y su PID arrancan antes de poner la muestra (placa ya estabilizada en la consigna). El disipador de 40 mm con ventilador se modela con su resistencia térmica aletas–aire (2 K/W, estimada: unos 0,017 m² de aletas con h ≈ 35 W/m²K); la Peltier, con las ecuaciones del módulo TEC1-03104. La electrónica disipa lo que dice electronica.json (calor_W) y calienta el aire que sube hacia la óptica: «calentamiento_aire_K_W» es un supuesto, no un cálculo (0,5 K/W con el deflector; sin él, 1,5 K/W; con todo en una caja cerrada, 3–4 K/W). Las mejillas de aluminio abrazan el prisma.",
   "T_ambiente_C": 28.0,
   "humedad_relativa": 0.5,
   "duracion_s": 600,
@@ -22,20 +22,24 @@
   },
   "fuentes": [
     {
-      "tipo": "temperatura",
+      "tipo": "disipador",
       "rol": "disipador",
-      "valor": 31.0,
+      "valor": 2.0,
       "region": [
         -100,
         20.0,
         100,
         40.0
       ],
-      "etiqueta": "aletas + ventilador"
+      "etiqueta": "aletas + ventilador (2 K/W)"
     }
   ],
   "mejillas": {
     "prisma": "base"
   },
-  "contacto_mejillas_m2K_W": 0.0001
+  "contacto_mejillas_m2K_W": 0.0001,
+  "electronica_desde": "electronica.json",
+  "calentamiento_aire_K_W": 0.5,
+  "retardo_aire_s": 120,
+  "tension_fuente_V": 12.0
 }

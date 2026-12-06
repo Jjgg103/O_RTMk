@@ -146,21 +146,21 @@
     {
       "grupo": "Temperatura",
       "pieza": "Disipador + ventilador",
-      "especificacion": "aletas 25×25×15 mm + ventilador 25 mm 5 V",
+      "especificacion": "aletas 40×40×20 mm + ventilador 40 mm 5 V (≈ 2 K/W): con 25 mm (≈ 6 K/W) la Peltier no podía con la placa",
       "cantidad": 1,
-      "precio_min": 4,
-      "precio_max": 8,
+      "precio_min": 5,
+      "precio_max": 10,
       "proveedor": "tienda online genérica",
       "solo_variante": "con_peltier"
     },
     {
       "grupo": "Temperatura",
       "pieza": "Puente H de la Peltier",
-      "especificacion": "DRV8871 o similar, PWM a 20 kHz + filtro LC",
+      "especificacion": "DRV8874 (placa de Pololu, 0,2 Ω; el DRV8871 perdería 2,3 W), PWM a 20 kHz + filtro LC",
       "cantidad": 1,
-      "precio_min": 3,
-      "precio_max": 8,
-      "proveedor": "tienda online genérica",
+      "precio_min": 11,
+      "precio_max": 15,
+      "proveedor": "Pololu / distribuidor",
       "solo_variante": "con_peltier"
     },
     {
@@ -169,6 +169,16 @@
       "especificacion": "2 chapas de aluminio de 3 mm atornilladas a la placa",
       "cantidad": 2,
       "precio_min": 1.5,
+      "precio_max": 3,
+      "proveedor": "recorte de chapa",
+      "solo_variante": "con_peltier"
+    },
+    {
+      "grupo": "Temperatura",
+      "pieza": "Deflector de aire",
+      "especificacion": "chapa de aluminio de 1,5 mm entre la electrónica y la óptica, con agujeros para los cables",
+      "cantidad": 1,
+      "precio_min": 1,
       "precio_max": 3,
       "proveedor": "recorte de chapa",
       "solo_variante": "con_peltier"

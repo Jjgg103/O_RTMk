@@ -235,6 +235,7 @@ class Placa:
 
 
 def electronica(doc, P, L, G):
+    cables_sh = []
     yp, x0, x1, z0 = G["yp"], G["x0"], G["x1"], G["z0"]
     E = json.load(open(ELECTRONICA, encoding="utf-8"))
     comp = {c["id"]: c for c in E["componentes"]}
@@ -295,14 +296,14 @@ def electronica(doc, P, L, G):
         A["ESP32." + k] = es.p(uu, 1.75, 9.1)
     A["ESP32.USB"] = (ex - 1.5, es.top + 1.5, z0 + 7 + 14)
 
-    # --- Puente H: módulo DRV8871 y filtro LC sobre baquelita (37 × 26 mm).
+    # --- Puente H: módulo DRV8874 y filtro LC sobre baquelita (37 × 26 mm).
     hx = x0 + 147
     hb = Placa(doc, yp, "PuenteH", "PuenteH", hx, z0 + 7, 37, 26, 5, C_BAQUELITA,
-               d("PuenteH", "baquelita con el módulo DRV8871 y el filtro LC de la salida"))
+               d("PuenteH", "baquelita con el módulo DRV8874 y el filtro LC de la salida"))
     yb = hb.top + 2.5
     hb.pieza("Zocalos", 2, 2, 25, 20, 2.5, C_NEGRO, d("PuenteH", "tiras de pines que sujetan el módulo"))
-    hb.pieza("Modulo", 2, 2, 25, 20, 1.6, C_PCB_MORADA, d("PuenteH", "módulo DRV8871: dos pares de transistores que invierten la corriente (hasta 3,6 A)"), base=yb)
-    hb.pieza("Chip", 12, 12, 5, 4, 1.2, C_NEGRO, d("PuenteH", "chip DRV8871"), base=yb + 1.6)
+    hb.pieza("Modulo", 2, 2, 25, 20, 1.6, C_PCB_MORADA, d("PuenteH", "módulo DRV8874 (placa de Pololu): dos pares de transistores de 0,2 Ω que invierten la corriente (hasta 2,1 A continuos sin disipador)"), base=yb)
+    hb.pieza("Chip", 12, 12, 5, 4, 1.2, C_NEGRO, d("PuenteH", "chip DRV8874"), base=yb + 1.6)
     hb.pieza("BornaPotencia", 3, 2.5, 10, 7.5, 10, C_BORNA, d("PuenteH", "borna de entrada: 12 V (VM) y GND"), base=yb + 1.6)
     hb.pieza("BornaSalida", 15, 2.5, 10, 7.5, 10, C_BORNA, d("PuenteH", "borna de salida OUT1/OUT2 hacia el filtro"), base=yb + 1.6)
     hb.pieza("PinesIN", 6, 19.5, 12.7, 2.5, 8.5, C_NEGRO, d("PuenteH", "pines IN1 e IN2 (PWM del ESP32) y GND"), base=yb + 1.6)
@@ -341,8 +342,8 @@ def electronica(doc, P, L, G):
     xs, ld, hv = G["xp"] + G["lp"] / 2 - G["ld"] / 2, G["ld"], P.get("alto_ventilador", 7.0)
     zv = G["e"] + G["ep"] + G["hd"]
     marco = caja(xs, -ld / 2, zv, ld, ld, hv).cut(cilindro(ld / 2 - 1.2, hv, (xs + ld / 2, 0, zv), (0, 0, 1)))
-    solido(doc, "Ventilador_Marco", marco, "Ventilador", d("Peltier", "ventilador de 25 mm a 5 V: siempre encendido"), "#202226", material="")
-    solido(doc, "Ventilador_Rotor", cilindro(5.0, hv - 1, (xs + ld / 2, 0, zv + 0.5), (0, 0, 1)), "Ventilador",
+    solido(doc, "Ventilador_Marco", marco, "Ventilador", d("Peltier", "ventilador de %.0f mm a 5 V: siempre encendido; su aire caliente sale hacia arriba, lejos de la óptica" % ld), "#202226", material="")
+    solido(doc, "Ventilador_Rotor", cilindro(ld * 0.2, hv - 1, (xs + ld / 2, 0, zv + 0.5), (0, 0, 1)), "Ventilador",
            d("Peltier", "rotor del ventilador"), "#3a3d42", material="")
     A["Ventilador"] = (xs + ld + 0.7, -6.0, zv + hv / 2)
 
@@ -382,7 +383,8 @@ def electronica(doc, P, L, G):
     zpel = G["e"] + G["ep"] / 2
     pel_cola = [(46.0, ylo(10), zpel), (46.0, -5.0, zpel), (G["xp"] + G["lp"] + 0.7, -5.0, zpel)]
     ven = A["Ventilador"]
-    ven_cola = [(48.0, ylo(11), ven[2]), (48.0, ven[1], ven[2]), ven]
+    xven = max(48.0, ven[0] + 1.8)
+    ven_cola = [(xven, ylo(11), ven[2]), (xven, ven[1], ven[2]), ven]
     las_cola = [(laser_fin[0], ylo(13), laser_fin[2]), laser_fin]
     mot = A["Vibracion"]
     mot_cola = [(mot[0] - 2.0, ylo(14), mot[2]), (mot[0] - 2.0, mot[1], mot[2]), mot]
@@ -400,7 +402,7 @@ def electronica(doc, P, L, G):
         9: franja(A["Conexiones.NTC"], A["ESP32.NTC"], 8),
         10: franja(A["ESP32.PWM"], A["PuenteH.IN"], 9),
         11: arriba(A["PuenteH.OUT"], 46.0, pel_cola, 10),
-        12: arriba(A["Conexiones.5V"], 48.0, ven_cola, 11),
+        12: arriba(A["Conexiones.5V"], xven, ven_cola, 11),
         13: franja(A["ESP32.LASER"], A["Conexiones.LASER"], 12),
         14: arriba(A["Conexiones.LASER"], laser_fin[0], las_cola, 13),
         15: arriba(A["Conexiones.MOTOR"], mot[0] - 2.0, mot_cola, 14),
@@ -411,8 +413,26 @@ def electronica(doc, P, L, G):
         r = 0.9 if cx_["tipo"] in ("potencia", "datos") else 0.6
         de = comp.get(cx_["de"], {}).get("nombre", cx_["de"])
         a_ = comp.get(cx_["a"], {}).get("nombre", "el ordenador" if cx_["a"] == "PC" else cx_["a"])
-        solido(doc, "Cable_%02d" % i, tubo(pts, r), "Cables", "Cable %d — %s: de %s a %s. %s" % (i, cx_["senal"], de, a_, cx_["explicacion"]),
+        cables_sh.append(tubo(pts, r))
+        solido(doc, "Cable_%02d" % i, cables_sh[-1], "Cables", "Cable %d — %s: de %s a %s. %s" % (i, cx_["senal"], de, a_, cx_["explicacion"]),
                cx_["color"], rol="cable", material="")
+
+    # --- Deflector: chapa de aluminio horizontal entre la franja de electrónica y la óptica. La electrónica
+    # disipa ~1,3 W y su aire caliente sube; el deflector lo desvía hacia delante y a los lados para que no
+    # bañe la placa ni el prisma. Los cables lo atraviesan por agujeros a su medida.
+    placas = ("Regulador5V", "PlacaConexiones", "ESP32", "PuenteH", "Entrada12V")
+    zt = max(ob.Shape.BoundBox.ZMax for ob in doc.Objects if getattr(ob, "OrtmkGrupo", "") in placas and ob.OrtmkRol != "cable")
+    zo = min(ob.Shape.BoundBox.ZMin for ob in doc.Objects
+             if getattr(ob, "OrtmkRol", "") not in ("", "cable", "panel", "electronica") and ob.Shape.BoundBox.ZMin > zt)
+    ed = P["espesor_deflector"]
+    zd = 0.5 * (zt + zo) - ed / 2
+    defl = caja(x0 + 3, yp, zd, x1 - x0 - 6, -0.5 - yp, ed)
+    for c in cables_sh:
+        defl = defl.cut(c)
+    solido(doc, "Deflector", defl, "Deflector",
+           "Deflector de chapa de aluminio de %.1f mm sobre la electrónica (z = %.0f mm): desvía el aire que calientan las placas para que no suba hasta la óptica" % (ed, zd),
+           "#aeb6bf", rol="deflector", material="aluminio")
+    print("deflector: placas hasta z = %.1f, óptica desde z = %.1f, deflector en z = %.1f" % (zt, zo, zd), flush=True)
 
 def build(P):
     doc = App.newDocument("M2_intermedio")
@@ -502,6 +522,9 @@ def build(P):
     prop(pel, "App::PropertyFloat", "OrtmkPmax_W", P["peltier_p_max_W"])
     prop(pel, "App::PropertyFloat", "OrtmkPmin_W", P["peltier_p_min_W"])
     prop(pel, "App::PropertyFloat", "OrtmkCOP", P["peltier_cop"])
+    for k, nm in (("tec_imax_A", "OrtmkTecImax_A"), ("tec_vmax_V", "OrtmkTecVmax_V"), ("tec_dtmax_K", "OrtmkTecDTmax_K"), ("tec_th_K", "OrtmkTecTh_K"),
+                  ("v_limite_V", "OrtmkVLimite_V"), ("r_driver_ohm", "OrtmkRDriver_ohm")):
+        prop(pel, "App::PropertyFloat", nm, P[k])
     prop(pel, "App::PropertyFloat", "OrtmkKp_W_K", P["pid_kp_W_K"])
     prop(pel, "App::PropertyFloat", "OrtmkKi_W_Ks", P["pid_ki_W_Ks"])
     prop(pel, "App::PropertyFloat", "OrtmkKd_Ws_K", P["pid_kd_Ws_K"])
@@ -509,7 +532,7 @@ def build(P):
     ld, hd = P["lado_disipador"], P["alto_disipador"]
     sink = box(doc, "Disipador", xp + lp / 2 - ld / 2, -ld / 2, e + ep, ld, ld, hd)
     tag(sink, "disipador", "aluminio",
-        "Disipador de aletas de %.0f×%.0f×%.0f mm con ventilador de 25 mm (5 V): mantiene la cara caliente de la Peltier cerca del ambiente" % (ld, ld, hd))
+        "Disipador de aletas de %.0f×%.0f×%.0f mm con ventilador (unos %.0f K/W): saca el calor de la cara caliente de la Peltier. Con uno de 25 mm (6 K/W) se calentaba hasta 55 °C y la Peltier no podía con la placa" % (ld, ld, hd, P["rth_disipador_K_W"]))
 
     # Varilla y láser (como en el M1).
     rod = doc.addObject("Part::Cylinder", "Varilla")

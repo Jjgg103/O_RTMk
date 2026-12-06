@@ -1,6 +1,12 @@
 {
  "fecha_precios": "2026-12",
  "moneda": "EUR",
+ "tipo_cambio": {
+  "_comentario": "Tipo de cambio para expresar los costes también en pesos colombianos. Es una conversión directa de los precios europeos: comprando en Colombia, el envío, el arancel y el IVA del 19 % (o los precios de las tiendas locales) pueden cambiar bastante la cifra.",
+  "EUR_COP": 3780,
+  "fecha": "2026-12-04",
+  "fuente": "Portafolio: 3.770,30 COP/€ el 4 de diciembre de 2026; Infobae: 3.795,08 COP/€ en la apertura del 3 de diciembre. Se redondea a 3.780."
+ },
  "modelos": [
   {
    "modelo": "M1_minimo",
@@ -10,6 +16,9 @@
    "coste_min": 24,
    "coste_max": 44,
    "coste_tipico": 34,
+   "coste_min_cop": 89000,
+   "coste_max_cop": 166000,
+   "coste_tipico_cop": 128000,
    "U_brix_k2": 1.5,
    "nota": "",
    "rango_brix": [
@@ -45,9 +54,12 @@
    "variante": "con_peltier",
    "nombre": "M2 completo (detector + Peltier)",
    "resumen": "Óptica del M1 con un sensor de línea TCD1304 en lugar de la pantalla, NTC calibrada y, en la versión completa, placa estabilizada con Peltier + PID.",
-   "coste_min": 117,
-   "coste_max": 223,
-   "coste_tipico": 170,
+   "coste_min": 127,
+   "coste_max": 235,
+   "coste_tipico": 181,
+   "coste_min_cop": 480000,
+   "coste_max_cop": 888000,
+   "coste_tipico_cop": 684000,
    "U_brix_k2": 0.1,
    "nota": "consigna 20 °C; peor caso con 28 °C de ambiente",
    "rango_brix": [
@@ -73,8 +85,8 @@
      18.0
     ],
     "Temperatura": [
-     25.0,
-     54.0
+     35.0,
+     66.0
     ],
     "Mecánica": [
      9.0,
@@ -98,6 +110,9 @@
    "coste_min": 99,
    "coste_max": 185,
    "coste_tipico": 142,
+   "coste_min_cop": 374000,
+   "coste_max_cop": 699000,
+   "coste_tipico_cop": 537000,
    "U_brix_k2": 0.11,
    "nota": "medida a la temperatura ambiente (22–28 °C) con ATC; depende más del modelo térmico de la muestra",
    "rango_brix": [
@@ -148,6 +163,9 @@
    "coste_min": 328,
    "coste_max": 941,
    "coste_tipico": 634,
+   "coste_min_cop": 1240000,
+   "coste_max_cop": 3557000,
+   "coste_tipico_cop": 2398000,
    "U_brix_k2": 0.02,
    "nota": "",
    "rango_brix": [

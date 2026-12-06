@@ -19,8 +19,8 @@
   "lado_peltier": 20.0,
   "espesor_peltier": 3.6,
   "x_peltier": 19.0,
-  "lado_disipador": 25.0,
-  "alto_disipador": 15.0,
+  "lado_disipador": 40.0,
+  "alto_disipador": 20.0,
   "consigna_C": 20.0,
   "peltier_p_max_W": 6.0,
   "peltier_p_min_W": -6.0,
@@ -57,5 +57,14 @@
   "sensor_lecturas": 16,
   "sensor_desenfoque_px": 1.5,
   "prior_dispersion": 0.05,
-  "espesor_panel": 6.0
+  "espesor_panel": 6.0,
+  "alto_ventilador": 10.0,
+  "tec_imax_A": 4.0,
+  "tec_vmax_V": 3.75,
+  "tec_dtmax_K": 67.0,
+  "tec_th_K": 300.0,
+  "v_limite_V": 3.6,
+  "r_driver_ohm": 0.23,
+  "rth_disipador_K_W": 2.0,
+  "espesor_deflector": 1.5
 }

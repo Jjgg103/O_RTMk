@@ -256,6 +256,8 @@ public sealed class ResultadoTermico
         ND20Est = Array.Empty<double>(), BrixEst = Array.Empty<double>();
     public double BrixReal, ND20Real, TBrixOk, ZonaX0, ZonaX1, LaserW;
     public string Muestra = "";
+    /// <summary>Líneas sobre la Peltier, el disipador y el consumo (si el motor las da).</summary>
+    public List<string> ResumenElectrico { get; } = new();
     public double[] TInstantanea = Array.Empty<double>();
     public List<float[]> Instantaneas { get; } = new();
     public double TMin = double.PositiveInfinity, TMax = double.NegativeInfinity;
@@ -301,6 +303,14 @@ public sealed class ResultadoTermico
         r.ND20Real = J.Num(me["nD20_real"]);
         r.TBrixOk = J.Num(me["t_error_brix_menor_0_1_s"], -1);
         r.LaserW = J.Num(me["laser_W_en_muestra"], 0);
+        if (j["control"] is JsonObject c && c["corriente_max_A"] != null)
+            r.ResumenElectrico.Add($"Peltier: saca {Math.Abs(J.Num(c["potencia_media_final_W"])):0.00} W de calor con {J.Num(c["potencia_electrica_media_final_W"]):0.00} W eléctricos " +
+                $"(eficiencia {J.Num(c["eficiencia_final"]):0.00}), hasta {J.Num(c["corriente_max_A"]):0.00} A; " +
+                (J.Num(c["fraccion_saturada_final"]) > 0.05 ? $"SATURADA el {100 * J.Num(c["fraccion_saturada_final"]):0} % del final (no llega a la consigna). " : "") +
+                $"Disipador a {J.Num(c["T_disipador_final_C"]):0.0} °C.");
+        if (j["electronica"] is JsonObject el && J.Num(el["total_W"]) > 0)
+            r.ResumenElectrico.Add($"Consumo: electrónica {J.Num(el["electronica_W"]) + J.Num(el["otro_consumo_W"]):0.00} W + driver {J.Num(el["perdidas_driver_W"]):0.00} W + Peltier {J.Num(el["peltier_W"]):0.00} W = " +
+                $"{J.Num(el["total_W"]):0.00} W ({J.Num(el["corriente_fuente_A"]):0.00} A de la fuente). Aire junto a la óptica {J.Num(el["calentamiento_aire_C"]):+0.0;-0.0} °C sobre el ambiente.");
         var z = J.Arr(me["zona_contacto_mm"]);
         if (z.Length == 2) (r.ZonaX0, r.ZonaX1) = (z[0], z[1]);
         if (j["instantaneas"] is JsonObject sn)

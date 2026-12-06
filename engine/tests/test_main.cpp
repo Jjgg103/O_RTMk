@@ -639,6 +639,41 @@ TEST(m2_pid_peltier_lleva_la_placa_a_la_consigna) {
     CHECK(std::fabs(r.balance_J[L]) < 1e-4);
 }
 
+TEST(m2_peltier_fisica_disipador_y_electronica) {
+    // Modelo físico del módulo + disipador con resistencia térmica + calor de la electrónica.
+    ThermalScenario sc;
+    sc.T_ambient = 28;
+    sc.T_sample0 = 28;
+    sc.duration_s = 600;
+    sc.dt_s = 1.0;
+    sc.dx_mm = 0.6;
+    sc.snapshots = 2;
+    sc.sample = "agua";
+    sc.clamps["prisma"] = "base";
+    sc.contact_resistance["base|peltier"] = 2e-5;
+    sc.contact_resistance["peltier|disipador"] = 2e-5;
+    sc.contact_resistance["base|termometro"] = 2e-5;
+    HeatSource sink;
+    sink.type = "disipador";
+    sink.role = "disipador";
+    sink.value = 2.0;
+    sc.sources.push_back(sink);
+    const Design d = Design::load(kM2);
+    CHECK(d.control.tec_imax_A > 0);
+    const ThermalResult r0 = simulateThermal(d, sc);
+    const std::size_t L = r0.t.size() - 1;
+    CHECK(std::fabs(r0.balance_J[L]) < 1e-3);                 // la energía cuadra con el disipador y el módulo
+    CHECK(r0.control_elec_mean_last_W > 0 && r0.control_cop_last > 0.5);
+    CHECK(r0.sink_T_last_C > sc.T_ambient);                    // el disipador se calienta con lo que saca
+    CHECK(r0.control_I_peak_A <= d.control.tec_imax_A + 1e-9);
+    // Con la electrónica calentando el aire, la Peltier tiene que trabajar más.
+    sc.electronics = {{"placas", 1.5}};
+    sc.air_rise_K_W = 1.0;
+    const ThermalResult r1 = simulateThermal(d, sc);
+    CHECK_ABS(r1.T_air_last_C, sc.T_ambient + 1.5 + r1.driver_loss_mean_last_W, 0.2);
+    CHECK(r1.control_elec_mean_last_W > r0.control_elec_mean_last_W);
+}
+
 TEST(puentes_3d_unen_las_mitades_de_la_placa) {
     // Placa partida por un hueco de 18 mm con una mitad caliente: con el puente se igualan.
     Design d;

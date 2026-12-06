@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -18,8 +19,57 @@ public partial class MainViewModel
 {
     private string CarpetaModelo => Path.GetDirectoryName(RutaDiseno) ?? ".";
 
+    // ---- Escenario térmico del modelo (escenario_*.json): electrónica, disipador, mejillas ----
+    [ObservableProperty] private bool _terElectronica = true;
+    [ObservableProperty] private string _terAireKW = "";
+    [ObservableProperty] private string _terDisipadorKW = "";
+    private string? RutaEscenarioModelo => Directory.Exists(CarpetaModelo) ? Directory.GetFiles(CarpetaModelo, "escenario*.json").OrderBy(x => x).FirstOrDefault() : null;
+    public bool HayEscenarioModelo => RutaEscenarioModelo != null;
+
+    private void LeerEscenarioModelo()
+    {
+        OnPropertyChanged(nameof(HayEscenarioModelo));
+        var ruta = RutaEscenarioModelo;
+        if (ruta == null) return;
+        var j = JsonNode.Parse(File.ReadAllText(ruta))!;
+        TerAireKW = J.Num(j["calentamiento_aire_K_W"], 0).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+        var dis = j["fuentes"]?.AsArray().FirstOrDefault(f => J.Str(f?["tipo"]) == "disipador");
+        TerDisipadorKW = dis == null ? "" : J.Num(dis["valor"]).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>Añade al escenario de la interfaz lo que el modelo define en su escenario: calor de la electrónica,
+    /// disipador con su resistencia térmica, resistencias de contacto, mejillas y temperaturas iniciales.</summary>
+    private void AplicarEscenarioModelo(JsonObject e, JsonArray fuentes)
+    {
+        var ruta = RutaEscenarioModelo;
+        if (ruta == null) return;
+        var j = JsonNode.Parse(File.ReadAllText(ruta))!.AsObject();
+        foreach (var k in new[] { "mejillas", "contacto_mejillas_m2K_W", "T_iniciales_C", "retardo_aire_s", "tension_fuente_V" })
+            if (j[k] != null) e[k] = j[k]!.DeepClone();
+        if (j["resistencias_contacto_m2K_W"] is JsonObject rc)
+        {
+            var mio = e["resistencias_contacto_m2K_W"] as JsonObject ?? new JsonObject();
+            foreach (var (k, v) in rc)
+                if (mio[k] == null) mio[k] = v!.DeepClone();
+            e["resistencias_contacto_m2K_W"] = mio;
+        }
+        foreach (var f in j["fuentes"]?.AsArray() ?? new JsonArray())
+        {
+            var c = f!.DeepClone().AsObject();
+            if (J.Str(c["tipo"]) == "disipador" && double.TryParse(TerDisipadorKW, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var rs) && rs > 0)
+                c["valor"] = rs;
+            fuentes.Add(c);
+        }
+        if (TerElectronica && j["electronica_desde"] != null)
+        {
+            e["electronica_desde"] = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(ruta)!, J.Str(j["electronica_desde"])));
+            e["calentamiento_aire_K_W"] = Num(TerAireKW, J.Num(j["calentamiento_aire_K_W"], 0));
+        }
+    }
+
     private void CargarExtrasModelo()
     {
+        LeerEscenarioModelo();
         Electronica = Electronica.Leer(Path.Combine(CarpetaModelo, "electronica.json"));
         ComponentesElec = Electronica?.Componentes ?? new List<ComponenteElectronico>();
         ConexionesElec = Electronica?.Conexiones ?? new List<ConexionElectronica>();
@@ -166,11 +216,12 @@ public partial class MainViewModel
         var lineas = new List<string>
         {
             $"{value?.Nombre ?? c.Nombre}: {lo:0}–{hi:0} € (típico {(lo + hi) / 2:0} €)",
+            c.EurCop > 0 ? $"En pesos colombianos: {CostesModelo.Cop(lo * c.EurCop)}–{CostesModelo.Cop(hi * c.EurCop)} (típico {CostesModelo.Cop((lo + hi) / 2 * c.EurCop)})" : "",
             $"Incertidumbre U(k = 2) = ±{(value?.U ?? c.U):0.00} °Bx (sacarosa al 20 %)",
             "",
             "Por grupos:",
         };
-        lineas.AddRange(grupos.Select(g => $"  {g.Key}: {g.lo:0}–{g.hi:0} €"));
+        lineas.AddRange(grupos.Select(g => $"  {g.Key}: {g.lo:0}–{g.hi:0} €" + (c.EurCop > 0 ? $"  ({CostesModelo.Cop(g.lo * c.EurCop)}–{CostesModelo.Cop(g.hi * c.EurCop)})" : "")));
         if (!string.IsNullOrEmpty(c.Dominante)) lineas.AddRange(new[] { "", "Lo que más pesa en la incertidumbre: " + c.Dominante });
         if (c.Sensibilidad.Count > 0)
         {
@@ -179,6 +230,8 @@ public partial class MainViewModel
             lineas.AddRange(c.Sensibilidad.Select(s => $"  {s.Caso}: ±{s.U:0.00} °Bx" + (s.Ahorro1 > 0 ? $" (ahorra {s.Ahorro0:0}–{s.Ahorro1:0} €)" : "")));
         }
         lineas.AddRange(new[] { "", "Precios de diciembre de 2026, con IVA y sin envío: estimaciones de catálogo, no presupuestos." });
+        if (c.EurCop > 0)
+            lineas.Add($"Pesos colombianos: conversión directa a {c.EurCop:#,0} COP/€ ({c.FechaCambio}). Comprando en Colombia, el envío, el arancel y el IVA del 19 % pueden cambiar bastante la cifra.");
         ResumenCoste = string.Join("\n", lineas);
     }
 }

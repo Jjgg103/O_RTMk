@@ -63,18 +63,20 @@ de tiendas online en diciembre de 2026, con IVA y sin envío: estimaciones, no p
 
 \begin{table}[H]
 \centering
-\begin{tabular}{lrrr}
+\begin{tabular}{lrrrr}
 \toprule
-Modelo & Coste (€) & Típico (€) & $U(k=2)$ (°Bx) \\
+Modelo & Coste (€) & Típico (€) & Típico (COP) & $U(k=2)$ (°Bx) \\
 \midrule
-M1 — mínimo (regla leída a ojo) & 24--44 & 34 & $\pm 1{,}5$ \\
-M2 completo (sensor + Peltier) & 117--223 & 170 & $\pm 0{,}10$ \\
-M2 sin Peltier (sensor + NTC calibrada) & 99--185 & 142 & $\pm 0{,}11$ \\
-M3 — completo (referencia) & 328--941 & 634 & $\pm 0{,}02$ \\
+M1 — mínimo (regla leída a ojo) & 24--44 & 34 & 128.000 & $\pm 1{,}5$ \\
+M2 completo (sensor + Peltier) & 127--235 & 181 & 684.000 & $\pm 0{,}10$ \\
+M2 sin Peltier (sensor + NTC calibrada) & 99--185 & 142 & 537.000 & $\pm 0{,}11$ \\
+M3 — completo (referencia) & 328--941 & 634 & 2.398.000 & $\pm 0{,}02$ \\
 \bottomrule
 \end{tabular}
 \caption{Coste y prestaciones de los modelos. $U(k=2)$: incertidumbre expandida de una medida de
-sacarosa al 20~\% (\archivo{ortmk incertidumbre}).}
+sacarosa al 20~\% (\archivo{ortmk incertidumbre}). Pesos colombianos: conversión directa a
+3.780~COP/€ (4 de diciembre de 2026, \archivo{modelos/tipo\_cambio.json}); comprando en Colombia,
+el envío, el arancel y el IVA del 19~\% pueden cambiar bastante la cifra.}
 \end{table}
 
 El M2 cuesta unas cinco veces lo que el M1 y divide la incertidumbre por quince: es el salto que
@@ -126,8 +128,8 @@ partidas marcadas con una versión solo cuentan en ella.
 }
 
 Lo que más pesa es la detección (45--78~€: el sensor, su placa y el microcontrolador) y, en la
-versión completa, la temperatura (25--54~€: Peltier, disipador, ventilador, puente H, NTC y
-mejillas). Dos supuestos mueven mucho el total:
+versión completa, la temperatura (35--66~€: Peltier, disipador de 40~mm con ventilador, puente H
+DRV8874, NTC, mejillas y deflector). Dos supuestos mueven mucho el total:
 \begin{itemize}
   \item El sensor se presupuesta como chip suelto con una placa propia. Montado en un módulo USB
     comercial cuesta 110--150~€, lo que sube el M2 en unos 70~€.
@@ -179,29 +181,71 @@ unos $\pm 8$~px.
 % =====================================================================================
 \section{Temperatura}
 
-El modelo térmico es el del M1 (volúmenes finitos en la sección $y=0$), con tres añadidos:
+El modelo térmico es el del M1 (volúmenes finitos en la sección $y=0$), con estos añadidos:
 \begin{itemize}
-  \item \textbf{Peltier:} la cara fría da a la placa la potencia $P$ que pide el PID; la caliente
-    entrega al disipador $P + |P|/\mathrm{COP}$, con COP $= 0{,}6$.
-  \item \textbf{Mejillas:} un acoplamiento entre las caras $\pm y$ del prisma y la placa, con
-    resistencia de contacto.
-  \item \textbf{Puentes 3D:} el pocillo pasante parte la placa en dos en la sección, pero en 3D
-    las dos mitades están unidas alrededor del pocillo; el modelo las acopla. (Este añadido
-    también corrigió el M1: el tiempo con muestra de nevera pasó de 104 a 110~s.)
+  \item \textbf{Peltier con su modelo físico.} Con los datos de catálogo del TEC1-03104
+    ($I_\mathrm{max}=4$~A, $V_\mathrm{max}=3{,}75$~V, $\Delta T_\mathrm{max}=67$~K) se obtienen su
+    coeficiente Seebeck $S=V_\mathrm{max}/T_h$ y su resistencia
+    $R=V_\mathrm{max}(T_h-\Delta T_\mathrm{max})/(I_\mathrm{max}T_h)$. En cada paso, la corriente $I$
+    es la que da el calor que pide el PID: de la cara fría salen $Q_c=S I T_c-\tfrac12 I^2R$, a la
+    caliente llegan $Q_h=S I T_h+\tfrac12 I^2R$, y la potencia eléctrica es $P=Q_h-Q_c$. La
+    conducción de vuelta entre caras la pone el propio material del módulo en la malla. Así la
+    eficiencia ($Q/P$) cae cuando el disipador se calienta, y la corriente se limita a 4~A y a los
+    3,6~V que da el driver.
+  \item \textbf{Disipador con su resistencia térmica}: las aletas pierden $(T-T_\mathrm{aire})/R$,
+    con $R\approx2$~K/W para el de 40~mm con ventilador (unos 0,017~m² de aletas con
+    $h\approx35$~W/m²K). Antes se fijaba a 31~°C, sacara el calor que sacara.
+  \item \textbf{Calor de la electrónica.} Cada placa disipa lo que consume
+    (tabla~\ref{tab:calor}, desde \archivo{electronica.json}), más las pérdidas $I^2R$ del puente H.
+    Ese calor sube y calienta el aire que rodea la óptica:
+    $T_\mathrm{aire}=T_\mathrm{amb}+k\,\sum P$, con un retardo de 120~s. El coeficiente $k$
+    \textbf{es un supuesto}, no un cálculo (haría falta medirlo o simularlo en 3D): 0,5~K/W con el
+    deflector, 1,5~K/W sin él y 3--4~K/W dentro de una caja cerrada.
+  \item \textbf{Mejillas} y \textbf{puentes 3D}, como en la versión anterior.
 \end{itemize}
+
+{\small
+\input{figuras/tabla_calor_m2.tex}
+}
+\vspace{-1em}
+\begin{center}\small Tabla~\refstepcounter{table}\label{tab:calor}\thetable: calor que disipa cada componente (\archivo{electronica.json}).\end{center}
+
+\paragraph{Lo que cambió en el diseño.} Al añadir el calor de la electrónica y un disipador real,
+el diseño anterior no aguantaba: con 28~°C de ambiente, el disipador de 25~mm (unos 6~K/W) llegaba
+a 49~°C, el calor volvía a la placa a través del módulo y la Peltier se quedaba saturada, con la
+cara de medida a 22~°C en lugar de 20. Además, el DRV8871, con 0,57~$\Omega$ entre sus dos transistores,
+perdía 2,8~W con 2~A: más que toda la otra electrónica junta y por encima de lo que aguanta sin
+disipador. Ese calor subía hasta la óptica. Se corrigió con tres cambios, que suben el coste en unos 11~€:
+\begin{enumerate}
+  \item Disipador de $40\times40\times20$~mm con ventilador de 40~mm (unos 2~K/W).
+  \item Puente H DRV8874 (0,2~$\Omega$): con la corriente que pide ahora la Peltier pierde 0,3~W.
+  \item Un deflector de chapa de aluminio entre la franja de electrónica y la óptica, con agujeros
+    para los cables.
+\end{enumerate}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{m2_termico.pdf}
-\caption{Muestra de nevera (8~°C) con el PID a 20~°C (\archivo{escenario\_m2.json}). Izquierda:
-cara de medida y lectura de la NTC. Derecha: calor que la Peltier mete en la placa (negativo:
-enfría).}
+\caption{Muestra de nevera (8~°C) con el PID a 20~°C (\archivo{escenario\_m2.json}), con el calor
+de la electrónica. Izquierda: cara de medida y lectura de la NTC. Derecha: calor que la Peltier
+mete en la placa (negativo: enfría). El diseño anterior se satura en $-6$~W.}
 \end{figure}
 
-Con 28~°C de ambiente el disipador está a 31~°C y la cara de medida se queda 0,7~°C por encima de
-la NTC (2,1~°C sin mejillas). Con 22~°C, la diferencia baja a 0,03~°C. La Peltier llega a
-consumir 10~W eléctricos y la temperatura oscila 0,03~°C. Ese gradiente de 0,7~°C es el término
-térmico del presupuesto.
+\begin{table}[H]
+\centering\small
+\input{figuras/tabla_balance_m2.tex}
+\caption{Balance térmico y eléctrico al final de la simulación (600~s, muestra de nevera).
+\textit{Saturada}: fracción del tiempo en que la Peltier no da lo que pide el PID. \textit{Calor}:
+el que saca de la placa. \textit{Eficiencia}: calor sacado / potencia eléctrica de la Peltier.
+\textit{Consumo}: todo el instrumento, de la fuente de 12~V. \textit{Aire}: lo que sube el aire
+alrededor de la óptica.}
+\end{table}
+
+Con el diseño corregido, la Peltier mantiene la placa a 20~°C hasta unos 30~°C de ambiente. Por
+encima se satura: se sube la consigna a 25~°C y la ATC corrige el resto. Todo el instrumento
+consume unos 3,3~W (0,3~A de la fuente) en el caso de 28~°C, así que un adaptador de 12~V y 1~A
+basta; el de 2--3~A de la lista deja margen. La cara de medida sigue quedando unos 0,8~°C por
+encima de la NTC: ese gradiente es el término térmico del presupuesto.
 
 % =====================================================================================
 \section{Incertidumbre}
@@ -225,6 +269,23 @@ tres términos parecidos, de unos $4\cdot 10^{-5}$ cada uno:
 \end{enumerate}
 
 % =====================================================================================
+\section{Otras muestras}
+El motor tiene tablas de $n_D^{20}$ frente a la concentración de otras muestras (CRC Handbook para
+glucosa, sal, etanol y glicerina; Chataway/AOAC para la miel; Quan y Fry para el agua de mar; Codex
+para los aceites), con la temperatura y la dispersión mezcladas por fracción en masa entre el agua
+y el soluto (\archivo{ortmk muestras}). La tabla muestra lo que lee el M2 a 23~°C.
+La lectura se pasa a 20~°C con la corrección del agua: va bien con disoluciones acuosas
+diluidas, pero en el etanol y la miel, cuyo índice cambia con la temperatura más que el del agua,
+deja errores de unas décimas. En esos casos conviene medir a 20~°C, que es lo que hace la Peltier.
+
+\begin{table}[H]
+\centering\small
+\input{figuras/tabla_muestras_m2.tex}
+\caption{Medidas simuladas con el M2 a 23~°C. El etanol solo se puede invertir hasta el 70~\%:
+más arriba el índice deja de crecer con la concentración. Los aceites no tienen magnitud propia:
+se dan su $n_D^{20}$ y la lectura en la escala de sacarosa.}
+\end{table}
+
 \section{Qué aporta cada pieza}
 
 \begin{figure}[H]

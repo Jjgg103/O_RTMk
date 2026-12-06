@@ -157,6 +157,12 @@ Design Design::fromJson(const json::Value& v) {
         c.plate_role = x->getString("rol_placa", c.plate_role);
         c.sink_role = x->getString("rol_disipador", c.sink_role);
         c.cop = x->get("cop", c.cop);
+        c.tec_imax_A = x->get("tec_imax_A", c.tec_imax_A);
+        c.tec_vmax_V = x->get("tec_vmax_V", c.tec_vmax_V);
+        c.tec_dtmax_K = x->get("tec_dtmax_K", c.tec_dtmax_K);
+        c.tec_th_K = x->get("tec_th_K", c.tec_th_K);
+        c.v_limit_V = x->get("v_limite_V", c.v_limit_V);
+        c.r_driver_ohm = x->get("r_driver_ohm", c.r_driver_ohm);
         c.setpoint_C = x->get("consigna_C", c.setpoint_C);
         c.p_max_W = x->get("p_max_W", c.p_max_W);
         c.p_min_W = x->get("p_min_W", c.actuator == "peltier" ? c.p_min_W : 0.0);
@@ -244,6 +250,14 @@ json::Value Design::toJson() const {
         x["rol_placa"] = control.plate_role;
         x["rol_disipador"] = control.sink_role;
         x["cop"] = control.cop;
+        if (control.tec_imax_A > 0) {
+            x["tec_imax_A"] = control.tec_imax_A;
+            x["tec_vmax_V"] = control.tec_vmax_V;
+            x["tec_dtmax_K"] = control.tec_dtmax_K;
+            x["tec_th_K"] = control.tec_th_K;
+            x["v_limite_V"] = control.v_limit_V;
+            x["r_driver_ohm"] = control.r_driver_ohm;
+        }
         x["consigna_C"] = control.setpoint_C;
         x["p_max_W"] = control.p_max_W;
         x["p_min_W"] = control.p_min_W;

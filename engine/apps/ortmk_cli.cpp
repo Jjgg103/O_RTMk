@@ -2,6 +2,7 @@
 #include <cmath>
 #include <cstdio>
 #include <fstream>
+#include <filesystem>
 #include <iostream>
 #include <map>
 #include <random>
@@ -62,7 +63,8 @@ Modelos caseros definidos en el CAD (--diseno diseno.json, exportado de FreeCAD)
                  Sin --diseno: instrumento de referencia (M3) [--config i.json] [--T 20] [--gradiente 0.1]
                  [--termometro 0.1] [--desfase-prisma 0.1] [--tolerancia-nm 2] [--patrones agua,sacarosa:40,n:1.51]
                  [--metodo modelo] [--calibraciones 12]
-  termico        Simulación térmica transitoria.  [--escenario e.json] [--muestra S]
+  muestras       Catálogo de muestras (JSON).
+  termico        Simulación térmica transitoria.  [--escenario e.json] [--muestra S] [--aire-K-W k] [--sin-electronica]
                  [--T-amb 22] [--T-muestra 8] [--HR 0.5] [--duracion 600] [--paso 0.5]
                  [--malla 0.4] [--placa aluminio] [--pasta] [--tapa] [--termometro-en muestra]
                  [--absorcion 0] [--sin-control] [--sin-mejillas] [--consigna 20] [--sin-instantaneas] [--salida r.json]
@@ -178,6 +180,8 @@ Conditions conditions(const Args& a) {
     return c;
 }
 
+SamplePtr g_sample;  // muestra de la simulación, para traducir nD20 a su magnitud (concentración, humedad…)
+
 void printReading(const Reading& r, double n_true) {
     if (!r.ok) {
         std::cout << "  medida fallida: " << r.message << "\n";
@@ -189,8 +193,13 @@ void printReading(const Reading& r, double n_true) {
               << "  ángulo crítico   " << fmt("%.5f", r.theta_c_deg) << " °\n"
               << "  n(T = " << fmt("%.2f", r.sample_T_C) << " °C)    " << fmt("%.6f", r.n_T) << "\n"
               << "  nD20 (ATC " << atcName(r.atc) << ")  " << fmt("%.6f", r.n_20) << "\n"
-              << "  Brix (ICUMSA)    " << (std::isfinite(r.brix) ? fmt("%.3f", r.brix) + " °Bx" : std::string("fuera de tabla")) << "\n"
-              << "  resolución       " << fmt("%.2e", r.dn_dpx) << " por píxel\n";
+              << "  Brix (ICUMSA)    " << (std::isfinite(r.brix) ? fmt("%.3f", r.brix) + " °Bx" : std::string("fuera de tabla")) << "\n";
+    if (g_sample && !dynamic_cast<const SucroseSample*>(g_sample.get()) && !g_sample->quantityName().empty()) {
+        double q = 0;
+        std::cout << "  " << g_sample->quantityName() << "  "
+                  << (g_sample->quantityFromIndex20(r.n_20, q) ? fmt("%.2f", q) : std::string("fuera de tabla")) << "  (con la ATC del agua)\n";
+    }
+    std::cout << "  resolución       " << fmt("%.2e", r.dn_dpx) << " por píxel\n";
     if (std::isfinite(n_true)) std::cout << "  n verdadero      " << fmt("%.6f", n_true) << "   error " << fmt("%+.2e", r.n_T - n_true) << "\n";
 }
 
@@ -316,9 +325,15 @@ int cmdMeasure(const Args& a, const Instrument& in, const Instrument& cal) {
         v["muestra"] = s->describe();
         v["n_verdadero_T"] = n_true;
         v["error"] = r.n_T - n_true;
+        double q = 0;
+        if (!s->quantityName().empty() && s->quantityFromIndex20(r.n_20, q)) {
+            v["magnitud"] = s->quantityName();
+            v["valor"] = q;
+        }
         std::cout << json::dump(v) << "\n";
     } else {
         std::cout << "Medida simulada: " << s->describe() << "\n";
+        g_sample = s;
         printReading(r, n_true);
     }
     return r.ok ? 0 : 2;
@@ -710,6 +725,23 @@ int cmdThermal(const Args& a) {
     Design d = loadDesign(a);
     if (a.has("consigna")) d.control.setpoint_C = a.num("consigna", 20);
     ThermalScenario sc = a.has("escenario") ? ThermalScenario::fromJson(json::parseFile(a.str("escenario"))) : ThermalScenario{};
+    // «electronica_desde»: el calor de cada placa se lee de electronica.json (campo calor_W de cada componente),
+    // con la ruta relativa al escenario. Así hay un solo sitio donde se dice cuánto disipa cada placa.
+    if (a.has("escenario")) {
+        const json::Value ev = json::parseFile(a.str("escenario"));
+        const std::string rel = ev.getString("electronica_desde", "");
+        if (!rel.empty() && sc.electronics.empty()) {
+            const auto base = std::filesystem::path(a.str("escenario")).parent_path();
+            const json::Value el = json::parseFile((base / rel).string());
+            for (const auto& c : el.find("componentes")->items())
+                if (const auto* w = c.find("calor_W")) {
+                    if (c.getBool("calor_en_disipador", false)) sc.other_consumption_W += w->asNumber();
+                    else sc.electronics.emplace_back(c.getString("id", "?"), w->asNumber());
+                }
+        }
+    }
+    if (a.has("aire-K-W")) sc.air_rise_K_W = a.num("aire-K-W", sc.air_rise_K_W);
+    if (a.has("sin-electronica")) sc.electronics.clear();
     if (!a.has("escenario")) {
         sc.T_sample0 = 8.0;  // por defecto: muestra recién sacada de la nevera
         sc.sample = "sacarosa:12";
@@ -760,7 +792,39 @@ int cmdThermal(const Args& a) {
         std::cout << "  control (" << d.control.actuator << ", consigna " << fmt("%.1f", d.control.setpoint_C) << " °C): pico "
                   << fmt("%.2f", r.control_peak_W) << " W (eléctrica " << fmt("%.1f", r.control_elec_peak_W) << " W), media final " << fmt("%+.2f", r.control_mean_last_W) << " W, oscilación final de T contacto "
                   << fmt("%.3f", r.T_contact_spread_last) << " °C\n";
+    if (r.control_I_peak_A > 0)
+        std::cout << "  Peltier: corriente máx " << fmt("%.2f", r.control_I_peak_A) << " A, eficiencia final (calor/eléctrica) " << fmt("%.2f", r.control_cop_last)
+                  << ", saturada el " << fmt("%.0f", 100 * r.control_saturated_frac) << " % del final; disipador a " << fmt("%.1f", r.sink_T_last_C) << " °C\n";
+    {
+        const double tot = r.electronics_W + sc.other_consumption_W + r.driver_loss_mean_last_W + r.control_elec_mean_last_W;
+        std::cout << "  electrónica " << fmt("%.2f", r.electronics_W + sc.other_consumption_W) << " W + pérdidas del driver " << fmt("%.2f", r.driver_loss_mean_last_W) << " W + Peltier "
+                  << fmt("%.2f", r.control_elec_mean_last_W) << " W = " << fmt("%.2f", tot) << " W (" << fmt("%.2f", tot / sc.supply_V) << " A a " << fmt("%.0f", sc.supply_V)
+                  << " V); aire junto a la óptica " << fmt("%+.1f", r.T_air_last_C - sc.T_ambient) << " °C sobre el ambiente\n";
+    }
     if (a.has("salida")) std::cout << "  resultado completo en " << a.str("salida") << "\n";
+    return 0;
+}
+
+int cmdSamples() {
+    // Catálogo de muestras: especificación, magnitud, rango y nD20 en los extremos.
+    json::Value v = json::Value::array();
+    auto row = [&](const std::string& spec, const std::string& name, const std::string& quantity, double c0, double c1, const std::string& src, double n20) {
+        json::Value e = json::Value::object();
+        e["muestra"] = spec;
+        e["nombre"] = name;
+        e["magnitud"] = quantity;
+        e["rango"] = json::Value::array(std::vector<double>{c0, c1});
+        e["fuente"] = src;
+        e["nD20"] = n20;
+        v.push(e);
+    };
+    row("agua", "agua pura", "", 0, 0, "IAPWS R9-97", makeSample("agua")->nD(20.0));
+    row("sacarosa:20", "disolución de sacarosa", "sacarosa (°Bx)", 0, 85, "ICUMSA", makeSample("sacarosa:20")->nD(20.0));
+    for (const auto& c : sampleCatalog()) {
+        const auto s = makeSample(c.quantity.empty() ? c.key : c.key + ":" + std::to_string(static_cast<int>(c.c_default)));
+        row(s->spec(), c.name, c.quantity.empty() ? "" : c.quantity + " (" + c.unit + ")", c.c_min, c.c_max, c.source, s->nD(20.0));
+    }
+    std::cout << json::dump(v) << "\n";
     return 0;
 }
 
@@ -795,6 +859,7 @@ int main(int argc, char** argv) {
         if (a.command == "detector") return cmdDetector(a);
         if (a.command == "termico" || a.command == "térmico") return cmdThermal(a);
         if (a.command == "materiales") return cmdMaterials();
+        if (a.command == "muestras") return cmdSamples();
         const Instrument in = a.has("config") ? loadInstrument(a.str("config")) : defaultInstrument();
         const Instrument cal = a.has("calibrado") ? loadInstrument(a.str("calibrado")) : in;
         if (a.command == "config") {

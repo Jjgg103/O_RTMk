@@ -34,7 +34,9 @@ const std::vector<ThermalMaterial>& thermalCatalog();
 ThermalMaterial thermalMaterial(const std::string& name);
 
 struct HeatSource {
-    std::string type = "potencia";  // temperatura (°C), potencia (W), flujo (W/m² en caras al aire)
+    // temperatura (°C), potencia (W), flujo (W/m² en caras al aire) o disipador (valor = resistencia
+    // térmica aletas–aire en K/W: la región pierde (T media − T aire)/R).
+    std::string type = "potencia";
     std::string role;               // pieza afectada ("" ⇒ cualquiera dentro de la región)
     bool has_region = false;
     double x0 = 0, z0 = 0, x1 = 0, z1 = 0;  // rectángulo en mm
@@ -74,6 +76,15 @@ struct ThermalScenario {
     bool bridges_3d = true;
     bool control = true;          // si el diseño tiene control (Peltier/resistencia), activar su PID
     double control_from_s = 0.0;  // el PID arranca en este instante
+    // Calor de la electrónica: cada placa disipa lo que consume (W). Ese calor sube con el aire y calienta
+    // el que rodea la óptica: T aire = T ambiente + air_rise_K_W · (Σ electrónica + pérdidas del driver),
+    // con un retardo de primer orden air_tau_s. air_rise_K_W es un supuesto que depende de dónde estén
+    // las placas respecto a la óptica (0 si están por encima o en otro compartimento).
+    std::vector<std::pair<std::string, double>> electronics;  // (componente, W)
+    double air_rise_K_W = 0.0;
+    double other_consumption_W = 0.0;  // consumo cuyo calor no llega a la óptica (ventilador del disipador)
+    double air_tau_s = 120.0;
+    double supply_V = 12.0;       // tensión de la fuente, para la corriente del balance eléctrico
     std::string thermometer_location = "cad";  // "cad" (posición del CAD) o "muestra"
     double thermometer_offset_C = 0.0;
 
@@ -118,6 +129,11 @@ struct ThermalResult {
     std::vector<double> control_W, control_elec_W;       // calor hacia la placa y potencia eléctrica
     double control_peak_W = 0, control_mean_last_W = 0;   // máximo |P| y media en el último 20 %
     double control_elec_peak_W = 0;
+    // Peltier con modelo físico: corriente, eficiencia (calor bombeado / potencia eléctrica) y saturación.
+    std::vector<double> control_I_A, T_air;
+    double control_elec_mean_last_W = 0, control_cop_last = 0, control_I_peak_A = 0, control_saturated_frac = 0;
+    double driver_loss_mean_last_W = 0, sink_T_last_C = 0, sink_removed_last_W = 0;
+    double electronics_W = 0, T_air_last_C = 0;
     double T_contact_spread_last = 0;                      // máx − mín de T contacto en el último 20 %
     ThermalScenario scenario;
     json::Value toJson(bool include_snapshots = true) const;

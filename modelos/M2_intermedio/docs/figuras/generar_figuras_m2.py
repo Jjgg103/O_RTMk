@@ -109,17 +109,31 @@ fig.tight_layout()
 fig.savefig(os.path.join(HERE, "m2_cociente.pdf"))
 plt.close(fig)
 
-# 4) Térmico con PID: escenario de 28 °C con y sin mejillas, y a 22 °C.
+# 4) Térmico con PID: diseño corregido (disipador de 40 mm, DRV8874, deflector) frente al anterior
+#    (disipador de 25 mm ≈ 6 K/W, DRV8871 de 0,57 Ω + bobina, sin deflector ≈ 1,5 K/W), con el calor de la electrónica.
+import tempfile  # noqa: E402
+_tmp = tempfile.mkdtemp()
+_dold = json.load(open(DIS, encoding="utf-8"))
+_dold["control"]["r_driver_ohm"] = 0.65
+DIS_OLD = os.path.join(_tmp, "diseno_antes.json")
+json.dump(_dold, open(DIS_OLD, "w"))
+_eold = json.load(open(ESC, encoding="utf-8"))
+_eold["fuentes"][0]["valor"] = 6.0
+_eold["calentamiento_aire_K_W"] = 1.5
+_eold["electronica_desde"] = os.path.join(M2, "electronica.json")
+ESC_OLD = os.path.join(_tmp, "escenario_antes.json")
+json.dump(_eold, open(ESC_OLD, "w"))
 fig, axs = plt.subplots(1, 2, figsize=(7.4, 2.6))
 res["termico"] = {}
-for nombre, extra, c in [("28 °C, con mejillas", [], "C3"), ("28 °C, sin mejillas", ["--sin-mejillas"], "C1"),
-                         ("22 °C, con mejillas", ["--T-amb", "22"], "C0")]:
-    t = run("termico", "--diseno", DIS, "--escenario", ESC, "--sin-instantaneas", *extra)
+casos = [("28 °C, diseño corregido", DIS, ESC, [], "C3"), ("28 °C, diseño anterior", DIS_OLD, ESC_OLD, [], "C1"),
+         ("22 °C, diseño corregido", DIS, ESC, ["--T-amb", "22"], "C0")]
+for nombre, dd, ee, extra, c in casos:
+    t = run("termico", "--diseno", dd, "--escenario", ee, "--sin-instantaneas", *extra)
     se = t["series"]
     tt = np.array(se["t_s"])
     axs[0].plot(tt, se["T_contacto_C"], color=c, lw=1, label="cara de medida, " + nombre)
-    if not extra:
-        axs[0].plot(tt, se["T_lectura_termometro_C"], "k--", lw=0.8, label="NTC (28 °C)")
+    if nombre.startswith("28 °C, diseño corregido"):
+        axs[0].plot(tt, se["T_lectura_termometro_C"], "k--", lw=0.8, label="NTC (28 °C, corregido)")
     axs[1].plot(tt, t["control"]["potencia_W"], color=c, lw=0.9, label=nombre)
     res["termico"][nombre] = {
         "T_contacto_final": se["T_contacto_C"][-1], "T_ntc_final": se["T_lectura_termometro_C"][-1],
@@ -127,7 +141,7 @@ for nombre, extra, c in [("28 °C, con mejillas", [], "C3"), ("28 °C, sin mejil
         "P_elec_max_W": t["control"]["potencia_electrica_max_W"], "P_media_final_W": t["control"]["potencia_media_final_W"],
         "oscilacion_C": t["control"]["oscilacion_T_contacto_final_C"],
     }
-axs[0].set_ylim(14, 24)
+axs[0].set_ylim(14, 26)
 axs[0].set_xlabel("t (s)")
 axs[0].set_ylabel("°C")
 axs[0].legend(fontsize=6)
@@ -137,6 +151,27 @@ axs[1].legend(fontsize=6)
 fig.tight_layout()
 fig.savefig(os.path.join(HERE, "m2_termico.pdf"))
 plt.close(fig)
+
+# 4b) Balance térmico y eléctrico: casos de ambiente y de diseño (tabla del documento).
+filas = []
+for nombre, dd, ee, extra in [("22 °C", DIS, ESC, ["--T-amb", "22"]), ("28 °C", DIS, ESC, []), ("30 °C", DIS, ESC, ["--T-amb", "30"]),
+                              ("32 °C", DIS, ESC, ["--T-amb", "32"]), ("32 °C, consigna 25 °C", DIS, ESC, ["--T-amb", "32", "--consigna", "25"]),
+                              ("28 °C, sin deflector", DIS, ESC, ["--aire-K-W", "1.5"]), ("28 °C, caja cerrada", DIS, ESC, ["--aire-K-W", "3.5"]),
+                              ("28 °C, diseño anterior", DIS_OLD, ESC_OLD, [])]:
+    t = run("termico", "--diseno", dd, "--escenario", ee, "--sin-instantaneas", *extra)
+    c, b = t["control"], t["electronica"]
+    filas.append({"caso": nombre, "T_cara": t["series"]["T_contacto_C"][-1], "sat": c.get("fraccion_saturada_final", 0),
+                  "Q": -c["potencia_media_final_W"], "ef": c.get("eficiencia_final", 0), "T_dis": c["T_disipador_final_C"],
+                  "total": b["total_W"], "A": b["corriente_fuente_A"], "aire": b["calentamiento_aire_C"], "drv": b["perdidas_driver_W"]})
+res["balance"] = filas
+with open(os.path.join(HERE, "tabla_balance_m2.tex"), "w", encoding="utf-8") as f:
+    f.write("\\begin{tabular}{lrrrrrrr}\n\\toprule\nCaso & Cara (°C) & Saturada & Calor (W) & Eficiencia & Disipador (°C) & Consumo (W) & Aire (°C) \\\\\n\\midrule\n")
+    for r in filas:
+        f.write("%s & %s & %s & %s & %s & %s & %s (%s A) & %s \\\\\n" % (
+            r["caso"], ("%.2f" % r["T_cara"]).replace(".", "{,}"), ("%.0f~\\%%" % (100 * r["sat"])), ("%.1f" % r["Q"]).replace(".", "{,}"),
+            ("%.2f" % r["ef"]).replace(".", "{,}"), ("%.0f" % r["T_dis"]), ("%.1f" % r["total"]).replace(".", "{,}"),
+            ("%.2f" % r["A"]).replace(".", "{,}"), ("%+.1f" % r["aire"]).replace(".", "{,}")))
+    f.write("\\bottomrule\n\\end{tabular}\n")
 
 # 5) Presupuestos de incertidumbre del M2 y del M1.
 u2 = run("incertidumbre", "--diseno", DIS, "--muestra", "sacarosa:20", "--T", "20", "--gradiente", "0.7")
@@ -202,21 +237,33 @@ def rango(a, b):
     return eur(a) if abs(a - b) < 1e-9 else eur(a) + "--" + eur(b)
 
 
+CAMBIO = json.load(open(os.path.join(ROOT, "modelos", "tipo_cambio.json"), encoding="utf-8"))
+
+
+def cop(x):
+    return "{:,}".format(int(round(x * CAMBIO["EUR_COP"], -3))).replace(",", ".")
+
+
+def rango_cop(a, b):
+    return cop(a) if abs(a - b) < 1e-9 else cop(a) + "--" + cop(b)
+
+
 lines, grupo = [], None
 for p in cos["partidas"]:
     if p["grupo"] != grupo:
         grupo = p["grupo"]
-        lines.append(r"\multicolumn{4}{l}{\textit{%s}}\\" % tex(grupo))
+        lines.append(r"\multicolumn{5}{l}{\textit{%s}}\\" % tex(grupo))
     v = {"con_peltier": " (solo completa)", "sin_peltier": " (solo sin Peltier)"}.get(p.get("solo_variante", ""), "")
-    lines.append(r"%s%s & %s & %s & %s \\" % (tex(p["pieza"]), v, tex(p["especificacion"]), p["cantidad"],
-                                                rango(p["cantidad"] * p["precio_min"], p["cantidad"] * p["precio_max"])))
+    lines.append(r"%s%s & %s & %s & %s & %s \\" % (tex(p["pieza"]), v, tex(p["especificacion"]), p["cantidad"],
+                                                     rango(p["cantidad"] * p["precio_min"], p["cantidad"] * p["precio_max"]),
+                                                     rango_cop(p["cantidad"] * p["precio_min"], p["cantidad"] * p["precio_max"])))
 tot = {r["variante"]: r for r in comp["modelos"] if r["modelo"] == "M2_intermedio"}
 lines.append(r"\midrule")
 for k, n in (("con_peltier", "Total, versión completa"), ("sin_peltier", "Total, sin Peltier")):
     r = tot[k]
-    lines.append(r"\textbf{%s} & & & \textbf{%d--%d} \\" % (n, r["coste_min"], r["coste_max"]))
+    lines.append(r"\textbf{%s} & & & \textbf{%d--%d} & \textbf{%s--%s} \\" % (n, r["coste_min"], r["coste_max"], cop(r["coste_min"]), cop(r["coste_max"])))
 with open(os.path.join(HERE, "tabla_partidas_m2.tex"), "w", encoding="utf-8") as f:
-    f.write("\\begin{longtable}{p{3.6cm}p{7.3cm}rr}\n\\toprule\nPieza & Especificación & Ud. & € \\\\\n\\midrule\n\\endhead\n"
+    f.write("\\begin{longtable}{p{3.2cm}p{6.0cm}rrr}\n\\toprule\nPieza & Especificación & Ud. & € & COP \\\\\n\\midrule\n\\endhead\n"
             + "\n".join(lines) + "\n\\bottomrule\n\\end{longtable}\n")
 
 # 8) Tabla de la electrónica (qué hace cada placa y cómo se conecta), desde ../electronica.json.
@@ -232,6 +279,34 @@ with open(os.path.join(HERE, "tabla_cables_m2.tex"), "w", encoding="utf-8") as f
     for i, cx in enumerate(ele["conexiones"], start=1):
         f.write("%d & %s & %s & %s \\\\\n" % (i, tex(nom.get(cx["de"], cx["de"])), tex(nom.get(cx["a"], cx["a"])), tex(cx["senal"])))
     f.write("\\bottomrule\n\\end{longtable}\n")
-print("tablas M2: tabla_partidas_m2, tabla_electronica_m2, tabla_cables_m2")
+with open(os.path.join(HERE, "tabla_calor_m2.tex"), "w", encoding="utf-8") as f:
+    f.write("\\begin{longtable}{p{3.6cm}rp{10.4cm}}\n\\toprule\nComponente & W & De dónde sale \\\\\n\\midrule\n\\endhead\n")
+    tot = 0.0
+    for c in ele["componentes"]:
+        if "calor_W" not in c:
+            continue
+        if not c.get("calor_en_disipador"):
+            tot += c["calor_W"]
+        f.write("%s & %s & %s%s \\\\\n" % (tex(c["nombre"]), ("%.2f" % c["calor_W"]).replace(".", "{,}"), tex(c.get("calor_nota", "")),
+                                             " \\textit{(Sale con el aire del disipador, por arriba.)}" if c.get("calor_en_disipador") else ""))
+    f.write("\\midrule\n\\textbf{Bajo la óptica} & \\textbf{%s} & más las pérdidas del puente H, que calcula el motor \\\\\n" % ("%.2f" % tot).replace(".", "{,}"))
+    f.write("\\bottomrule\n\\end{longtable}\n")
+print("tablas M2: tabla_partidas_m2, tabla_electronica_m2, tabla_cables_m2, tabla_calor_m2, tabla_balance_m2")
 with open(os.path.join(HERE, "resumen_electronica_m2.tex"), "w", encoding="utf-8") as f:
     f.write(tex(ele["resumen"]) + "\n")
+
+# 9) Otras muestras medidas con el M2 (simulación a 23 °C con ATC del agua).
+filas = []
+for spec in ["sacarosa:20", "glucosa:15", "sal:5", "agua_mar:35", "etanol:12", "glicerina:30", "miel:18", "aceite_oliva"]:
+    m = run("medir", "--diseno", DIS, "--muestra", spec, "--T", "23", "--metodo", "modelo")
+    filas.append((m["muestra"].split(" (")[0], m.get("magnitud", ""), m.get("valor"), m["n_20"], m.get("brix")))
+res["muestras"] = filas
+with open(os.path.join(HERE, "tabla_muestras_m2.tex"), "w", encoding="utf-8") as f:
+    f.write("\\begin{tabular}{llrrr}\n\\toprule\nMuestra & Magnitud & Medido & $n_D^{20}$ & °Bx (escala de sacarosa) \\\\\n\\midrule\n")
+    for nombre, mag, val, n20, bx in filas:
+        f.write("%s & %s & %s & %s & %s \\\\\n" % (tex(nombre), tex(mag) if mag else "--", ("%.2f" % val).replace(".", "{,}") if val is not None else "--",
+                                                ("%.4f" % n20).replace(".", "{,}"), ("%.1f" % bx).replace(".", "{,}") if bx is not None else "--"))
+    f.write("\\bottomrule\n\\end{tabular}\n")
+with open(os.path.join(HERE, "resultados_m2.json"), "w", encoding="utf-8") as f:
+    json.dump(res, f, indent=1, ensure_ascii=False)
+print("tabla M2: tabla_muestras_m2")

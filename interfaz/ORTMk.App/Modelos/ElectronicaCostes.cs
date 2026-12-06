@@ -81,9 +81,13 @@ public sealed class Electronica
 
 /// <summary>Partida de la lista de materiales (costes.json).</summary>
 public sealed record PartidaCoste(string Grupo, string Pieza, string Especificacion, double Cantidad, double Min, double Max,
-    string Variante, string Proveedor)
+    string Variante, string Proveedor, double EurCop = 0)
 {
     public string Subtotal => Math.Abs(Min - Max) < 1e-9 ? $"{Cantidad * Min:0.##} €" : $"{Cantidad * Min:0.##}–{Cantidad * Max:0.##} €";
+    /// <summary>Subtotal en pesos colombianos (conversión directa, redondeada a miles).</summary>
+    public string SubtotalCop => EurCop <= 0 ? "—"
+        : Math.Abs(Min - Max) < 1e-9 ? CostesModelo.Cop(Cantidad * Min * EurCop)
+        : $"{CostesModelo.Cop(Cantidad * Min * EurCop)}–{CostesModelo.Cop(Cantidad * Max * EurCop)}";
     public string Ud => $"{Cantidad:0.##}";
 }
 
@@ -96,7 +100,13 @@ public sealed class CostesModelo
 {
     public string Nombre = "", Resumen = "", Dominante = "", Origen = "";
     public double U;
+    /// <summary>Pesos colombianos por euro (modelos/tipo_cambio.json) y su fecha; 0 si no hay archivo.</summary>
+    public double EurCop;
+    public string FechaCambio = "";
     public List<PartidaCoste> Partidas { get; } = new();
+
+    public static string Cop(double x) =>
+        "$" + (Math.Round(x / 1000.0) * 1000.0).ToString("#,0", System.Globalization.CultureInfo.GetCultureInfo("es-CO"));
     public List<VarianteCoste> Variantes { get; } = new();
     public List<(string Caso, double U, double Ahorro0, double Ahorro1)> Sensibilidad { get; } = new();
 
@@ -112,9 +122,16 @@ public sealed class CostesModelo
             Nombre = J.Str(j["nombre"]), Resumen = J.Str(j["resumen"]), U = J.Num(j["prestaciones"]?["U_brix_k2"]),
             Dominante = J.Str(j["prestaciones"]?["dominante"]), Origen = J.Str(j["prestaciones"]?["origen"]),
         };
+        var cambio = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(archivo)))!, "tipo_cambio.json");
+        if (System.IO.File.Exists(cambio))
+        {
+            var t = JsonNode.Parse(System.IO.File.ReadAllText(cambio))!;
+            c.EurCop = J.Num(t["EUR_COP"], 0);
+            c.FechaCambio = J.Str(t["fecha"]);
+        }
         foreach (var p in j["partidas"]?.AsArray() ?? new JsonArray())
             c.Partidas.Add(new PartidaCoste(J.Str(p!["grupo"]), J.Str(p["pieza"]), J.Str(p["especificacion"]), J.Num(p["cantidad"], 1),
-                J.Num(p["precio_min"], 0), J.Num(p["precio_max"], 0), J.Str(p["solo_variante"]), J.Str(p["proveedor"])));
+                J.Num(p["precio_min"], 0), J.Num(p["precio_max"], 0), J.Str(p["solo_variante"]), J.Str(p["proveedor"]), c.EurCop));
         if (j["variantes"] is JsonObject vs)
             foreach (var (k, v) in vs)
                 c.Variantes.Add(new VarianteCoste(k, J.Str(v!["nombre"]), J.Num(v["U_brix_k2"]), J.Str(v["nota"])));

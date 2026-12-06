@@ -36,34 +36,132 @@
   }
  },
  "termico": {
-  "28 °C, con mejillas": {
-   "T_contacto_final": 20.686,
-   "T_ntc_final": 20,
-   "t_ok_s": 201,
-   "P_max_W": 6,
-   "P_elec_max_W": 10,
-   "P_media_final_W": -3.72023514423,
-   "oscilacion_C": 0.026
+  "28 °C, diseño corregido": {
+   "T_contacto_final": 20.769,
+   "T_ntc_final": 20.01,
+   "t_ok_s": 75,
+   "P_max_W": 3.78776033947,
+   "P_elec_max_W": 1.24603672571,
+   "P_media_final_W": -3.77002480196,
+   "oscilacion_C": 0.001
   },
-  "28 °C, sin mejillas": {
-   "T_contacto_final": 22.081,
-   "T_ntc_final": 20,
-   "t_ok_s": -1,
+  "28 °C, diseño anterior": {
+   "T_contacto_final": 22.102,
+   "T_ntc_final": 21.82,
+   "t_ok_s": 75,
    "P_max_W": 6,
-   "P_elec_max_W": 10,
-   "P_media_final_W": -3.57377198115,
-   "oscilacion_C": 0.113
+   "P_elec_max_W": 3.88697836721,
+   "P_media_final_W": -6,
+   "oscilacion_C": 0.758
   },
-  "22 °C, con mejillas": {
-   "T_contacto_final": 19.972,
+  "22 °C, diseño corregido": {
+   "T_contacto_final": 20.027,
    "T_ntc_final": 20,
-   "t_ok_s": 52.5,
-   "P_max_W": 5.89312577743,
-   "P_elec_max_W": 9.82187629572,
-   "P_media_final_W": -2.32069582204,
-   "oscilacion_C": 0.002
+   "t_ok_s": 79.5,
+   "P_max_W": 1.38793079813,
+   "P_elec_max_W": 0.151901036929,
+   "P_media_final_W": -1.01996700848,
+   "oscilacion_C": 0.013
   }
  },
+ "balance": [
+  {
+   "caso": "22 °C",
+   "T_cara": 20.027,
+   "sat": 0,
+   "Q": 1.01996700848,
+   "ef": 13.5480388489,
+   "T_dis": 23.591,
+   "total": 1.87471194667,
+   "A": 0.156225995556,
+   "aire": 0.650127591761,
+   "drv": 0.0189310225016
+  },
+  {
+   "caso": "28 °C",
+   "T_cara": 20.769,
+   "sat": 0,
+   "Q": 3.77002480196,
+   "ef": 3.05941081704,
+   "T_dis": 33.396,
+   "total": 3.32794627215,
+   "A": 0.277328856013,
+   "aire": 0.792682420114,
+   "drv": 0.315139810241
+  },
+  {
+   "caso": "30 °C",
+   "T_cara": 21.043,
+   "sat": 0,
+   "Q": 4.93671444768,
+   "ef": 2.11253996198,
+   "T_dis": 37.922,
+   "total": 4.7185239775,
+   "A": 0.393210331458,
+   "aire": 0.925954745113,
+   "drv": 0.601032391399
+  },
+  {
+   "caso": "32 °C",
+   "T_cara": 21.596,
+   "sat": 1,
+   "Q": 6,
+   "ef": 1.55769499993,
+   "T_dis": 43.135,
+   "total": 6.62447682301,
+   "A": 0.552039735251,
+   "aire": 1.11840876018,
+   "drv": 0.992131628497
+  },
+  {
+   "caso": "32 °C, consigna 25 °C",
+   "T_cara": 25.609,
+   "sat": 0,
+   "Q": 3.18447055091,
+   "ef": 3.94603441926,
+   "T_dis": 36.105,
+   "total": 2.79330018154,
+   "A": 0.232775015128,
+   "aire": 0.736627759371,
+   "drv": 0.205740157456
+  },
+  {
+   "caso": "28 °C, sin deflector",
+   "T_cara": 20.967,
+   "sat": 0,
+   "Q": 4.71218811345,
+   "ef": 2.26056706119,
+   "T_dis": 37.049,
+   "total": 4.40093023587,
+   "A": 0.366744186322,
+   "aire": 2.68157370354,
+   "drv": 0.53577451912
+  },
+  {
+   "caso": "28 °C, caja cerrada",
+   "T_cara": 22.979,
+   "sat": 1,
+   "Q": 6,
+   "ef": 1.5797397569,
+   "T_dis": 45.452,
+   "total": 6.55174701169,
+   "A": 0.545978917641,
+   "aire": 7.81844458476,
+   "drv": 0.973153070088
+  },
+  {
+   "caso": "28 °C, diseño anterior",
+   "T_cara": 22.102,
+   "sat": 1,
+   "Q": 6,
+   "ef": 1.54539225998,
+   "T_dis": 49.209,
+   "total": 8.42577131132,
+   "A": 0.702147609277,
+   "aire": 5.80232180582,
+   "drv": 2.76276189583
+  }
+ ],
  "incertidumbre_m2": {
   "n": 1.36384,
   "brix": 20,
@@ -193,6 +291,9 @@
    "coste_min": 24,
    "coste_max": 44,
    "coste_tipico": 34,
+   "coste_min_cop": 89000,
+   "coste_max_cop": 166000,
+   "coste_tipico_cop": 128000,
    "U_brix_k2": 1.5,
    "nota": "",
    "rango_brix": [
@@ -228,9 +329,12 @@
    "variante": "con_peltier",
    "nombre": "M2 completo (detector + Peltier)",
    "resumen": "Óptica del M1 con un sensor de línea TCD1304 en lugar de la pantalla, NTC calibrada y, en la versión completa, placa estabilizada con Peltier + PID.",
-   "coste_min": 117,
-   "coste_max": 223,
-   "coste_tipico": 170,
+   "coste_min": 127,
+   "coste_max": 235,
+   "coste_tipico": 181,
+   "coste_min_cop": 480000,
+   "coste_max_cop": 888000,
+   "coste_tipico_cop": 684000,
    "U_brix_k2": 0.1,
    "nota": "consigna 20 °C; peor caso con 28 °C de ambiente",
    "rango_brix": [
@@ -256,8 +360,8 @@
      18.0
     ],
     "Temperatura": [
-     25.0,
-     54.0
+     35.0,
+     66.0
     ],
     "Mecánica": [
      9.0,
@@ -281,6 +385,9 @@
    "coste_min": 99,
    "coste_max": 185,
    "coste_tipico": 142,
+   "coste_min_cop": 374000,
+   "coste_max_cop": 699000,
+   "coste_tipico_cop": 537000,
    "U_brix_k2": 0.11,
    "nota": "medida a la temperatura ambiente (22–28 °C) con ATC; depende más del modelo térmico de la muestra",
    "rango_brix": [
@@ -331,6 +438,9 @@
    "coste_min": 328,
    "coste_max": 941,
    "coste_tipico": 634,
+   "coste_min_cop": 1240000,
+   "coste_max_cop": 3557000,
+   "coste_tipico_cop": 2398000,
    "U_brix_k2": 0.02,
    "nota": "",
    "rango_brix": [
@@ -373,5 +483,63 @@
     ]
    }
   }
+ ],
+ "muestras": [
+  [
+   "sacarosa 20 °Bx",
+   "sacarosa (°Bx)",
+   19.9996419586,
+   1.36383940372,
+   19.9996419586
+  ],
+  [
+   "disolución de glucosa, 15 % en masa",
+   "glucosa (% en masa)",
+   14.9733198095,
+   1.35537353369,
+   14.8145866751
+  ],
+  [
+   "salmuera",
+   "NaCl (% en masa)",
+   5.00461164287,
+   1.34175807038,
+   6.00527976915
+  ],
+  [
+   "agua de mar, 35 ‰",
+   "salinidad (‰)",
+   35.0022966617,
+   1.33913039962,
+   4.2342104153
+  ],
+  [
+   "mezcla de etanol y agua, 12 % en masa",
+   "etanol (% en masa)",
+   11.8602867174,
+   1.34087661217,
+   5.41487962867
+  ],
+  [
+   "mezcla de glicerina y agua, 30 % en masa",
+   "glicerina (% en masa)",
+   29.8763844439,
+   1.37053682747,
+   23.9596811121
+  ],
+  [
+   "miel, 18 % de agua",
+   "humedad (% de agua)",
+   18.1628051438,
+   1.49109298714,
+   80.1465801638
+  ],
+  [
+   "aceite de oliva virgen",
+   "",
+   null,
+   1.46821098594,
+   71.1236149989
+  ]
  ]
 }

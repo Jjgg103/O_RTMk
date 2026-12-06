@@ -1,6 +1,6 @@
 {
   "_comentario": "Electrónica del M2: qué hace cada placa, dónde va y cómo se conecta. Lo leen el CAD (m2_cad.py, para colocar las placas y tender los cables), las plantillas, la guía de montaje y la interfaz (pestaña Electrónica). «grupo» es el nombre del componente en el CAD. «x», «y»: posición en el diagrama de bloques (0–100).",
-  "resumen": "El microcontrolador ESP32 es el centro: genera los relojes que hacen funcionar el sensor de línea, digitaliza la señal de cada píxel, lee la temperatura de la placa con la NTC y, con un PID, decide cuánta corriente mandar a la Peltier a través del puente H. También enciende el láser y el motor de vibración y envía cada perfil al ordenador por USB, donde el programa del proyecto encuentra el borde claro/oscuro y lo convierte en °Brix. Todo se alimenta de un adaptador de enchufe de 12 V: la Peltier directamente a través del puente H, y el resto a 5 V a través de un regulador.",
+  "resumen": "El microcontrolador ESP32 es el centro: genera los relojes que hacen funcionar el sensor de línea, digitaliza la señal de cada píxel, lee la temperatura de la placa con la NTC y, con un PID, decide cuánta corriente mandar a la Peltier a través del puente H. También enciende el láser y el motor de vibración y envía cada perfil al ordenador por USB, donde el programa del proyecto encuentra el borde claro/oscuro y lo convierte en °Brix. Todo se alimenta de un adaptador de enchufe de 12 V: la Peltier directamente a través del puente H, y el resto a 5 V a través de un regulador. Toda la electrónica disipa unos 1,3 W debajo de la óptica (más el ventilador, cuyo calor sale por arriba con el del disipador): un deflector de aluminio entre las placas y la óptica desvía ese aire caliente.",
   "cadena": [
     "El láser ilumina el prisma; la luz reflejada llega al sensor de línea.",
     "El ESP32 genera los relojes del sensor (fM, SH e ICG) y cada 10 ms el sensor entrega en serie la carga de sus 3648 píxeles.",
@@ -31,7 +31,9 @@
         "GPIO23 → transistor del láser",
         "GPIO22 → transistor del motor de vibración",
         "USB → ordenador"
-      ]
+      ],
+      "calor_W": 0.4,
+      "calor_nota": "Unos 80 mA a 5 V con el Wi-Fi apagado (el regulador interno de 3,3 V pierde la diferencia)."
     },
     {
       "id": "Sensor",
@@ -52,24 +54,28 @@
         "PlacaSensor",
         "SensorLinea",
         "SoporteSensor"
-      ]
+      ],
+      "calor_W": 0.1,
+      "calor_nota": "El TCD1304 consume unos 10 mA y el amplificador y el 74HC04 otros 10 mA, a 5 V."
     },
     {
       "id": "PuenteH",
       "grupo": "PuenteH",
-      "nombre": "Puente H DRV8871 y filtro LC",
+      "nombre": "Puente H DRV8874 y filtro LC",
       "x": 100,
       "y": 70,
       "color": "#6a3fa0",
       "que_hace": "Un interruptor de potencia que el ESP32 abre y cierra 20 000 veces por segundo (PWM) y que puede invertir el sentido de la corriente: en un sentido la Peltier enfría la placa y en el otro la calienta. El filtro LC (bobina y condensador) alisa el PWM para que la Peltier reciba una corriente casi continua, que le sienta mejor.",
-      "por_que": "El ESP32 solo puede dar unos miliamperios y la Peltier necesita hasta 3 A. La Peltier admite como mucho 3,75 V: el firmware limita el PWM al 30 % de los 12 V.",
+      "por_que": "El ESP32 solo puede dar unos miliamperios y la Peltier necesita hasta 3 A. La Peltier admite como mucho 3,75 V: el firmware limita el PWM al 30 % de los 12 V. Se usa el DRV8874 y no el DRV8871 porque sus transistores tienen 0,2 Ω en lugar de 0,57 Ω: con los 2 A que pide la Peltier, el DRV8871 perdería 2,3 W (más que toda la otra electrónica junta, y por encima de lo que aguanta sin un disipador), y ese calor sube hacia la óptica.",
       "donde": "En la franja de electrónica, a la derecha del ESP32, lo más cerca posible de la Peltier, cuyos cables suben por el lado derecho de la placa de aluminio.",
       "alimentacion": "12 V directos de la entrada (VM) y masa común con el ESP32.",
       "pines": [
         "IN1, IN2 ← GPIO18, GPIO19",
         "VM ← 12 V",
         "OUT1, OUT2 → filtro LC → Peltier (rojo y negro)"
-      ]
+      ],
+      "calor_W": 0.05,
+      "calor_nota": "En reposo. Con corriente, pierde I²·R en sus transistores y en la bobina (0,20 + 0,03 Ω): el motor lo calcula en cada instante; con 2 A son 0,9 W."
     },
     {
       "id": "Peltier",
@@ -78,7 +84,7 @@
       "y": 38,
       "color": "#9aa3ad",
       "que_hace": "Una bomba de calor de estado sólido: al pasar corriente, una cara se enfría y la otra se calienta. La cara de abajo toca la placa de aluminio y la de arriba, el disipador, que el ventilador mantiene cerca de la temperatura ambiente.",
-      "por_que": "El índice de refracción de la muestra cambia con la temperatura (en el agua, unos 0,0001 por grado). Medir siempre a 20 °C evita depender de la corrección ATC; sin Peltier el M2 funciona igual, con ATC (±0,11 °Bx en lugar de ±0,10).",
+      "por_que": "El índice de refracción de la muestra cambia con la temperatura (en el agua, unos 0,0001 por grado). Medir siempre a 20 °C evita depender de la corrección ATC; sin Peltier el M2 funciona igual, con ATC (±0,11 °Bx en lugar de ±0,10). El disipador es de 40 × 40 × 20 mm (unos 2 K/W con el ventilador): con uno de 25 mm (unos 6 K/W) la cara caliente llegaba a 55 °C, el calor volvía a la placa a través del módulo y la Peltier no conseguía mantener los 20 °C con 28 °C de ambiente.",
       "donde": "Encima de la placa, a la derecha del pocillo y con pasta térmica en las dos caras. El disipador va encima y el ventilador, sobre el disipador.",
       "alimentacion": "Hasta ±3,6 V y 3 A desde el puente H; el ventilador, a 5 V.",
       "pines": [
@@ -89,7 +95,10 @@
         "Peltier",
         "Disipador",
         "Ventilador"
-      ]
+      ],
+      "calor_W": 0.5,
+      "calor_nota": "El ventilador de 40 mm a 5 V (100 mA). La Peltier no cuenta aquí: su potencia la calcula el motor con el modelo del módulo, y su calor sale por el disipador.",
+      "calor_en_disipador": true
     },
     {
       "id": "NTC",
@@ -104,7 +113,9 @@
       "alimentacion": "3,3 V del ESP32 a través de la resistencia de 10 kΩ.",
       "pines": [
         "Un extremo a 3,3 V a través de 10 kΩ (en la placa de conexiones); el punto medio a GPIO34; el otro extremo a GND"
-      ]
+      ],
+      "calor_W": 0.0005,
+      "calor_nota": "3,3 V sobre 20 kΩ: medio milivatio."
     },
     {
       "id": "Laser",
@@ -120,7 +131,9 @@
       "pines": [
         "Rojo ← 5 V",
         "Negro → drenador del transistor Q1 (GPIO23)"
-      ]
+      ],
+      "calor_W": 0.15,
+      "calor_nota": "Unos 30 mA a 5 V, casi todo calor en el propio módulo (1 mW sale como luz)."
     },
     {
       "id": "Vibracion",
@@ -136,7 +149,9 @@
       "pines": [
         "Rojo ← 5 V a través de 47 Ω",
         "Negro → transistor Q2 (GPIO22)"
-      ]
+      ],
+      "calor_W": 0.3,
+      "calor_nota": "Unos 60 mA: 0,18 W en el motor y 0,17 W en la resistencia de 47 Ω. Solo mientras mide; se cuenta siempre (peor caso)."
     },
     {
       "id": "Conexiones",
@@ -152,7 +167,9 @@
       "pines": [
         "Bornas: 5V, GND, 3V3, NTC, LASER, MOTOR",
         "Q1 y Q2: AO3400 o 2N7000 (puerta a GPIO23 / GPIO22 con 220 Ω)"
-      ]
+      ],
+      "calor_W": 0.02,
+      "calor_nota": "Transistores y resistencias de la placa."
     },
     {
       "id": "Regulador",
@@ -168,7 +185,9 @@
       "pines": [
         "IN+ / IN− ← conector DC de 12 V",
         "OUT+ / OUT− → bornas 5V / GND de la placa de conexiones"
-      ]
+      ],
+      "calor_W": 0.26,
+      "calor_nota": "El MP1584 rinde un 85 %: da 1,45 W a 5 V (ESP32, sensor, láser, motor y ventilador) y pierde 0,26 W."
     },
     {
       "id": "Entrada",
@@ -183,7 +202,9 @@
       "alimentacion": "—",
       "pines": [
         "+12 V (centro) y GND"
-      ]
+      ],
+      "calor_W": 0.0,
+      "calor_nota": "El conector no disipa."
     }
   ],
   "conexiones": [
