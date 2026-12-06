@@ -3,6 +3,8 @@
 Autor: Juan José García Gil. Desarrollado con la ayuda de Claude (Anthropic), asistente de
 inteligencia artificial, a través de Claude Code.
 
+> Estado del trabajo, resultados clave, pendientes y trucos para retomarlo: **`CONTINUAR.md`**.
+
 Refractómetro por **luz reflejada**: unas gotas de muestra sobre la cara de medida de un prisma de
 vidrio de índice alto (N-SF11), iluminado desde dentro con un LED filtrado a 589,3 nm. La luz que
 llega por encima del ángulo crítico θc = arcsin(n_muestra/n_prisma) se refleja totalmente; una lente
@@ -27,8 +29,8 @@ medida, nD20 compensado (ATC) y °Brix (ICUMSA).
 | Modelo | Qué es | Estado |
 |---|---|---|
 | **M1 — mínimo** (24–44 €, ±1,5 °Bx) | Puntero láser 650 nm + varilla de vidrio (abanico) + prisma N-BK7 + muestra en un pocillo de una placa de aluminio + regla en una pantalla. Sin control de temperatura: termómetro de sonda ±1 °C y ATC | hecho |
-| **M2 — intermedio** (99–235 €, ±0,10 °Bx) | La óptica del M1 con un sensor de línea TCD1304 en lugar de la regla, NTC calibrada y, en la versión completa, Peltier + PID | CAD, motor, electrónica, montaje, plantillas, costes y PDF |
-| M3 — completo (339–954 €, ±0,02 °Bx) | El diseño de referencia descrito arriba (TCD1304, LED 589 nm, N-SF11, termostatado) | CAD, electrónica, motor (incertidumbre y térmico), montaje, costes y PDF (`docs/m3_completo.pdf`) |
+| **M2 — intermedio** (99–235 €, ±0,10 °Bx) | La óptica del M1 con un sensor de línea TCD1304 en lugar de la regla, NTC calibrada y, en la versión completa, Peltier + PID | hecho: CAD, motor, electrónica, montaje (19 pasos), plantillas, costes y PDF |
+| **M3 — completo** (339–954 €, ±0,02 °Bx) | El diseño de referencia descrito arriba (TCD1304, LED 589 nm, N-SF11, montura termostatada con Pt100 y Peltier) | hecho: CAD, electrónica, motor (incertidumbre y térmico), montaje (17 pasos), costes y PDF |
 
 Los modelos son, por ahora, un **estudio de coste**: cuánto cuesta fabricar cada uno y qué se gana.
 `python3 modelos/comparativa_costes.py --md --csv` suma las listas de materiales y escribe
@@ -59,7 +61,23 @@ cómo comprobarlo, precauciones); aparece en la pestaña *Montaje* de la interfa
 resaltadas en 3D y en la sección «Montaje paso a paso» del PDF. `fabricacion/plantillas_m1.pdf`
 contiene la plantilla de montaje 1:1, la regla de la pantalla y la plantilla de taladrado.
 
-**Interfaz:** tema claro, oscuro o el del sistema, con color de acento; el diseño se ve en 3D
+**M2 y M3.** Cada uno tiene su `README.md` y su PDF (`modelos/M2_intermedio/docs/m2_intermedio.pdf`,
+`modelos/M3_completo/docs/m3_completo.pdf`) con la lista de materiales en € y COP, la electrónica
+(qué hace cada placa, dónde va, cuánto calor disipa, los cables), el control de temperatura con la
+Peltier, la incertidumbre y el montaje. El modelo térmico incluye el calor de la electrónica, el
+disipador y la Peltier con las ecuaciones del módulo: el M2 mantiene 20 °C hasta unos 30 °C de
+ambiente y el M3 hasta unos 35 °C.
+
+```bash
+B=engine/cmake-build-release/ortmk
+$B detector --diseno modelos/M2_intermedio/diseno.json --muestra sacarosa:20 --T 20
+$B termico  --diseno modelos/M2_intermedio/diseno.json --escenario modelos/M2_intermedio/escenario_m2.json
+$B incertidumbre --muestra sacarosa:20                       # instrumento de referencia (M3)
+$B termico  --diseno modelos/M3_completo/diseno.json --escenario modelos/M3_completo/escenario_m3.json
+$B muestras                                                  # catálogo de muestras
+```
+
+**Interfaz:** selector de modelo (M1, M2, M3); tema claro, oscuro o el del sistema, con color de acento; el diseño se ve en 3D
 con los colores del CAD (vista isométrica, frontal, superior o lateral, cónica u ortográfica,
 corte por el plano del láser), y la óptica y el calor en la sección plana o en 3D. El abanico
 láser se dibuja como una lámina continua translúcida.
@@ -83,7 +101,7 @@ cd interfaz && dotnet run --project ORTMk.App -c Release   # interfaz gráfica
 ```bash
 cd engine
 cmake --preset release && cmake --build --preset release -j
-ctest --preset release                 # 26 pruebas + dos demostraciones
+./cmake-build-release/ortmk_tests     # 34 pruebas (o: ctest --preset release)
 ./cmake-build-release/ortmk ayuda
 ```
 
@@ -100,7 +118,9 @@ $B analizar --perfil muestra.csv --referencia seco.csv --oscuridad osc.csv --T 2
 $B geometria --salida cad/geometria.json && freecadcmd cad/ortmk_cad.py
 ```
 
-Muestras: `aire`, `agua`, `sacarosa:<°Bx>`, `n:<nD>[:V[:dn/dT[:k]]]`.
+Muestras: `aire`, `agua`, `sacarosa:<°Bx>`, `glucosa:<%>`, `sal:<%>`, `agua_mar:<‰>`, `etanol:<%>`,
+`glicerina:<%>`, `miel:<% agua>`, `aceite_oliva`, `aceite_girasol`, `n:<nD>[:V[:dn/dT[:k]]]`
+(`ortmk muestras` lista el catálogo con sus fuentes).
 
 ## Modelo físico (resumen)
 

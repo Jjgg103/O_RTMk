@@ -1,150 +1,158 @@
 # Cómo continuar en la siguiente sesión
 
-Estado al 2026-12-06. Último commit: `2b5dd86`. Lo de esta sesión (M2, costes, motor) está **sin commit**.
-No se ha hecho **push**: el repositorio solo existe en local, y el usuario no lo ha pedido todavía.
+Estado al 2026-12-06. Todo está en commits; el último es `af09ea0` (PDF del M3). No hay cambios
+pendientes. No se ha hecho **push**: el repositorio solo existe en local y el usuario no lo ha pedido.
 
 ## Qué quiere el usuario
 
-Los modelos **no se van a fabricar todavía**. La idea es saber **cuánto cuesta fabricar cada uno** y
-qué precisión da. Hay que priorizar la lista de materiales con precios y la incertidumbre esperada
-sobre los detalles de taller (guías de montaje, plantillas).
+- Los modelos **no se van a fabricar todavía**: son un **estudio de coste**. Lo importante es cuánto
+  cuesta fabricar cada uno (desde cero, sin descontar lo que ya tiene) y qué precisión da.
+- Los costes van en **euros y en pesos colombianos** (COP). El cambio está en `modelos/tipo_cambio.json`
+  (3.780 COP/€, 2026-12-04); todo lo que muestra COP lo lee de ahí.
+- Le importa que la física sea realista: pidió incluir el **calor de la electrónica** y la
+  **eficiencia real de la Peltier**, y que la interfaz **explique** qué hace cada pieza (no «cajas verdes»).
+- Elecciones del M2: presupuesto de 80–150 €, sensor de línea, Peltier. Tiene Raspberry Pi,
+  Arduino/ESP32 y una webcam.
+- Prefiere ver los resultados abiertos: la interfaz (`DISPLAY=:0`) o FreeCAD en su pantalla.
 
 ## Dónde estamos
 
-| Modelo | Coste estimado | U(k=2) | Estado |
-|---|---|---|---|
-| **M1 mínimo** | 24–44 € | ±1,5 °Bx | Terminado: CAD, motor, interfaz, montaje y documentación |
-| **M2 intermedio** | completo 127–235 €; sin Peltier 99–185 € (también en COP, `modelos/tipo_cambio.json`) | ±0,10 / ±0,11 °Bx | CAD con colores, electrónica realista (placas con sus piezas, 16 cables, `electronica.json`), motor (detector + PID), escenario térmico, costes, montaje en 19 pasos, plantillas, PDF y pestañas Electrónica, Sensor y Costes en la interfaz |
-| **M3 completo** | 339–954 € (1.281.000–3.606.000 COP) | ±0,02 °Bx | Motor del diseño de referencia, presupuesto de incertidumbre (`ortmk incertidumbre` sin `--diseno`, `engine/src/InstrumentBudget.cpp`), costes y CAD (`modelos/M3_completo/cad/m3_cad.py`, óptica de `ortmk geometria`, 73 piezas con el deflector; `diseno.json` de tipo «instrumento»: la interfaz lo muestra en 3D, Montaje, Electrónica, Térmico y Costes, sin Óptica/Medida). Guía de montaje en 17 pasos (`montaje.json`) y escenario térmico (`escenario_m3.json`): Peltier de 30 mm con modelo físico, mantiene 20 °C hasta 35 °C de ambiente |
+| Modelo | Coste | Típico | U(k=2) | Estado |
+|---|---|---|---|---|
+| **M1 mínimo** | 24–44 € (89.000–166.000 COP) | 34 € | ±1,5 °Bx | Terminado: CAD, motor sobre el CAD, interfaz, montaje (12 pasos), plantillas, PDF |
+| **M2 completo** | 127–235 € (480.000–888.000 COP) | 181 € | ±0,10 °Bx | Terminado: CAD (75 piezas, electrónica con cables), motor (detector + PID + térmico con electrónica), montaje (19 pasos), plantillas, PDF (12 págs.) |
+| M2 sin Peltier | 99–185 € (374.000–699.000 COP) | 142 € | ±0,11 °Bx | variante en `costes.json` |
+| **M3 completo** | 339–954 € (1.281.000–3.606.000 COP) | 646 € | ±0,02 °Bx | Terminado: CAD (73 piezas), incertidumbre, térmico con electrónica, montaje (17 pasos), PDF (13 págs.) |
 
-Panel publicado con la comparativa (privado, del usuario): https://claude.ai/artifact/U2VHMpMW5uh3mdmaT2p8NA
-Se alimenta de `modelos/comparativa/*.csv`, que se suben como archivos: si cambian los costes,
-hay que volver a generarlos y subirlos.
+Los tres modelos tienen pestañas en la interfaz (selector «Modelo» arriba a la izquierda):
+- M1 y M2: Diseño CAD, Montaje, Óptica, Térmico, Medida (+ Electrónica, Sensor y Costes en el M2).
+- M3: Diseño CAD, Montaje, Electrónica, Térmico y Costes. Óptica y Medida se ocultan porque el motor
+  no calcula la óptica del M3 a partir de su CAD.
 
-Elecciones del usuario para el M2: presupuesto de 80–150 €, sensor de línea y Peltier. Ya tiene
-Raspberry Pi, Arduino/ESP32 y una webcam, pero los costes se calculan **desde cero**, sin descontarlos.
+Panel publicado con la comparativa de costes (privado, del usuario):
+https://claude.ai/artifact/U2VHMpMW5uh3mdmaT2p8NA (slug `dadbeac1-f9f2-4ee3-b346-bfe8c10dcdaf`).
+Se alimenta de `modelos/comparativa/*.csv`. Si cambian los costes: `python3 modelos/comparativa_costes.py
+--md --csv`, subir los CSV con `upload_asset` y apuntar `datasets/<nombre>.source.url` al nuevo blob
+con `db_write` (merge). Versiones actuales: modelos v5, partidas v4, sensibilidad_m2 v2.
 
-Resultados del M2:
-- El sensor va a 45,8 mm del prisma y cubre n = 1,3233–1,4841 (0–78 °Bx).
-- Ruido del borde: ±0,6 px, con moteado del 3 % y granos de 3 px que cambian en cada lectura gracias
-  al motor de vibración.
-- Sin el motor de vibración, el moteado fijo da ±0,70 °Bx. Sin el patrón de sacarosa, ±0,25 °Bx.
-  Sin las mejillas, ±0,16 °Bx.
-- Peltier: con 28 °C de ambiente y consigna de 20 °C, la cara de medida queda 0,7 °C por encima de
-  la NTC; con 22 °C de ambiente, 0,03 °C. La potencia eléctrica máxima es de 10 W.
-- La Peltier aporta poco con sacarosa, porque la ATC del agua funciona bien. Gana importancia con
-  muestras de dn/dT desconocido.
+## Resultados clave
+
+**Térmico** (`ortmk termico`, 28 °C de ambiente, muestra de nevera, consigna 20 °C):
+
+| | M2 | M3 |
+|---|---|---|
+| Peltier | 20 mm, DRV8874, disipador 40 mm (2 K/W) | 30 mm / 71 pares (5 A, 8,6 V), DRV8874, disipador 40 mm |
+| Cara de medida − sensor | 0,77 °C | 0,04 °C |
+| Eficiencia Peltier | 3,1 | 7,7 |
+| Disipador | 33 °C | 30,5 °C |
+| Consumo total | 3,3 W (0,28 A a 12 V) | 1,8 W (0,15 A) |
+| Límite sin saturar | ~30 °C de ambiente | ~35 °C (a 38 °C sube a 21,4 °C) |
+
+- El calentamiento del aire por la electrónica (`calentamiento_aire_K_W`: 0,5 con deflector, 1,5
+  sin él, 3–4 en caja cerrada) es un **supuesto**, no cálculo. Está dicho en los PDF.
+- El M2 antiguo (disipador 25 mm, DRV8871) se saturaba a 28 °C; por eso se cambió.
+
+**M2:** sensor a 45,8 mm del prisma, n = 1,3233–1,4841 (0–78 °Bx); ruido del borde ±0,6 px. Sin
+motor de vibración ±0,70 °Bx; sin patrón de sacarosa ±0,25; sin mejillas ±0,16.
+
+**M3:** n = 1,30–1,54 (píxeles 182–3465). Incertidumbre repartida: calibración, ruido, termómetro,
+gradiente y filtro aportan 5–7·10⁻⁶ cada uno (u = 1,36·10⁻⁵). El método de borde «modelo» es el
+único sin error sistemático (7·10⁻⁶ frente a 3·10⁻⁴ del gradiente).
+
+**Muestras** (`ortmk muestras`): agua, sacarosa, glucosa, sal, agua_mar, etanol, glicerina, miel,
+aceite_oliva, aceite_girasol. Con el M2 a 23 °C, etanol y miel dejan unas décimas de error (la ATC
+es la del agua); el M3 mide a 20 °C y no lo tiene.
 
 ## Estructura
 
 ```
-engine/        Motor en C++20 (CMake presets). CLI: ortmk optica|regla|detector|incertidumbre|termico|materiales
-  include/ortmk/Design.hpp       diseno.json (exportado del CAD) → estructuras
-  include/ortmk/LaserOptics.hpp  trazado del abanico, perfil en la regla, incertidumbre (GUM)
-  include/ortmk/Thermal.hpp      térmico transitorio 2D (volúmenes finitos, Euler implícito, Cholesky en banda)
-  include/ortmk/Design.hpp       también DetectorSpec (sensor de línea) y ControlSpec (Peltier/resistencia + PID)
-  LaserOptics: simulateDetector (Monte Carlo del borde en dos pasadas, moteado fijo o variable)
-  Thermal: PID con Peltier de dos caras (COP), mejillas («mejillas»), puentes 3D entre regiones separadas
-  tests/test_main.cpp            31 pruebas (ctest: 4)
-modelos/comun/exportar_diseno.py exportador común (detector, peltier, disipador); el del M1 lo llama
-modelos/M2_intermedio/   parametros_m2.json, m2_cad.py, diseno.json, escenario_m2.json, costes.json, README.md
-modelos/M3_completo/costes.json
-modelos/comparativa_costes.py  costes.json → comparativa_costes.{json,md} y comparativa/*.csv (--md --csv)
-modelos/M1_minimo/
-  cad/parametros_m1.json   cotas
-  cad/m1_cad.py            construye M1_minimo.FCStd y M1_minimo.step (colores, roles, materiales)
-  cad/exportar_diseno.py   FCStd → diseno.json (secciones en y = 0, profundidad V/A, mallas 3D "solidos3d")
-  montaje.json             guía de montaje en 12 pasos (la usan la interfaz y el PDF)
-  fabricacion/generar_plantillas.py → plantillas_m1.pdf (montaje 1:1, regla, taladrado)
-  docs/m1_minimo.tex/.pdf  documentación (12 páginas); montaje_m1.tex se genera desde montaje.json
-  docs/figuras/generar_figuras_m1.py  figuras calculadas por el motor, incluidas las 3D
-interfaz/      ORTMk.sln: .NET 8 + Avalonia 11.3 + CommunityToolkit.Mvvm
-  ORTMk.App/MainViewModel.cs, MainWindow.axaml
-  Servicios/Motor.cs (llama a ortmk), Servicios/Tema.cs (tema y acento → ~/.config/ortmk/interfaz.json)
-  Vistas/Vista3D.cs (3D propio: algoritmo del pintor, corte en y ≤ 0), Escena.cs (sección 2D),
-  Vistas/Comun.cs (colores por tema, abanico continuo, mapa térmico), Grafica.cs
-docs/          guia_tecnica y modelo_fisico (motor general, anteriores al M1)
+engine/                        Motor C++20 (CMake presets). 34 pruebas en tests/test_main.cpp
+  include/ortmk/Design.hpp       diseno.json → estructuras (DetectorSpec, ControlSpec con datos tec_*)
+  include/ortmk/LaserOptics.hpp  abanico láser, regla, detector Monte Carlo (M1, M2)
+  include/ortmk/Thermal.hpp      térmico 2D: PID, Peltier física, disipador, electrónica, mejillas, puentes 3D
+  include/ortmk/InstrumentBudget.hpp  presupuesto de incertidumbre del M3
+  include/ortmk/Sample.hpp       catálogo de muestras (tablas + propiedades térmicas)
+  apps/ortmk_cli.cpp             CLI `ortmk` (ver `ortmk ayuda`)
+modelos/
+  tipo_cambio.json               EUR → COP
+  comparativa_costes.py          costes.json → comparativa_costes.{json,md}, comparativa/*.csv
+  comun/                         exportar_diseno.py, cad_comun.py (placas, cables, choques), figuras3d.py
+  M1_minimo/                     cad/, diseno.json, montaje.json, fabricacion/, docs/m1_minimo.pdf
+  M2_intermedio/                 cad/m2_cad.py, diseno.json, electronica.json, escenario_m2.json, costes.json,
+                                 montaje.json, fabricacion/plantillas_m2.pdf, docs/m2_intermedio.pdf
+  M3_completo/                   cad/m3_cad.py (+ geometria_m3.json del motor), diseno.json, electronica.json,
+                                 escenario_m3.json, costes.json, montaje.json, docs/m3_completo.pdf
+interfaz/                      .NET 8 + Avalonia 11.3. MainViewModel.cs (+ .M2.cs: electrónica, sensor,
+                               costes, escenario del modelo), MainWindow.axaml, Vistas/Vista3D.cs, Servicios/Motor.cs
+docs/                          modelo_fisico.pdf y guia_tecnica.pdf (motor general, anteriores al M1)
 ```
 
 ## Comandos
 
 ```bash
 # Motor
-cd engine && cmake --preset release && cmake --build --preset release && ctest --test-dir cmake-build-release
+cd engine && cmake --preset release && cmake --build --preset release && ./cmake-build-release/ortmk_tests
 
-# CAD: con colores hace falta la GUI de FreeCAD (vale una pantalla virtual); freecadcmd construye sin colores
-DISPLAY=:0 freecad modelos/M1_minimo/cad/m1_cad.py
-freecadcmd modelos/M1_minimo/cad/exportar_diseno.py        # → modelos/M1_minimo/diseno.json
-freecadcmd modelos/M2_intermedio/cad/m2_cad.py
+# CAD con colores (necesita GUI: vale Xvfb :77) y exportación
+DISPLAY=:77 freecad modelos/M2_intermedio/cad/m2_cad.py
 ORTMK_FCSTD=modelos/M2_intermedio/cad/M2_intermedio.FCStd freecadcmd modelos/comun/exportar_diseno.py
-python3 modelos/comparativa_costes.py --md --csv
+#   igual con M3_completo/cad/m3_cad.py; el M3 necesita antes:
+engine/cmake-build-release/ortmk geometria --salida modelos/M3_completo/cad/geometria_m3.json
 
-# Documentación
-python3 modelos/M1_minimo/docs/figuras/generar_figuras_m1.py
-python3 modelos/M1_minimo/docs/generar_montaje_tex.py
-cd modelos/M1_minimo/docs && pdflatex m1_minimo.tex && pdflatex m1_minimo.tex
-python3 modelos/M1_minimo/fabricacion/generar_plantillas.py
+# Térmico de un modelo
+B=engine/cmake-build-release/ortmk
+$B termico --diseno modelos/M3_completo/diseno.json --escenario modelos/M3_completo/escenario_m3.json [--T-amb 35]
+
+# Costes y documentación
+python3 modelos/comparativa_costes.py --md --csv
+python3 modelos/M2_intermedio/docs/figuras/generar_figuras_m2.py      # luego pdflatex ×2 en docs/
+python3 modelos/M3_completo/docs/figuras/generar_figuras_m3.py        # ~1 min; luego pdflatex ×2
+python3 modelos/M2_intermedio/fabricacion/generar_plantillas_m2.py
 
 # Interfaz
-cd interfaz && dotnet build ORTMk.sln -c Release && dotnet run --project ORTMk.App -c Release
+cd interfaz && dotnet build ORTMk.sln -c Release
+DISPLAY=:0 interfaz/ORTMk.App/bin/Release/net8.0/ORTMk          # en la pantalla del usuario
 ```
-
-## Modelo térmico con electrónica (2026-12-05)
-
-- `ortmk termico` incluye el calor de la electrónica (`electronica.json` → `calor_W` de cada componente,
-  vía `"electronica_desde"` en el escenario), que calienta el aire junto a la óptica con
-  `calentamiento_aire_K_W` (supuesto: 0,5 con deflector, 1,5 sin él, 3–4 en caja cerrada).
-- Fuente `"disipador"`: resistencia térmica aletas–aire (K/W). La Peltier usa el modelo físico del
-  módulo si el diseño trae `tec_imax_A`, `tec_vmax_V`, `tec_dtmax_K`; el driver pierde `r_driver_ohm`·I².
-- El escenario del M2 nunca aplicaba sus temperaturas iniciales (clave `T_iniciales_C` frente a
-  `T_inicial_C`); ahora se aceptan las dos.
-- Resultado: el diseño anterior (disipador de 25 mm, DRV8871) se saturaba con 28 °C de ambiente. Se cambió
-  a disipador de 40 mm, DRV8874 y deflector; aguanta 20 °C hasta unos 30 °C de ambiente.
-- Muestras nuevas (`ortmk muestras`): glucosa, sal, agua_mar, etanol, glicerina, miel, aceite_oliva,
-  aceite_girasol. Valores de tablas con 4 decimales.
-
-## Trucos aprendidos (para no volver a tropezar)
-
-- **Capturas de la interfaz sin pantalla.** Usar Xvfb en `:77` con `export DISPLAY=:77` (en zsh no sirve `$VAR` sin comillas para partir palabras). Para mover y pulsar, `xdotool`; para capturar, `import -window root`.
-- **Cerrar la app sin cerrar la consola.** `pkill -f 'net8.0/[O]RTMk'` va **en un comando aparte**. En el mismo comando también mata la shell (sale con 144).
-- **Script de FreeCAD con GUI.** Tiene que terminar con `os._exit(0)` para cerrarse solo.
-- **PNG desde FreeCAD.** Salían con una vista de retraso, así que se abandonó ese camino. Las figuras 3D se hacen con matplotlib desde la malla `solidos3d`, con `computed_zorder=False` y el panel dibujado primero.
-- **Expresiones del CAD.** No mezclar unidades «mm» con parámetros sin unidad. Los alias de la hoja se leen con `.lstrip("'")`.
-- **Coeficientes de la sacarosa.** Usa el dn/dT y la dispersión del agua, por eso la incertidumbre añade términos a priori: ATC ±10 % y dispersión ±20 %.
-
-## Pendientes menores del M1
-
-- Vista 3D: quedan pequeños dientes de sierra en el borde de la pantalla y en el soporte del láser. Vienen de ordenar por profundidad cara a cara (algoritmo del pintor). Si molestan, la solución es un z-buffer o dibujar las piezas ordenadas.
-- El modelo térmico no incluye el panel ni los tacos de MDF (se tratan como aislantes; está documentado).
 
 ## Siguientes pasos posibles
 
-- Interfaz: con el M2, las pestañas Óptica y Medida aún hablan de «regla» y «pantalla» en algunos
-  textos. En el diagrama de bloques, los nombres largos se salen de la caja.
-- M3: la óptica y la incertidumbre usan el instrumento por defecto del motor (del que sale el CAD con
-  `ortmk geometria`), no su `diseno.json`; el térmico sí usa el `diseno.json`. PDF: `modelos/M3_completo/docs/m3_completo.pdf` (generar_figuras_m3.py + pdflatex).
-- El catálogo de vidrios solo tiene coeficientes térmicos del N-BK7. El presupuesto del M3 acota el
-  dn/dT del N-SF11 a ±5·10⁻⁶/K (pesa poco: 2·10⁻⁷). No se pudieron leer las constantes de Schott
-  (el PDF del catálogo que se encontró es una imagen); si se consiguen, añadirlas en
-  `engine/src/Optics.cpp`.
-- Precios: son estimaciones de tiendas online y catálogos (2026-12). Si el usuario quiere más
-  precisión, pedir presupuestos reales del prisma N-SF11 a medida y del mecanizado del M3, que son
-  las partidas más inciertas.
+- **Precios reales:** pedir presupuesto del prisma N-SF11 a medida y del mecanizado del M3; son las
+  partidas más inciertas (pueden variar el triple). Quizá también un coste en COP comprando en
+  Colombia (envío, arancel, IVA del 19 %), ahora es solo conversión directa.
+- **M3 sobre su CAD:** la óptica y la incertidumbre usan el instrumento interno del motor, no
+  `diseno.json` (el térmico sí). Para habilitar Óptica/Medida del M3 en la interfaz haría falta que
+  el motor leyera la óptica del diseño de tipo «instrumento».
+- **dn/dT del N-SF11:** el catálogo solo tiene coeficientes térmicos del N-BK7; el M3 usa una cota de
+  ±5·10⁻⁶/K (pesa 2·10⁻⁷). Si se consiguen las constantes de Schott, van en `engine/src/Optics.cpp`.
+- **Interfaz, detalles:** con el M2, Óptica y Medida aún dicen «regla» y «pantalla» en algunos textos;
+  en el diagrama de bloques los nombres largos se salen de la caja; la barra superior se monta a
+  1280 px de ancho.
+- **M1, menores:** dientes de sierra en la vista 3D (algoritmo del pintor); el térmico no incluye el
+  panel ni los tacos de DM.
 
-## Trucos de esta sesión
+## Trucos aprendidos
 
-- **FreeCAD con colores sin abrir ventanas:** `Xvfb :77 &` y `DISPLAY=:77 freecad script.py`.
-- **Vistas 3D de un diseño:** `modelos/comun/figuras3d.py` (`dibujar3d`), compartido por las figuras.
+- **Interfaz sin pantalla:** Xvfb en `:77`, `export DISPLAY=:77`, `xdotool` para pulsar e
+  `import -window root` para capturar. Combo «Modelo» en (152,24); M2 en (147,88), M3 en (147,117);
+  pestañas en y = 75. Tras crear archivos nuevos de un modelo, pulsar «Recargar».
+- **Cerrar mi copia de la app:** `pkill -f 'net8.0/[O]RTMk'` mata **también la del usuario**. Mejor
+  buscar el PID de la copia en `:77` y matar solo ese. Siempre en un comando aparte (si no, mata la shell).
+- **FreeCAD con GUI:** el script debe terminar con `os._exit(0)`. Las figuras 3D se hacen con
+  matplotlib desde `solidos3d` (`modelos/comun/figuras3d.py`), no con capturas de FreeCAD.
+- **CAD:** no mezclar «mm» con parámetros sin unidad en expresiones; los alias se leen con `.lstrip("'")`.
+  Las piezas nuevas pueden chocar con cables o tubos: el script avisa «se solapan» y hay que recortar.
+- **Térmico:** el índice 2 de `thermalCatalog` debe seguir siendo el agua (añadir materiales al final).
+  Subir el límite de potencia del PID no siempre ayuda: más corriente en la Peltier puede enfriar menos.
+  Una pieza partida por un hueco pasante no tiene conexión en la sección: para eso están los puentes 3D.
+- **Sacarosa y otras muestras:** heredan dispersión y dn/dT del agua; la incertidumbre añade
+  términos a priori (ATC ±10 %, dispersión ±20 %).
+- **Láser:** el borde no es un escalón (Fresnel sube durante ~100 px antes de θc); por eso el detector
+  hace dos pasadas.
+- **LaTeX:** Unicode como Ω, ⁻⁵ o ‰ hay que traducirlo (función `tex()` de los generadores).
+- **zsh:** `for x in "a b"` no parte palabras; para barridos, un bucle en Python.
 
-- **Artefactos del corte 2D.** Una pieza partida por un hueco pasante (la placa con el pocillo) no
-  tiene conexión en la sección: por eso están los puentes 3D, que vienen activados por defecto. Al
-  activarlos, el tiempo del M1 pasó de 104 s a 110 s. La vaina de la NTC no debe pasar por debajo
-  de la Peltier.
-- **El borde con láser no es un escalón.** La reflectancia de Fresnel sube a lo largo de unos 100 px
-  antes de θc. Un solo máximo del gradiente se confunde con el moteado; de ahí las dos pasadas.
-- **En zsh `for x in "a b"` no parte palabras.** Para barridos de parámetros, mejor un bucle en Python.
+## Convenciones
 
-Convenciones:
 - Todo en español.
 - Los commits terminan con `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - No hacer push sin que el usuario lo pida.
