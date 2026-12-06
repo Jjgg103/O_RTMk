@@ -1,7 +1,7 @@
 # Cómo continuar en la siguiente sesión
 
-Estado al 2026-12-06, al final de la tercera sesión. Todo está en commits; lo de la tercera sesión
-**no está subido** (hay que pedir permiso para el push). Remoto: https://github.com/Jjgg103/O_RTMk (privado), rama `main` con seguimiento
+Estado al 2026-12-06, al final de la tercera sesión. Todo está en commits y subido a GitHub (el
+usuario pidió el push al terminar la sesión). Remoto: https://github.com/Jjgg103/O_RTMk (privado), rama `main` con seguimiento
 de `origin/main`.
 
 Hecho en la segunda sesión:
@@ -21,6 +21,13 @@ Hecho en la tercera sesión:
   (`--barometro`, `--celda-cerrada`, `--sobrepresion`, `--sensor-presion`, `--u-patrones`). 39 pruebas.
 - BME280 en el M2 y el M3 (electrónica, costes, `--barometro` en las figuras); PDF regenerados.
 - Interfaz: modelo «M3 ultra», pestaña Celda (solo si hay `celda.json`), U con 3 decimales en Costes.
+- Interfaz: desplegable de muestras (`Vistas/SelectorMuestra.cs`) en Óptica, Térmico, Sensor, Celda y
+  Medida (incertidumbre). Lee el catálogo de `ortmk muestras --json` (con copia fija si el motor falla),
+  añade «aire» y «otra: índice nD20 dado» (`n:<nD>`), y compone la cadena del motor («etanol:12»).
+- Artículo `docs/articulo/articulo_ortmk.pdf` (17 págs.): fundamento teórico (ángulo crítico, materiales,
+  Abbe, Fresnel, temperatura, presión), los cuatro modelos, cadena de medida, térmico y celda, GUM,
+  arquitectura y coste frente a precisión. Figuras propias con `docs/articulo/figuras/generar_figuras_articulo.py`
+  (~45 s); las demás las toma de `docs/figuras` y `modelos/*/docs/figuras` (`\graphicspath`).
 
 Decisiones del ultra que tomé yo (el usuario dijo «cualquiera está bien»; ver memoria
 `elegir-por-defecto-sin-preguntar`): Cmod A7-35T; Peltier 1,5 K bajo la consigna + láser para el
@@ -168,6 +175,7 @@ $B termico --diseno modelos/M3_completo/diseno.json --escenario modelos/M3_compl
 python3 modelos/comparativa_costes.py --md --csv
 python3 modelos/M2_intermedio/docs/figuras/generar_figuras_m2.py      # luego pdflatex ×2 en docs/
 python3 modelos/M3_completo/docs/figuras/generar_figuras_m3.py        # ~1 min; luego pdflatex ×2
+python3 docs/articulo/figuras/generar_figuras_articulo.py             # ~45 s; luego pdflatex ×2 en docs/articulo/
 python3 modelos/M2_intermedio/fabricacion/generar_plantillas_m2.py
 
 # M3 ultra
@@ -248,5 +256,5 @@ DISPLAY=:0 interfaz/ORTMk.App/bin/Release/net8.0/ORTMk          # en la pantalla
 
 - Todo en español.
 - Los commits terminan con `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- No hacer push sin que el usuario lo pida (lo pidió el 2026-12-06, dos veces; cada push necesita su permiso).
+- No hacer push sin que el usuario lo pida (lo pidió el 2026-12-06, tres veces; cada push necesita su permiso).
 - Al terminar una sesión, el usuario pide actualizar este archivo para la siguiente.

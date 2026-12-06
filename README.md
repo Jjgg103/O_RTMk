@@ -4,6 +4,9 @@ Autor: Juan José García Gil. Desarrollado con la ayuda de Claude (Anthropic), 
 inteligencia artificial, a través de Claude Code.
 
 > Estado del trabajo, resultados clave, pendientes y trucos para retomarlo: **`CONTINUAR.md`**.
+>
+> Fundamento teórico e instrumental de todo el programa, en forma de artículo:
+> **`docs/articulo/articulo_ortmk.pdf`** (17 págs.).
 
 Refractómetro por **luz reflejada**: unas gotas de muestra sobre la cara de medida de un prisma de
 vidrio de índice alto (N-SF11), iluminado desde dentro con un LED filtrado a 589,3 nm. La luz que
@@ -16,7 +19,7 @@ medida, nD20 compensado (ATC) y °Brix (ICUMSA).
 |-----------|-----------|-------------|
 | `engine/` | Motor físico en C++20, sin dependencias: materiales, óptica, radiometría, detector, análisis, calibración, CLI `ortmk` y pruebas | CLion / CMake |
 | `cad/`    | Macro de FreeCAD que construye el conjunto óptico (prisma, lente, sensor, LED, rayos) a partir de la geometría que exporta el motor; `O_RTMk.FCStd` y `O_RTMk.step` | FreeCAD 1.1 |
-| `docs/`   | `modelo_fisico.pdf` (fundamentos y verificación), `guia_tecnica.pdf` (uso, formatos, CAD, arquitectura), `figuras/` | pdfLaTeX |
+| `docs/`   | `articulo/articulo_ortmk.pdf` (artículo: fundamento teórico e instrumental de los cuatro modelos y arquitectura del programa), `modelo_fisico.pdf` (fundamentos y verificación), `guia_tecnica.pdf` (uso, formatos, CAD, arquitectura), `figuras/` | pdfLaTeX |
 | `modelos/M1_minimo/` | Modelo casero mínimo: CAD paramétrico, `diseno.json`, documentación | FreeCAD 1.1, pdfLaTeX |
 | `modelos/M2_intermedio/` | Modelo intermedio (sensor de línea + Peltier): CAD con la electrónica y los cables, `diseno.json`, `electronica.json`, montaje, plantillas, escenario térmico, PDF | FreeCAD 1.1, pdfLaTeX |
 | `modelos/M3_completo/` | Instrumento de referencia: CAD (óptica de `ortmk geometria`, montura termostatada, electrónica), `electronica.json`, `montaje.json`, escenario térmico, costes, PDF | FreeCAD 1.1, pdfLaTeX |
@@ -94,7 +97,9 @@ $B muestras                                                  # catálogo de mues
 la FPGA (`ufbr build … --board digilent-cmod-a7-35-dip`, con `UFBR_DATA=modelos/M3_ultra/fpga/placa`) y el
 programa de adquisición con IA (`python3 modelos/M3_ultra/pc/adquisicion_ia.py --simulado sacarosa:20 --sin-ia`).
 
-**Interfaz:** selector de modelo (M1, M2, M3, M3 ultra); pestaña Celda para el M3 ultra; pestaña Comparar, que enfrenta cada modelo a un
+**Interfaz:** selector de modelo (M1, M2, M3, M3 ultra); la muestra se elige en un desplegable con el catálogo
+del motor (`ortmk muestras`: agua, sacarosa, glucosa, sal, agua de mar, etanol, glicerina, miel, aceites, aire o un
+índice dado), con la concentración en una casilla aparte; pestaña Celda para el M3 ultra; pestaña Comparar, que enfrenta cada modelo a un
 refractómetro comercial (manual óptico, digital de bolsillo o Abbe) y marca en verde las ventajas, en
 rojo las desventajas y sin color lo igualado (datos en `modelos/comparacion_refractometros.json`); vista 3D en la tarjeta gráfica (OpenGL, con búfer de
 profundidad y antialiasing; sin OpenGL usa el algoritmo del pintor, y `ORTMK_3D=pintor` lo fuerza); tema claro, oscuro o el del sistema, con color de acento; el diseño se ve en 3D

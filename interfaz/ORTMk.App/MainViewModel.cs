@@ -421,13 +421,6 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private IReadOnlyList<Serie>? _perfil;
     [ObservableProperty] private double _bordeCursor = double.NaN;
 
-    public List<string> MuestrasEjemplo { get; } = new()
-    {
-        "agua", "sacarosa:5", "sacarosa:12", "sacarosa:20", "sacarosa:40", "sacarosa:60",
-        "glucosa:10", "glucosa:30", "sal:5", "sal:20", "agua_mar:35", "etanol:12", "etanol:40",
-        "glicerina:50", "miel:18", "aceite_oliva", "aceite_girasol", "n:1.4", "n:1.47:30", "aire",
-    };
-
     [RelayCommand]
     private async Task SimularOptica()
     {

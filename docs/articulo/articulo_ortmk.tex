@@ -1,0 +1,741 @@
+% Artículo: fundamento teórico e instrumental del programa O_RTMk
+% Compilar con pdfLaTeX (dos veces), desde docs/articulo:  pdflatex articulo_ortmk.tex
+% Figuras propias:  python3 docs/articulo/figuras/generar_figuras_articulo.py  (desde la raíz)
+% Las demás figuras se toman de docs/figuras y de modelos/*/docs/figuras.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{babel}
+\babelprovide[import,main,hyphenrules=spanish nohyphenation]{spanish}
+
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit}
+\usepackage[hyphens]{url}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figuras/}{../figuras/}{../../modelos/M1_minimo/docs/figuras/}{../../modelos/M2_intermedio/docs/figuras/}{../../modelos/M3_completo/docs/figuras/}}
+\setlist{itemsep=2pt,topsep=4pt}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\setlength{\emergencystretch}{3em}
+\newcommand{\archivo}[1]{\texttt{\hyphenchar\font=`\-\relax #1}}
+\newcommand{\np}{n_\mathrm{p}}
+\newcommand{\ns}{n_\mathrm{s}}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\Bx}{\ensuremath{\,^\circ\mathrm{Bx}}}
+
+\title{\textbf{O\_RTMk: simulación de extremo a extremo de refractómetros\\ de ángulo crítico de bajo coste}\\[6pt]
+  \large Fundamento teórico e instrumental del programa}
+\author{Juan José García Gil\thanks{Desarrollado con la ayuda de Claude (Anthropic), un asistente
+  de inteligencia artificial, a través de Claude Code.}}
+\date{Diciembre de 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent O\_RTMk es un programa que diseña y simula refractómetros de ángulo crítico de bajo coste,
+desde la física de la medida hasta el coste de las piezas. El índice de refracción de una muestra
+líquida se obtiene a partir del borde entre reflexión total y parcial en la cara de un prisma; los
+grados Brix y otras concentraciones se deducen de él con tablas de referencia. El programa reúne un
+motor físico en C++20 (propiedades ópticas de los materiales, óptica geométrica y radiométrica,
+detector, análisis del borde, calibración, transferencia de calor, presión e incertidumbre según la
+GUM), un modelo CAD paramétrico en FreeCAD de cada instrumento, del que el motor lee la geometría,
+una interfaz gráfica en .NET/Avalonia y, en el modelo más avanzado, un diseño de FPGA y un programa de
+adquisición dirigido por un modelo de lenguaje. Con él se estudian cuatro instrumentos de complejidad
+creciente: un modelo mínimo de láser y regla (24–44~€, $\pm1{,}5\Bx$), uno intermedio con sensor de
+línea y Peltier (130–245~€, $\pm0{,}10\Bx$), uno completo con LED filtrado a 589~nm y montura
+termostatada (342–964~€, $\pm0{,}02\Bx$) y uno compacto con la muestra encerrada en una celda de
+cilindros concéntricos, control de temperatura por Peltier y láser, medida de presión y FPGA
+(786–2168~€, $\pm0{,}008\Bx$). El artículo expone el fundamento físico de cada bloque, las
+decisiones instrumentales de cada modelo y la arquitectura del programa, y sirve de base teórica
+para su uso y desarrollo. Todos los resultados son simulados: ningún modelo se ha fabricado todavía.
+\end{abstract}
+
+\tableofcontents
+
+% =====================================================================================
+\section{Introducción}
+
+La refractometría mide el índice de refracción $n$ de un material. En líquidos es una de las medidas
+más baratas y rápidas de la concentración: el contenido de azúcar de zumos, mostos y jarabes (grados
+Brix), la salinidad, el grado alcohólico aproximado, la humedad de la miel o la pureza de aceites.
+Los instrumentos comerciales van de los refractómetros manuales de bolsillo (unos 20–40~€, lectura a
+ojo, $\pm0{,}2\Bx$) a los digitales de laboratorio con prisma termostatado (miles de euros,
+$\pm0{,}01\Bx$ o mejor).
+
+O\_RTMk nace para responder una pregunta concreta: \emph{¿cuánto cuesta construir un refractómetro
+casero de una precisión dada, y qué pieza limita esa precisión en cada caso?} Para contestarla no
+basta con una lista de materiales: hay que saber qué incertidumbre da cada diseño, y eso exige
+simular la óptica, el detector, la temperatura y el procedimiento de medida sobre la geometría real
+de cada instrumento. El programa lo hace de extremo a extremo:
+\begin{enumerate}
+  \item el \textbf{CAD} paramétrico define cada pieza (geometría, material, color);
+  \item un exportador convierte el CAD en un \textbf{diseño} (\archivo{diseno.json}) con la sección
+    por el plano de incidencia, los sólidos 3D y los datos de la óptica y de la electrónica;
+  \item el \textbf{motor} traza los rayos, simula el detector y la temperatura, analiza el borde,
+    calibra y calcula el presupuesto de incertidumbre sobre ese diseño;
+  \item la \textbf{interfaz} lo muestra (vista 3D, rayos, gráficas, montaje paso a paso, costes y
+    comparación con refractómetros comerciales);
+  \item las \textbf{listas de materiales} con precios dan el coste en euros y en pesos colombianos.
+\end{enumerate}
+
+El resto del artículo sigue ese orden lógico: el fundamento teórico común (§\ref{sec:teoria}), los
+cuatro instrumentos (§\ref{sec:instrumentos}), la cadena de medida (§\ref{sec:medida}), los modelos
+térmico y de presión (§\ref{sec:termico}), la incertidumbre (§\ref{sec:incertidumbre}), la
+arquitectura del programa (§\ref{sec:programa}) y los resultados (§\ref{sec:resultados}). Los detalles
+de cada bloque están en \archivo{docs/modelo\_fisico.pdf}, en \archivo{docs/guia\_tecnica.pdf} y en
+el documento de cada modelo (\archivo{modelos/*/docs/}).
+
+% =====================================================================================
+\section{Fundamento teórico}
+\label{sec:teoria}
+
+\subsection{Ángulo crítico y refractometría por luz reflejada}
+
+Cuando la luz viaja por un medio de índice $\np$ (el prisma) e incide en la interfaz con un medio de
+índice menor $\ns$ (la muestra), toda la luz que llega con un ángulo mayor que el \emph{ángulo
+crítico}
+\begin{equation}
+  \theta_c = \arcsin\frac{\ns}{\np}
+  \label{eq:critico}
+\end{equation}
+se refleja totalmente; por debajo, una parte se transmite a la muestra. Si se ilumina la cara de
+medida con un abanico de ángulos que contiene a $\theta_c$ y se observa la luz reflejada, aparece un
+\textbf{borde} entre una zona oscura ($\theta<\theta_c$) y una clara ($\theta>\theta_c$). Medir el
+ángulo del borde es medir $\ns = \np\sin\theta_c$.
+
+Todos los modelos de O\_RTMk trabajan por \emph{luz reflejada}: la luz no atraviesa la muestra, solo
+penetra en ella la onda evanescente, de una fracción de longitud de onda. Por eso se pueden medir
+muestras turbias, oscuras o coloreadas, a diferencia del refractómetro de Abbe clásico por luz
+transmitida.
+
+\subsection{Índices de los materiales}
+\label{sec:materiales}
+
+El motor trabaja con índices \textbf{relativos al aire}, la convención de la refractometría y de los
+catálogos de vidrio. La referencia es $n_D^{20}$: índice a la línea D del sodio
+($\lambda_D=589{,}3$~nm) y a 20~°C.
+
+\begin{description}
+  \item[Aire.] Fórmula de Ciddor~\cite{ciddor} para el aire estándar, escalada con la densidad de
+    un gas ideal para otras presiones y temperaturas de la sala (§\ref{sec:presion}).
+  \item[Vidrios.] Fórmula de Sellmeier con los coeficientes del catálogo de
+    Schott~\cite{schott}, $n^2-1=\sum_k B_k\lambda^2/(\lambda^2-C_k)$, y su variación con la
+    temperatura por la fórmula de Schott (TIE-19). El catálogo incluye N-BK7 (M1, M2), N-SF11 (M3 y
+    M3 ultra), N-SF10, N-SF57 y N-LASF9.
+  \item[Agua.] Formulación IAPWS R9-97~\cite{iapws,harvey}, función de $\lambda$, $T$ y densidad, con
+    la densidad de Tanaka \emph{et al.}~\cite{tanaka}; da $n_D^{20}=1{,}33298$ relativo al aire.
+  \item[Disoluciones.] El catálogo de muestras (Tabla~\ref{tab:muestras}) interpola tablas de
+    $n_D^{20}$ frente a la concentración con cúbicas monótonas de Fritsch y
+    Carlson~\cite{fritsch}. Cada muestra hereda la dispersión y el $\dd n/\dd T$ del agua salvo que
+    se indique otra cosa; la incertidumbre añade un término a priori por esa suposición.
+  \item[Líquido genérico.] Definido por $n_D^{20}$, número de Abbe $V$, $\dd n/\dd T$ y
+    extinción $k$, con dispersión de Cauchy (\archivo{n:<nD>[:V[:dn/dT[:k]]]}); sirve para patrones y
+    barridos.
+\end{description}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{llcl}
+\toprule
+Muestra & Magnitud & Rango & Fuente de la tabla \\
+\midrule
+agua & --- & --- & IAPWS R9-97 \\
+sacarosa & °Brix & 0--85 & ICUMSA~\cite{icumsa} \\
+glucosa & \% en masa & 0--40 & CRC Handbook \\
+sal (NaCl) & \% en masa & 0--26 & CRC Handbook \\
+agua de mar & salinidad (‰) & 0--45 & Quan y Fry~\cite{quan} \\
+etanol & \% en masa & 0--100 & CRC Handbook \\
+glicerina & \% en masa & 0--100 & CRC Handbook \\
+miel & humedad (\%) & 13--25 & Chataway / AOAC 969.38 \\
+aceite de oliva, de girasol & --- & --- & Codex Stan 33 y 210 \\
+\bottomrule
+\end{tabular}
+\caption{Catálogo de muestras del motor (\archivo{ortmk muestras}). En la interfaz se eligen en un
+desplegable, con la concentración en una casilla aparte.}
+\label{tab:muestras}
+\end{table}
+
+\subsection{Del ángulo crítico al detector}
+
+Si el prisma es un trapecio cuyas caras de entrada y salida forman el ángulo $\beta$ con la cara de
+medida, un rayo reflejado con ángulo interno $\theta$ incide en la cara de salida con
+$\varphi=\theta-\beta$ y sale al aire con $\sin\psi=\np\sin(\theta-\beta)$. Invirtiendo y usando
+\eqref{eq:critico} se llega a la ecuación clásica del refractómetro de Abbe:
+\begin{equation}
+  \ns = \sin\beta\sqrt{\np^2-\sin^2\psi}+\cos\beta\,\sin\psi .
+  \label{eq:abbe}
+\end{equation}
+En los modelos con sensor de línea (M2, M3, M3 ultra) una lente de focal $f$ enfocada a infinito
+lleva cada dirección de salida a un punto de su plano focal, $u=f\tan(\psi-\psi_a)$, y de ahí a un
+píxel $p=p_0+u/a$ ($a$ es el paso de píxel). Así la posición del borde depende solo del ángulo, no del
+punto de la cara iluminada ni del tamaño de la gota. La sensibilidad es
+\begin{equation}
+  \frac{\dd\ns}{\dd p}=\frac{a}{f}\,\frac{\cos\theta\cos\psi\cos^2(\psi-\psi_a)}{\cos\varphi},
+\end{equation}
+del orden de $8\cdot10^{-5}$ por píxel en el M3 (unos $0{,}06\Bx$ por píxel). La precisión final, mucho
+mejor que un píxel, sale de localizar el borde con resolución subpíxel (§\ref{sec:borde}). En el M1 no
+hay lente: un láser abierto en abanico por una varilla de vidrio proyecta el borde sobre una regla y
+la correspondencia posición–índice se obtiene trazando rayos sobre el CAD.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.82\textwidth]{geometria.pdf}
+  \caption{Plano de incidencia del diseño de referencia (prisma N-SF11, LED a 589,3~nm, lente y sensor
+  TCD1304), generado por el motor (\archivo{ortmk geometria}). Los rayos de los extremos y del centro
+  del rango $n=1{,}30$--$1{,}54$ salen del LED, se reflejan en la cara de medida y llegan a píxeles
+  distintos.}
+  \label{fig:geometria}
+\end{figure}
+
+\subsection{Radiometría: la forma del borde}
+
+El borde no es un escalón. Con la muestra de índice complejo $N_2=\ns+\mathrm{i}k$, la reflectancia en
+la cara de medida sigue las ecuaciones de Fresnel,
+\begin{equation}
+  r_s=\frac{\np\cos\theta-q}{\np\cos\theta+q},\quad
+  r_p=\frac{N_2^2\cos\theta-\np q}{N_2^2\cos\theta+\np q},\quad
+  q=\sqrt{N_2^2-\np^2\sin^2\theta},\ \operatorname{Im}q\ge0 ,
+\end{equation}
+con $R=|r|^2$. Por encima de $\theta_c$ y con $k=0$, $R_s=R_p=1$ (reflexión total); con $k>0$ la
+reflexión es total atenuada y el borde se suaviza. Por debajo de $\theta_c$, $R$ sube de forma continua
+hasta 1, y esa subida asimétrica es la que sesga los detectores de borde sencillos. El motor multiplica
+además las transmitancias de las caras de entrada y salida por polarización, la forma angular de la
+iluminación, el espectro de la fuente (el borde de cada longitud de onda cae en un sitio distinto), la
+integración en el ancho de cada píxel y un desenfoque gaussiano. El perfil final se divide por una
+referencia tomada con el prisma seco, que está en reflexión total en todo el sensor
+(Fig.~\ref{fig:perfiles}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.82\textwidth]{perfiles.pdf}
+  \caption{Perfiles simulados con ruido (referencia, agua y oscuridad) y cociente
+  $(S-D)/(R-D)$ para tres muestras. A la derecha del borde el cociente vale 1; a la izquierda sigue la
+  reflectancia de Fresnel.}
+  \label{fig:perfiles}
+\end{figure}
+
+\subsection{Temperatura}
+
+El índice de un líquido baja al calentarse ($\dd n/\dd T\approx-1\cdot10^{-4}$/K en el agua), es
+decir, unos $0{,}07\Bx$ por kelvin: la temperatura es la magnitud de influencia más importante de la
+refractometría. Hay dos estrategias, y los modelos las combinan:
+\begin{itemize}
+  \item \textbf{Compensación (ATC).} Se mide $T$ y se refiere el índice a 20~°C con el coeficiente del
+    agua: $n_D^{20}=n(T)-[n_\mathrm{agua}(T)-n_\mathrm{agua}(20\,^\circ\mathrm{C})]$. Es exacta para la
+    sacarosa diluida y aproximada para otras muestras (etanol o miel tienen otro $\dd n/\dd T$).
+  \item \textbf{Termostatado.} Se lleva la muestra a 20~°C con una Peltier (M2, M3) o con Peltier y
+    láser (M3 ultra), y la ATC solo corrige el resto.
+\end{itemize}
+El vidrio del prisma también varía con la temperatura, aunque mucho menos (el N-SF11 tiene
+$\dd n/\dd T\approx0{,}09\cdot10^{-6}$/K a 589~nm).
+
+\subsection{Presión}
+\label{sec:presion}
+
+La presión entra por dos caminos distintos:
+\begin{description}
+  \item[Aire de la sala.] Los índices son relativos al aire estándar. Si la presión o la
+    temperatura del aire cambian entre la calibración y la medida, cambia el índice relativo del
+    prisma y con él la refracción en la cara de salida; la lectura se desplaza
+    $c_\mathrm{aire}\,\Delta n_\mathrm{aire}$, con $c_\mathrm{aire}=\np\cos\theta\tan\varphi$. El
+    ángulo crítico no cambia, porque depende del cociente de índices absolutos. Un sensor ambiental
+    (BME280, en el M2, el M3 y el M3 ultra) permite corregirlo.
+  \item[Muestra.] Comprimir el líquido sube su índice. De la relación de Lorentz–Lorenz~\cite{born},
+    \begin{equation}
+      \frac{\dd n}{\dd P}=\frac{(n^2-1)(n^2+2)}{6n}\,\kappa_T ,
+    \end{equation}
+    con $\kappa_T$ la compresibilidad isoterma: unos $1{,}5\cdot10^{-5}$ por bar en el agua y la
+    sacarosa al 20~\%. En una celda abierta la muestra está a la presión de la sala y el efecto es
+    despreciable; en una \textbf{celda cerrada} la presión sube al calentarse el líquido, que se
+    dilata más que el recipiente,
+    \begin{equation}
+      \Delta P=\frac{\alpha V\,\Delta\bar T}{\kappa_T V+C_\mathrm{m}},
+    \end{equation}
+    ($\alpha$: dilatación del líquido; $C_\mathrm{m}$: compliancia de la membrana de compensación), y
+    hay que medirla para corregir la medida a 1~atm.
+\end{description}
+
+\subsection{Escala Brix y conversiones}
+La escala Brix es el porcentaje en masa de sacarosa de una disolución acuosa con el mismo
+$n_D^{20}$; se obtiene invirtiendo la tabla ICUMSA. Cerca de 20\Bx, $\dd n/\dd B\approx1{,}5\cdot10^{-3}$,
+de modo que $10^{-4}$ en índice son unos $0{,}07\Bx$ y $10^{-5}$, unos $0{,}007\Bx$. El M1 trabaja con
+un láser rojo (650~nm), así que su índice se lleva primero a 589~nm con la dispersión del agua; esa
+suposición es una fuente de incertidumbre propia del M1 y del M2.
+
+% =====================================================================================
+\section{Fundamento instrumental: cuatro diseños}
+\label{sec:instrumentos}
+
+Los cuatro modelos comparten el principio y el motor, pero cambian la fuente, el detector, el control
+de temperatura y la electrónica (Tabla~\ref{tab:modelos}). Cada uno resuelve el término que limitaba
+al anterior.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.0cm}YYYY}
+\toprule
+ & M1 mínimo & M2 intermedio & M3 completo & M3 ultra \\
+\midrule
+Fuente & puntero láser 650~nm + varilla & igual que el M1 & LED + filtro 589,3~nm (10~nm) & LED + filtro 589,3~nm (3~nm) \\
+Prisma & N-BK7 & N-BK7 & N-SF11 a medida & N-SF11, 14~mm \\
+Detector & regla en una pantalla, a ojo & TCD1304 (3648 px) & TCD1304 + lente $f\approx64$~mm & TCD1304 + ADC 16 bits, $f\approx39$~mm \\
+Temperatura & termómetro $\pm1$~°C, ATC & NTC calibrada + Peltier + PID & Pt100 + Peltier, montura de aluminio & celda cerrada: Peltier + láser 808~nm, NTC $\pm0{,}01$~°C \\
+Presión & --- & BME280 (aire) & BME280 (aire) & MS5837 (muestra) + piezoeléctricos + BME280 \\
+Control & --- & ESP32 & STM32 & FPGA Cmod A7 + PC con IA \\
+Coste (€) & 24--44 & 130--245 & 342--964 & 786--2168 \\
+$U(k=2)$ & $\pm1{,}5\Bx$ & $\pm0{,}10\Bx$ & $\pm0{,}02\Bx$ & $\pm0{,}008\Bx$ \\
+Manda & lectura a ojo & dispersión 650$\to$589~nm, ruido, gradiente & repartido & patrones \\
+\bottomrule
+\end{tabularx}
+\caption{Los cuatro modelos. «Manda»: término dominante del presupuesto de incertidumbre.}
+\label{tab:modelos}
+\end{table}
+
+\subsection{M1: láser, varilla y regla}
+
+Un puntero láser de 650~nm atraviesa una varilla de vidrio que lo abre en abanico; el abanico entra en
+un prisma de N-BK7, se refleja en la cara de medida, donde está la muestra en un pocillo de una placa
+de aluminio, y sale hacia una pantalla con una regla. El borde claro/oscuro se lee a ojo en milímetros.
+El motor traza el abanico (4001 rayos, Fresnel por polarización en cada superficie) sobre el polígono
+real del prisma exportado del CAD y obtiene la correspondencia entre la posición en la regla y el
+índice. La sensibilidad es de unos $2{,}5\cdot10^{-3}$ por milímetro ($\approx1{,}8\Bx$/mm), así que
+la lectura a ojo de la regla ($\pm0{,}5$~mm) domina la incertidumbre. Un cero con agua destilada corrige
+el desplazamiento de la regla, y un segundo patrón corrige la escala.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{m1_perfiles.pdf}
+  \caption{M1: perfil sobre la regla para agua y sacarosa al 10, 20, 40 y 60~\%, trazado sobre el
+  CAD. La línea discontinua marca el quiebre calculado.}
+\end{figure}
+
+\subsection{M2: sensor de línea y Peltier}
+
+El M2 conserva la óptica del M1, pero sustituye la regla por un sensor de línea TCD1304 de 3648 píxeles
+de 8~µm, leído por un ESP32. La posición del borde se localiza con resolución subpíxel, y la lectura
+deja de ser el término dominante. La placa del pocillo se termostata con una Peltier controlada por PID
+sobre una NTC calibrada. El modelo de la Peltier es físico: a partir de los datos de catálogo
+($I_\mathrm{max}$, $V_\mathrm{max}$, $\Delta T_\mathrm{max}$) se obtienen el coeficiente de Seebeck
+$S=V_\mathrm{max}/T_h$ y la resistencia interna, y en cada paso
+\begin{equation}
+  Q_c=SIT_c-\tfrac12I^2R,\qquad Q_h=SIT_h+\tfrac12I^2R,\qquad P=Q_h-Q_c ,
+\end{equation}
+con el disipador modelado por su resistencia térmica. Con 28~°C de ambiente la Peltier mantiene los
+20~°C con un consumo de 3,3~W. Lo que limita ahora es la dispersión supuesta de la muestra (se mide a
+650~nm y el Brix se define a 589~nm), el ruido del borde y el gradiente entre la NTC y la cara de medida.
+
+\subsection{M3: LED a 589~nm y montura termostatada}
+
+El M3 es el diseño de referencia del motor (Fig.~\ref{fig:geometria}). Un LED ámbar con difusor y
+filtro interferencial de 589,3~nm ilumina la cara de medida de un prisma de N-SF11 ($n_d=1{,}785$),
+que permite medir hasta $n=1{,}54$ (95\Bx). Una lente enfocada a infinito lleva el borde al TCD1304.
+La geometría (ángulo $\beta$, eje y focal de la lente, tamaño del prisma) la calcula el motor con un
+diseño de primer orden (\archivo{ortmk diseno}): el centro del rango sale perpendicular a la cara de
+salida y el rango ocupa el 90~\% del sensor. La montura de aluminio, termostatada con Peltier y Pt100,
+deja la cara de medida a 0,04~°C del sensor de temperatura. Al medir a 589~nm desaparece el término de
+dispersión del M2. Con 16 lecturas y el método del modelo, la repetibilidad es de
+$\sigma_n=1{,}8\cdot10^{-6}$, y la incertidumbre ($\pm0{,}02\Bx$) queda repartida entre la
+calibración, el ruido, el termómetro, el gradiente y el filtro, con $5$--$7\cdot10^{-6}$ cada uno.
+
+\subsection{M3 ultra: celda cerrada, FPGA y adquisición automática}
+
+El M3 ultra reduce la óptica del M3 (prisma de 14~mm, filtro de 3~nm, lente $f\approx39$~mm, ADC de
+16 bits) y cambia la forma de controlar la muestra (Fig.~\ref{fig:ultra3d}):
+\begin{itemize}
+  \item \textbf{Celda de cilindros concéntricos} (Fig.~\ref{fig:regiones}). La muestra, de unos
+    230~µL, queda encerrada en un cilindro interior de cobre dorado sobre la cara de medida. Un hueco
+    de nitrógeno seco la separa de un cilindro exterior de aluminio. El gas aísla y evita la
+    condensación; con un hueco de 1–2~mm el número de Rayleigh es tan bajo que no hay convección.
+  \item \textbf{Dos lazos de temperatura.} Una Peltier sin ventilador deja el cilindro exterior
+    1,5~K por debajo de la consigna, y dos láseres de 808~nm calientan una banda absorbente del
+    cilindro interior hasta 20,000~°C, con un PID sobre un termistor calibrado a $\pm0{,}01$~°C. El
+    reparto es necesario porque un láser solo puede calentar: la Peltier pone el «frío» y el láser,
+    sin inercia térmica ni contacto, hace el ajuste fino.
+  \item \textbf{Presión.} Al cerrar las válvulas, la presión de la muestra sigue a su temperatura.
+    Un sensor piezorresistivo (MS5837) mide la presión estática, la que cambia el índice. Unos discos
+    piezoeléctricos en la brida detectan los transitorios (golpes, microburbujas que colapsan), pero no
+    la presión estática: su carga se descarga con una constante de tiempo de un segundo.
+  \item \textbf{Serpentín de entrada.} La muestra entra por un capilar enrollado en el cilindro
+    exterior, que la lleva casi a su temperatura antes de llegar a la celda.
+  \item \textbf{FPGA en protoboard.} Una Cmod A7-35T (Artix-7, encapsulado DIP-48) lee el sensor y
+    suma las lecturas en su memoria, cierra los dos PID, lee los sensores por I²C y SPI, cuenta los
+    transitorios de los piezoeléctricos y mueve la bomba y las válvulas. Se carga con UFBR, una
+    herramienta del autor que carga un mismo diseño VHDL en cualquier FPGA.
+  \item \textbf{Adquisición dirigida por IA.} Un programa en el PC habla con la FPGA, analiza el borde
+    con el motor y deja que un modelo de lenguaje (Claude) decida cuándo medir, repita las medidas,
+    purgue y rellene la celda si el contraste del borde indica una burbuja, y redacte el informe.
+    Las herramientas que usa el modelo comprueban sus propios límites, de modo que la IA no actúa
+    directamente sobre el hardware.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.62\textwidth]{art_ultra_3d.pdf}
+  \caption{M3 ultra en el CAD (sin la caja de $107\times124\times137$~mm): la celda con su disipador
+  arriba, la óptica inclinada, las dos medias protoboards con la FPGA y los módulos.}
+  \label{fig:ultra3d}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{art_celda_regiones.pdf}
+  \caption{Sección $r$--$z$ de la celda del M3 ultra tal como la ve el motor (\archivo{celda.json}).
+  El mismo archivo genera la celda del CAD por revolución, de modo que el CAD y la simulación describen
+  el mismo objeto.}
+  \label{fig:regiones}
+\end{figure}
+
+% =====================================================================================
+\section{Del perfil al índice}
+\label{sec:medida}
+
+\subsection{Normalización}
+Cada medida con sensor usa tres perfiles: oscuridad $D$ (fuente apagada), referencia $R$ (prisma
+seco) y muestra $S$. El cociente $r_p=(S_p-D_p)/(R_p-D_p)$ elimina la forma de la iluminación, la
+respuesta de cada píxel y las transmitancias de las caras: es la reflectancia efectiva de la muestra.
+
+\subsection{Localización del borde}
+\label{sec:borde}
+El motor ofrece tres métodos:
+\begin{description}
+  \item[Gradiente.] Máximo de la derivada del cociente suavizado, con interpolación parabólica.
+  \item[Umbral.] Cruce del nivel medio entre las dos mesetas.
+  \item[Modelo.] Ajuste del modelo radiométrico completo al cociente medido. La única incógnita no
+    lineal es $\ns$; un factor de escala se elimina analíticamente (absorbe turbidez y suciedad) y
+    $\chi^2(\ns)$ se minimiza con el método de Brent~\cite{brent}.
+\end{description}
+Los dos primeros tienen sesgos de $-2$ a $-9\cdot10^{-4}$, porque el suavizado, el desenfoque y el
+ancho espectral desplazan el borde aparente hacia la parte baja de la curva de Fresnel. La
+calibración elimina la mayor parte de ese sesgo. El método del modelo no tiene sesgo, porque reproduce
+la forma exacta del borde: en el M3 da $\pm0{,}023$ píxeles, frente a un sesgo de $-4$ píxeles del
+gradiente. Por eso es el método por defecto del M3 y del M3 ultra.
+
+\subsection{Calibración}
+Las tolerancias de fabricación (ángulo del prisma $\pm0{,}03^\circ$, posición del sensor
+$\pm2{,}5$~px, focal $\pm0{,}3$~\%) producen errores de hasta $10^{-3}$. La calibración mide patrones de
+índice conocido (agua, sacarosa, líquidos certificados) y ajusta $\{p_0,f,\beta\}$ por mínimos
+cuadrados (Levenberg–Marquardt~\cite{marquardt}). Para estimar lo que queda, el motor repite la
+calibración sobre doce instrumentos con errores aleatorios (Monte Carlo) y toma el RMS del error
+residual (Fig.~\ref{fig:barrido}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.78\textwidth]{barrido_calibrado.pdf}
+  \caption{Error en todo el rango de un instrumento con errores de fabricación, calibrado con cuatro
+  patrones.}
+  \label{fig:barrido}
+\end{figure}
+
+% =====================================================================================
+\section{Modelos térmico y de presión}
+\label{sec:termico}
+
+\subsection{Modelo térmico sobre la sección del CAD (M1, M2, M3)}
+Sobre la sección del CAD por el plano de incidencia se construye una malla de volúmenes finitos en la
+que cada celda toma el material de su pieza:
+\begin{equation}
+  \rho_ic_iV_i\frac{\dd T_i}{\dd t}=\sum_jG_{ij}(T_j-T_i)-(G_i^\mathrm{conv}+G_i^\mathrm{rad})(T_i-T_a)-q_i^\mathrm{evap}+S_i ,
+\end{equation}
+con conducción entre celdas y resistencias de contacto entre piezas, convección natural, radiación
+linealizada, evaporación de la superficie libre (analogía de Lewis, actividad del agua de Raoult),
+pérdidas por las caras anterior y posterior como aletas (modelo cuasi-3D), «puentes» 3D entre piezas
+que la sección separa, y fuentes: el calor de la electrónica, la Peltier con su modelo físico y la
+absorción del láser~\cite{incropera}. Se integra con Euler implícito y gradiente conjugado
+precondicionado. El termómetro sigue a su celda con un retardo de primer orden. De la simulación salen
+el tiempo hasta que la medida es estable, el gradiente entre el sensor de temperatura y la cara de
+medida (un término del presupuesto), el consumo y la saturación de la Peltier (Fig.~\ref{fig:m2term}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\textwidth]{m2_termico.pdf}
+  \caption{M2 con una muestra de nevera (8~°C), 28~°C de ambiente y consigna de 20~°C: cara de medida,
+  lectura de la NTC y calor que mueve la Peltier.}
+  \label{fig:m2term}
+\end{figure}
+
+\subsection{Celda de cilindros concéntricos (M3 ultra)}
+La celda es axisimétrica, así que el motor la resuelve en $(r,z)$ con volúmenes finitos sobre anillos:
+las conductancias radiales usan el área $2\pi r\,\dd z$ y las axiales, $\pi(r_1^2-r_0^2)$. El gas del
+hueco conduce y suma la radiación entre paredes como una conductividad equivalente. Hay dos PID: uno
+fija el cilindro exterior por debajo de la consigna con la Peltier, que tiene un disipador pasivo
+concentrado, y el otro sube la muestra con el láser. La presión sigue la ecuación de la
+§\ref{sec:presion} con la temperatura media de la muestra; el MS5837 la mide con su exactitud y su
+ruido, y los piezoeléctricos ven solo sus cambios, a través de un filtro paso alto $\tau=RC$. Se
+simula el llenado a través del serpentín y dos eventos: un golpe en la mesa y una microburbuja
+(Fig.~\ref{fig:celda}).
+
+Con 28~°C de ambiente y la muestra a 8~°C:
+\begin{itemize}
+  \item el serpentín la deja a 18,4~°C al entrar;
+  \item el error baja de $0{,}005\Bx$ a los 27~s;
+  \item en régimen, la muestra sobre el prisma queda a $-0{,}0066$~°C del termistor, con una
+    estabilidad de 0,02~mK;
+  \item el láser aporta 25~mW de media y el instrumento consume 1,7~W;
+  \item la presión de la muestra encerrada sube 17~hPa, que se corrigen;
+  \item los piezoeléctricos detectan los dos eventos.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{art_celda.pdf}
+  \caption{Simulación de la celda del M3 ultra (\archivo{ortmk celda}): temperaturas, potencias de
+  control, presión y señal de los piezoeléctricos (golpe a los 400~s, microburbuja a los 650~s) y error
+  que tendría una medida tomada en cada instante.}
+  \label{fig:celda}
+\end{figure}
+
+% =====================================================================================
+\section{Incertidumbre}
+\label{sec:incertidumbre}
+
+El presupuesto sigue la Guía para la expresión de la incertidumbre de medida (GUM)~\cite{gum}: cada
+fuente $x_i$ con incertidumbre típica $u(x_i)$ y coeficiente de sensibilidad $c_i$ contribuye
+$c_iu(x_i)$ en índice, y
+\begin{equation}
+  u_c(n)=\sqrt{\sum_i c_i^2u^2(x_i)},\qquad U=k\,u_c,\ k=2 ,
+\end{equation}
+que se convierte a °Brix con la pendiente de la tabla ICUMSA. Los coeficientes no se derivan a mano:
+el motor los obtiene simulando, con el mismo código que la medida. Mueve la temperatura, la longitud
+de onda o la presión y repite el análisis, calibra instrumentos con errores aleatorios y repite
+medidas con ruido. Los términos son:
+\begin{itemize}
+  \item la calibración con patrones (Monte Carlo de instrumentos) y el índice asignado a los patrones;
+  \item el ruido del sensor (repetibilidad) o la lectura a ojo (M1);
+  \item la exactitud del sensor de temperatura y el gradiente hasta la cara de medida (del modelo
+    térmico);
+  \item la ATC, cuando el coeficiente térmico de la muestra difiere del del agua;
+  \item la longitud de onda del filtro y la dispersión supuesta de la muestra;
+  \item la temperatura del prisma;
+  \item el aire de la sala (presión y temperatura) y la presión de la muestra en la celda cerrada.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.78\textwidth]{m3_incertidumbre.pdf}
+  \caption{Presupuesto del M3: ningún término domina.}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lrl}
+\toprule
+Término (M3 ultra, sacarosa al 20~\%) & $c_iu(x_i)$ & Nota \\
+\midrule
+índice asignado a los patrones & $5{,}0\cdot10^{-6}$ & patrones certificados \\
+calibración (errores de fabricación) & $2{,}9\cdot10^{-6}$ & 12 instrumentos, 3 patrones \\
+ruido del sensor & $2{,}2\cdot10^{-6}$ & 16 lecturas, método del modelo \\
+longitud de onda del filtro & $1{,}8\cdot10^{-6}$ & $\pm0{,}5$~nm \\
+exactitud del termistor & $5{,}2\cdot10^{-7}$ & $\pm0{,}01$~°C \\
+gradiente termistor--cara & $3{,}6\cdot10^{-7}$ & de la simulación de la celda \\
+presión de la muestra & $4{,}5\cdot10^{-8}$ & MS5837 $\pm5$~hPa, corregida a 1~atm \\
+aire de la sala & $1{,}8\cdot10^{-8}$ & BME280, $c_\mathrm{aire}=0{,}068$ \\
+\midrule
+$u_c(n)$ & $6{,}5\cdot10^{-6}$ & $U(k=2)=\pm0{,}008\Bx$ \\
+\bottomrule
+\end{tabular}
+\caption{Presupuesto del M3 ultra. Una vez la temperatura deja de pesar, lo que limita es la exactitud
+de los patrones.}
+\label{tab:ultra}
+\end{table}
+
+En la celda abierta del M2 y del M3, el término del aire es de $2{,}2\cdot10^{-6}$ sin sensor ambiental
+y de $2{,}7\cdot10^{-7}$ con él, despreciable frente al total. El BME280 deja la presión registrada con
+cada medida, pero no mejora la precisión. La presión solo pesa con la muestra encerrada: sin el
+MS5837, los 17~hPa de sobrepresión del M3 ultra serían $2{,}6\cdot10^{-7}$ de error sistemático.
+
+% =====================================================================================
+\section{Arquitectura del programa}
+\label{sec:programa}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small,
+  caja/.style={draw, rounded corners=2pt, align=center, minimum height=10mm, minimum width=32mm, inner sep=4pt, fill=#1!10},
+  caja/.default=gray, flecha/.style={-{Stealth[length=2mm]}, thick}]
+  \node[caja=orange] (cad) at (0,0) {CAD paramétrico\\FreeCAD (\texttt{*\_cad.py})};
+  \node[caja=orange] (exp) at (4.2,0) {exportador\\\texttt{diseno.json}};
+  \node[caja=blue] (motor) at (8.4,0) {motor C++20\\\texttt{ortmk}};
+  \node[caja=violet] (pdf) at (12.5,0) {figuras y PDF\\Python + \LaTeX};
+  \node[caja=gray] (json) at (3.3,-2.2) {\texttt{costes.json}, \texttt{montaje.json}\\\texttt{electronica.json}, \texttt{celda.json}};
+  \node[caja=green] (ui) at (8.4,-2.2) {interfaz .NET 8\\Avalonia + OpenGL};
+  \node[caja=red] (pc) at (8.4,-4.4) {adquisición con IA\\Python + Claude};
+  \node[caja=red] (fpga) at (3.3,-4.4) {FPGA (VHDL)\\cargada con UFBR};
+  \draw[flecha] (cad) -- (exp);
+  \draw[flecha] (exp) -- (motor);
+  \draw[flecha] (motor) -- (pdf);
+  \draw[flecha] (motor) -- node[right]{JSON} (ui);
+  \draw[flecha] (json) -- (ui);
+  \draw[flecha] ([yshift=-3mm]motor.east) -- ++(0.9,0) |- (pc.east);
+  \draw[flecha, <->] (fpga) -- node[below, font=\scriptsize]{UART} (pc);
+\end{tikzpicture}
+\caption{Flujo de datos de O\_RTMk. El motor es el único que hace física; los demás bloques le dan la
+geometría, muestran sus resultados o, en el M3 ultra, le pasan los perfiles reales.}
+\label{fig:arquitectura}
+\end{figure}
+
+\subsection{Motor}
+El motor (\archivo{engine/}, C++20, sin dependencias externas) se organiza en módulos:
+\begin{description}
+  \item[\archivo{Sample}, \archivo{Optics}:] materiales y muestras, Fresnel.
+  \item[\archivo{Instrument}, \archivo{Design}:] instrumento y diseño leído del CAD.
+  \item[\archivo{Raytrace}, \archivo{LaserOptics}:] trazado sobre polígonos, abanico láser y regla.
+  \item[\archivo{Simulator}, \archivo{Analysis}:] perfiles y detector; borde y calibración.
+  \item[\archivo{InstrumentBudget}, \archivo{Pressure}:] presupuestos de incertidumbre y términos de
+    presión.
+  \item[\archivo{Thermal}, \archivo{Cell}:] térmico 2D y celda axisimétrica.
+  \item[\archivo{Numerics}, \archivo{Json}:] utilidades numéricas y de lectura y escritura.
+\end{description}
+Se usa como programa de línea de órdenes (\archivo{ortmk <orden>}). Hay órdenes para el diseño de
+primer orden, la simulación y el análisis de perfiles, la calibración, la repetibilidad, la óptica y
+la regla de los modelos con láser, el detector, la incertidumbre, el modelo térmico, la celda y los
+catálogos de muestras y materiales. Todas pueden escribir su resultado en JSON, que es lo que leen la
+interfaz, los generadores de figuras y el programa de adquisición. 39 pruebas automáticas comprueban:
+\begin{itemize}
+  \item los vidrios contra el catálogo y el agua contra las tablas;
+  \item los casos límite de Fresnel y la fórmula de Abbe;
+  \item el trazado de rayos frente al modelo analítico;
+  \item la localización subpíxel del borde y la calibración;
+  \item el balance de energía del modelo térmico, la Peltier y la celda;
+  \item los términos de presión.
+\end{itemize}
+
+\subsection{CAD y diseño}
+Cada modelo tiene un guion de FreeCAD con una hoja de parámetros. En el M3 y el M3 ultra, la
+óptica la calcula el motor (\archivo{ortmk geometria}) y el CAD la construye. El exportador corta cada
+pieza por el plano de incidencia y escribe en \archivo{diseno.json}:
+\begin{itemize}
+  \item los polígonos de la sección, con el material de cada pieza;
+  \item la profundidad efectiva de cada pieza ($V/A$), para que la sección conserve la masa en el
+    cálculo térmico;
+  \item los sólidos 3D teselados para la interfaz;
+  \item los datos de la óptica y de los sensores.
+\end{itemize}
+Así, si se cambia una cota en el CAD, cambian la óptica y el modelo térmico que calcula el motor. Los
+guiones detectan además las interferencias entre piezas.
+
+\subsection{Interfaz}
+La interfaz (\archivo{interfaz/}, .NET 8 y Avalonia 11) elige el modelo y muestra, en pestañas:
+\begin{itemize}
+  \item el diseño en 3D, en la tarjeta gráfica con OpenGL;
+  \item el montaje paso a paso, con las piezas resaltadas;
+  \item la electrónica, explicada con un diagrama de bloques;
+  \item el sensor, la celda, la óptica (rayos y perfil), el térmico (mapas de temperatura y
+    gráficas) y la medida (lectura de la regla y presupuesto de incertidumbre);
+  \item la comparación con refractómetros comerciales y los costes.
+\end{itemize}
+Las muestras se eligen en un desplegable con el catálogo del motor (Tabla~\ref{tab:muestras}), con su
+concentración en una casilla aparte. La interfaz no hace física: llama al motor y dibuja su JSON.
+
+\subsection{FPGA y adquisición (M3 ultra)}
+El diseño de la FPGA (\archivo{modelos/M3\_ultra/fpga/}) está en un solo archivo VHDL, con un banco
+de pruebas en GHDL. Sus bloques son:
+\begin{itemize}
+  \item el secuenciador del TCD1304 y del ADC AD7980, que suma las lecturas en memoria de bloque;
+  \item la lectura del ADS1220 para los termistores;
+  \item un maestro I²C para el MS5837 y el BME280;
+  \item dos PID en coma fija con salida PWM, para el láser y la Peltier;
+  \item el contador de transitorios de los piezoeléctricos;
+  \item las salidas de la bomba y de las válvulas;
+  \item una UART a 1~Mbaud con un protocolo de registros.
+\end{itemize}
+UFBR asigna los puertos a los pines de la placa a partir de anotaciones en el código y genera el
+bitstream con herramientas libres (openXC7). El diseño usa el 4,4~\% de la lógica y cumple tiempos con
+margen: llega a 40,7~MHz y el reloj es de 12~MHz. El programa del PC (\archivo{pc/adquisicion\_ia.py})
+tiene un modo simulado, en el que la «FPGA» es el propio motor, con burbujas incluidas, y un protocolo
+fijo sin IA que sirve de referencia. En el modo con IA, el modelo de lenguaje solo dispone de cuatro
+herramientas: consultar el estado, esperar, medir y purgar y rellenar. Cada medida pasa por el motor y
+se corrige a 1~atm.
+
+% =====================================================================================
+\section{Resultados: coste y precisión}
+\label{sec:resultados}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.75\textwidth]{art_coste_precision.pdf}
+  \caption{Coste de las piezas frente a la incertidumbre expandida de cada modelo (sacarosa al 20~\%).}
+  \label{fig:coste}
+\end{figure}
+
+La Fig.~\ref{fig:coste} resume el estudio. Cada salto de precisión tiene su precio y su causa:
+\begin{itemize}
+  \item \textbf{M1$\to$M2} (de $\pm1{,}5$ a $\pm0{,}10\Bx$, coste $\times5$): el sensor de línea
+    sustituye la lectura a ojo y la Peltier controla la temperatura.
+  \item \textbf{M2$\to$M3} (a $\pm0{,}02\Bx$, coste $\times3{,}5$): medir a 589~nm elimina la
+    dispersión supuesta de la muestra, y la montura termostatada reduce el gradiente.
+  \item \textbf{M3$\to$M3 ultra} (a $\pm0{,}008\Bx$, coste $\times2{,}3$): todos los términos mejoran a
+    la vez, con un filtro de 3~nm, un ADC de 16 bits, la celda a 0,02~mK y patrones certificados. El
+    límite pasa a ser la exactitud de los patrones.
+\end{itemize}
+Frente a los refractómetros comerciales, el M1 es más caro y menos preciso que uno manual de bolsillo,
+y su valor es didáctico. El M2 compite con los digitales de bolsillo en precisión, pero no en tamaño ni
+en tiempo de montaje. El M3 y el M3 ultra se acercan a los digitales de laboratorio, a una fracción de
+su precio, a cambio de 20–60~h de montaje y de la incertidumbre sobre el coste de las piezas
+mecanizadas.
+
+% =====================================================================================
+\section{Limitaciones y trabajo futuro}
+
+\begin{itemize}
+  \item \textbf{Ningún modelo se ha fabricado.} Las prestaciones son simuladas. Faltan, sobre todo,
+    medidas de los parámetros reales del sensor (ruido, no linealidad, luz parásita), de las
+    resistencias de contacto térmico y del calentamiento del aire por la electrónica, que hoy es un
+    supuesto.
+  \item \textbf{Precios de catálogo}, no presupuestos. Las partidas más inciertas son las mecanizadas:
+    el prisma de N-SF11 y la montura o la celda.
+  \item \textbf{Óptica 2D}, con la lente ideal ($f\tan\alpha$), un prisma perfecto y sin rayos fuera del
+    plano. La calibración absorbe la parte constante de esos efectos.
+  \item \textbf{Muestras con la dispersión y el $\dd n/\dd T$ del agua}, salvo el líquido genérico.
+    Para un uso metrológico hay que incorporar la norma ICUMSA completa y sus correcciones térmicas.
+  \item \textbf{Celda axisimétrica.} Los láseres, que entran por dos puntos, se reparten como un
+    anillo, y el prisma se trata como un cilindro equivalente.
+  \item \textbf{IA no probada contra la API real.} El coste por medida es una estimación.
+\end{itemize}
+El trabajo futuro natural es construir el M2, el modelo con mejor relación entre coste y precisión,
+medir con él los parámetros que hoy son supuestos y realimentar el motor con ellos.
+
+% =====================================================================================
+\begin{thebibliography}{99}
+\bibitem{ciddor} P.~E. Ciddor, «Refractive index of air: new equations for the visible and near
+infrared», \emph{Applied Optics} \textbf{35}, 1566--1573 (1996).
+\bibitem{schott} SCHOTT AG, \emph{Optical Glass -- Data Sheets} y \emph{TIE-19: Temperature
+Coefficient of the Refractive Index} (2016).
+\bibitem{iapws} IAPWS, \emph{Release on the Refractive Index of Ordinary Water Substance as a
+Function of Wavelength, Temperature and Pressure} (R9-97), 1997.
+\bibitem{harvey} A.~H. Harvey, J.~S. Gallagher y J.~M.~H. Levelt Sengers, «Revised formulation for
+the refractive index of water and steam as a function of wavelength, temperature and density»,
+\emph{J. Phys. Chem. Ref. Data} \textbf{27}, 761--774 (1998).
+\bibitem{tanaka} M.~Tanaka \emph{et al.}, «Recommended table for the density of water between 0\,°C
+and 40\,°C based on recent experimental reports», \emph{Metrologia} \textbf{38}, 301--309 (2001).
+\bibitem{icumsa} ICUMSA, \emph{Method SPS-3: Refractometric Dry Substance (RDS) of Sugar Solutions}
+(tablas de índice de las disoluciones de sacarosa a 20\,°C).
+\bibitem{quan} X.~Quan y E.~S. Fry, «Empirical equation for the index of refraction of seawater»,
+\emph{Applied Optics} \textbf{34}, 3477--3480 (1995).
+\bibitem{fritsch} F.~N. Fritsch y R.~E. Carlson, «Monotone piecewise cubic interpolation»,
+\emph{SIAM J. Numer. Anal.} \textbf{17}, 238--246 (1980).
+\bibitem{born} M.~Born y E.~Wolf, \emph{Principles of Optics}, 7.ª ed., Cambridge University Press
+(1999).
+\bibitem{brent} R.~P. Brent, \emph{Algorithms for Minimization without Derivatives}, Prentice-Hall
+(1973).
+\bibitem{marquardt} D.~W. Marquardt, «An algorithm for least-squares estimation of nonlinear
+parameters», \emph{J. SIAM} \textbf{11}, 431--441 (1963).
+\bibitem{incropera} F.~P. Incropera, D.~P. DeWitt, T.~L. Bergman y A.~S. Lavine, \emph{Fundamentals
+of Heat and Mass Transfer}, 7.ª ed., Wiley (2011).
+\bibitem{gum} JCGM 100:2008, \emph{Evaluation of measurement data -- Guide to the expression of
+uncertainty in measurement} (GUM), BIPM (2008).
+\end{thebibliography}
+
+\end{document}

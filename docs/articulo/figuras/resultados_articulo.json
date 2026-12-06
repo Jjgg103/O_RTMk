@@ -1,0 +1,34 @@
+{
+  "celda": {
+    "gradiente_contacto_termistor_C": -0.00658294015025,
+    "estabilidad_contacto_mK": 0.0215449149086,
+    "desfase_prisma_C": -0.0223347099925,
+    "laser_medio_W": 0.0246453576435,
+    "laser_saturado_frac": 0,
+    "peltier_electrica_media_W": 0.0625632451133,
+    "peltier_saturada_frac": 0,
+    "disipador_C": 29.5400147057,
+    "consumo_total_W": 1.73836478633,
+    "presion_media_hPa": 1030.60428032,
+    "presion_std_hPa": 0.00107895932188,
+    "dn_dT": -8.98889718437e-05,
+    "dn_dP_por_bar": 1.54560540699e-05,
+    "t_lista_s": 26.75,
+    "error_final_brix": 0.00038655740609,
+    "G_gas_W_K": 0.0148869847219,
+    "volumen_muestra_uL": 230.907060039,
+    "dilatacion_1_K": 0.000287,
+    "compresibilidad_1_Pa": 3.8097e-10,
+    "T_muestra_entrada_C": 18.4218108778
+  },
+  "piezo": [
+    {
+      "t_s": 399.75,
+      "evento": "golpe en la mesa"
+    },
+    {
+      "t_s": 649.75,
+      "evento": "microburbuja que colapsa"
+    }
+  ]
+}

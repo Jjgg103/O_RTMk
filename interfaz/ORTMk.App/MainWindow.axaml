@@ -230,7 +230,7 @@
                         <StackPanel Margin="6" Spacing="6">
                             <TextBlock Classes="h" Text="Simulación del sensor de línea" />
                             <TextBlock Classes="sec" TextWrapping="Wrap" Text="{Binding SenDescripcion}" />
-                            <AutoCompleteBox Text="{Binding SenMuestra}" ItemsSource="{Binding MuestrasEjemplo}" FilterMode="None" MinimumPrefixLength="0" />
+                            <v:SelectorMuestra Muestra="{Binding SenMuestra}" />
                             <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" Margin="0,4">
                                 <TextBlock Classes="etq" Text="T muestra (°C)" />
                                 <TextBox Grid.Column="1" Text="{Binding SenT}" />
@@ -267,7 +267,7 @@
                         <StackPanel Margin="6" Spacing="6">
                             <TextBlock Classes="h" Text="Celda de cilindros concéntricos" />
                             <TextBlock Classes="sec" TextWrapping="Wrap" Text="{Binding CelDescripcion}" />
-                            <AutoCompleteBox Text="{Binding CelMuestra}" ItemsSource="{Binding MuestrasEjemplo}" FilterMode="None" MinimumPrefixLength="0" />
+                            <v:SelectorMuestra Muestra="{Binding CelMuestra}" />
                             <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" Margin="0,4">
                                 <TextBlock Classes="etq" Text="T ambiente (°C)" />
                                 <TextBox Grid.Column="1" Text="{Binding CelTAmb}" />
@@ -299,8 +299,7 @@
                     <ScrollViewer Grid.Column="0">
                         <StackPanel Margin="6" Spacing="6">
                             <TextBlock Classes="h" Text="Muestra" />
-                            <AutoCompleteBox Text="{Binding OptMuestra}" ItemsSource="{Binding MuestrasEjemplo}" FilterMode="None" MinimumPrefixLength="0" />
-                            <TextBlock Classes="sec" Text="agua · sacarosa:&lt;°Bx&gt; · glucosa:&lt;%&gt; · sal:&lt;%&gt; · agua_mar:&lt;‰&gt; · etanol:&lt;%&gt; · glicerina:&lt;%&gt; · miel:&lt;% agua&gt; · aceite_oliva · aceite_girasol · n:&lt;nD20&gt;[:V[:dn/dT[:k]]] · aire" TextWrapping="Wrap" />
+                            <v:SelectorMuestra Muestra="{Binding OptMuestra}" />
                             <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" Margin="0,4">
                                 <TextBlock Classes="etq" Text="T muestra (°C)" />
                                 <TextBox Grid.Column="1" Text="{Binding OptT}" />
@@ -346,9 +345,9 @@
                     <ScrollViewer Grid.Column="0">
                         <StackPanel Margin="6" Spacing="4">
                             <TextBlock Classes="h" Text="Escenario" />
+                            <TextBlock Classes="etq" Text="Muestra" />
+                            <v:SelectorMuestra Muestra="{Binding TerMuestra}" Margin="0,0,0,3" />
                             <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
-                                <TextBlock Grid.Row="0" Classes="etq" Text="Muestra" />
-                                <AutoCompleteBox Grid.Row="0" Grid.Column="1" Text="{Binding TerMuestra}" ItemsSource="{Binding MuestrasEjemplo}" FilterMode="None" MinimumPrefixLength="0" />
                                 <TextBlock Grid.Row="1" Classes="etq" Text="T muestra inicial (°C)" />
                                 <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding TerTMuestra}" Margin="0,3" />
                                 <TextBlock Grid.Row="2" Classes="etq" Text="T ambiente (°C)" />
@@ -522,13 +521,13 @@
                         <TextBlock Classes="h" Text="Presupuesto de incertidumbre (GUM)" />
                         <WrapPanel Orientation="Horizontal">
                             <TextBlock Classes="etq" Text="Muestra" />
-                            <AutoCompleteBox Text="{Binding IncMuestra}" ItemsSource="{Binding MuestrasEjemplo}" FilterMode="None" MinimumPrefixLength="0" Width="140" Margin="0,0,8,0" />
+                            <v:SelectorMuestra Muestra="{Binding IncMuestra}" Width="260" Margin="0,0,8,0" />
                             <TextBlock Classes="etq" Text="T (°C)" />
-                            <TextBox Text="{Binding IncT}" Width="60" Margin="0,0,8,0" />
+                            <TextBox Text="{Binding IncT}" Width="60" VerticalAlignment="Top" Margin="0,0,8,0" />
                             <TextBlock Classes="etq" Text="gradiente termómetro–cara (°C)" />
-                            <TextBox Text="{Binding IncGradiente}" Width="60" Margin="0,0,8,0"
+                            <TextBox Text="{Binding IncGradiente}" Width="60" VerticalAlignment="Top" Margin="0,0,8,0"
                                      ToolTip.Tip="Diferencia típica entre lo que marca el termómetro y la cara de medida (véase la pestaña Térmico)" />
-                            <Button Content="Calcular" Command="{Binding CalcularIncertidumbreCommand}" />
+                            <Button Content="Calcular" Command="{Binding CalcularIncertidumbreCommand}" VerticalAlignment="Top" />
                         </WrapPanel>
                         <ItemsControl ItemsSource="{Binding FilasIncertidumbre}" Margin="0,8,0,0">
                             <ItemsControl.ItemTemplate>
