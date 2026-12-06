@@ -7,7 +7,8 @@
     "La placa del sensor amplifica esa señal y el ADC del ESP32 la convierte en números (un perfil de 3648 valores).",
     "El ESP32 promedia 16 perfiles, mientras el motor de vibración mueve la varilla para que el moteado del láser cambie entre uno y otro, y envía el resultado por USB.",
     "En paralelo, lee la NTC 10 veces por segundo, calcula el PID y ajusta el PWM del puente H: la Peltier calienta o enfría la placa hasta la consigna (20 °C).",
-    "El programa del ordenador (motor ortmk) busca el borde en el perfil, aplica la calibración y la corrección de temperatura y da el °Brix."
+    "El programa del ordenador (motor ortmk) busca el borde en el perfil, aplica la calibración y la corrección de temperatura y da el °Brix.",
+    "El BME280 mide la presión, la temperatura y la humedad del aire; el programa las guarda con cada medida y corrige el índice del aire."
   ],
   "componentes": [
     {
@@ -205,6 +206,27 @@
       ],
       "calor_W": 0.0,
       "calor_nota": "El conector no disipa."
+    },
+    {
+      "id": "BME",
+      "grupos": [
+        "BME280"
+      ],
+      "nombre": "Sensor ambiental BME280",
+      "color": "#0e7c86",
+      "que_hace": "Mide la presión del aire (±1 hPa), su temperatura y su humedad. Con ellas el programa calcula el índice del aire en cada medida.",
+      "por_que": "La luz sale del prisma al aire antes de llegar a la lente, así que el borde se mueve un poco con el índice del aire. El efecto es pequeño (unos 10⁻⁷ en el índice con 10 hPa de cambio): queda registrado en el informe y deja ver si una medida rara coincide con un cambio de tiempo o de altitud.",
+      "alimentacion": "3,3 V del microcontrolador.",
+      "calor_W": 0.001,
+      "calor_nota": "Unos 4 µA en modo forzado: no calienta nada.",
+      "x": 33,
+      "y": 38,
+      "donde": "En la placa de conexiones, lejos de la Peltier y del regulador, que lo calentarían.",
+      "pines": [
+        "SDA ↔ GPIO32",
+        "SCL ← GPIO33",
+        "3V3 y GND ← placa de conexiones"
+      ]
     }
   ],
   "conexiones": [
@@ -335,6 +357,14 @@
       "color": "#9467bd",
       "tipo": "datos",
       "explicacion": "El ESP32 envía cada perfil promediado y la temperatura; el ordenador manda la consigna y cuándo medir."
+    },
+    {
+      "de": "BME",
+      "a": "ESP32",
+      "senal": "I²C (presión, T y humedad del aire)",
+      "color": "#17becf",
+      "tipo": "senal",
+      "explicacion": "El ESP32 lee el BME280 por I²C cada vez que envía un perfil y adjunta presión, temperatura y humedad del aire."
     }
   ],
   "externos": [

@@ -1,0 +1,51 @@
+{
+  "_comentario": "Óptica del M3 ultra: la del M3 con un prisma de 14 mm y lente de f ≈ 39 mm (el rango ocupa el 55 % del TCD1304) para acortar el camino; filtro de 589,3 nm con FWHM de 3 nm (±0,5 nm). Generada con «ortmk diseno --relleno 0.55 --ancho 14» y retocada (distancias del LED y de la lente). ADC de 16 bits (AD7980) leído por la FPGA.",
+  "prisma": {
+    "vidrio": "N-SF11",
+    "beta_deg": 53.2089889913,
+    "ancho_mm": 14,
+    "alto_mm": 5.61609258734,
+    "profundidad_mm": 8.0,
+    "termico_schott": {
+      "D0": 0,
+      "D1": 0,
+      "D2": 0,
+      "E0": 0,
+      "E1": 0,
+      "lambda_tk_um": 0
+    }
+  },
+  "fuente": {
+    "centro_nm": 589.3,
+    "fwhm_nm": 3.0,
+    "muestras_espectrales": 9,
+    "centro_angular_deg": 53.2089889913,
+    "semiancho_angular_deg": 7.73647987822,
+    "orden_perfil": 4,
+    "distancia_mm": 14.0,
+    "semiancho_mancha_mm": 1.5
+  },
+  "lente": {
+    "focal_mm": 39.2420230385,
+    "eje_deg": 0,
+    "apertura_mm": 12.7,
+    "distancia_mm": 10.5,
+    "desenfoque_px": 1
+  },
+  "sensor": {
+    "modelo": "TCD1304",
+    "pixeles": 3648,
+    "paso_um": 8,
+    "pixel_eje": 1823.5,
+    "pozo_e": 100000,
+    "ruido_lectura_e": 40,
+    "oscuridad_e": 300,
+    "bits_adc": 16,
+    "fraccion_pico": 0.7,
+    "submuestras": 4
+  },
+  "rango": {
+    "n_min": 1.3,
+    "n_max": 1.54
+  }
+}

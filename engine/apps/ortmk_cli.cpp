@@ -19,6 +19,8 @@
 #include "ortmk/Thermal.hpp"
 #include "ortmk/Instrument.hpp"
 #include "ortmk/InstrumentBudget.hpp"
+#include "ortmk/Cell.hpp"
+#include "ortmk/Pressure.hpp"
 #include "ortmk/Json.hpp"
 #include "ortmk/Optics.hpp"
 #include "ortmk/Raytrace.hpp"
@@ -66,13 +68,19 @@ Modelos caseros definidos en el CAD (--diseno diseno.json, exportado de FreeCAD)
   incertidumbre  Presupuesto de incertidumbre.  --muestra S [--T 22] [--gradiente 0.5]
                  Sin --diseno: instrumento de referencia (M3) [--config i.json] [--T 20] [--gradiente 0.1]
                  [--termometro 0.1] [--desfase-prisma 0.1] [--tolerancia-nm 2] [--patrones agua,sacarosa:40,n:1.51]
-                 [--metodo modelo] [--calibraciones 12]
+                 [--metodo modelo] [--calibraciones 12] [--lecturas 1] [--u-patrones 0]
   muestras       Catálogo de muestras (JSON).
   termico        Simulación térmica transitoria.  [--escenario e.json] [--muestra S] [--aire-K-W k] [--sin-electronica]
                  [--T-amb 22] [--T-muestra 8] [--HR 0.5] [--duracion 600] [--paso 0.5]
                  [--malla 0.4] [--placa aluminio] [--pasta] [--tapa] [--termometro-en muestra]
                  [--absorcion 0] [--sin-control] [--sin-mejillas] [--consigna 20] [--sin-instantaneas] [--salida r.json]
   materiales     Catálogo de materiales térmicos (JSON).
+  celda          Celda de cilindros concéntricos (M3 ultra).  --celda celda.json [--escenario e.json]
+                 [--muestra S] [--T-amb 28] [--T-muestra 8] [--duracion 900] [--paso 0.25] [--sin-eventos]
+                 [--json] [--salida r.json] [--sin-instantaneas]
+
+Presión en «incertidumbre»: [--barometro] (sensor ambiental BME280) [--variacion-presion 10] [--variacion-T-aire 3]
+                 [--celda-cerrada --sobrepresion hPa --sensor-presion 5] [--sin-presion]
 
 Opciones comunes:
   --config instrumento.json   instrumento (por defecto: diseño de referencia)
@@ -792,6 +800,21 @@ int cmdRuler(const Args& a) {
     return 0;
 }
 
+// Opciones de presión del presupuesto: sensor ambiental (barómetro) y celda cerrada (M3 ultra).
+PressureOptions pressureOptions(const Args& a) {
+    PressureOptions p;
+    p.barometer = a.has("barometro") || a.has("barómetro");
+    p.air_change_hPa = a.num("variacion-presion", p.air_change_hPa);
+    p.air_change_C = a.num("variacion-T-aire", p.air_change_C);
+    p.barometer_hPa = a.num("barometro-hPa", p.barometer_hPa);
+    p.barometer_C = a.num("barometro-C", p.barometer_C);
+    p.sealed = a.has("celda-cerrada");
+    p.sample_gauge_hPa = a.num("sobrepresion", p.sample_gauge_hPa);
+    p.sample_sensor = a.has("sensor-presion");
+    p.sample_sensor_hPa = a.num("sensor-presion", p.sample_sensor_hPa);
+    return p;
+}
+
 int cmdUncertainty(const Args& a) {
     const SamplePtr s = makeSample(a.str("muestra", "agua"));
     UncertaintyBudget b;
@@ -799,6 +822,10 @@ int cmdUncertainty(const Args& a) {
     if ((a.has("diseno") || a.has("diseño")) && !instrumento) {
         const LaserRefractometer lr(loadDesign(a));
         b = uncertaintyBudget(lr, *s, a.num("T", 22.0), a.num("gradiente", 0.5));
+        if (!a.has("sin-presion")) {
+            addPressureItems(b, *s, s->index(kSodiumD_um, a.num("T", 22.0)).real(), pressureOptions(a));
+            recomputeBudgetTotals(b);
+        }
     } else {
         // Instrumento de referencia (M3): el de su diseño del CAD, --config o el diseño por defecto.
         const Instrument in = instrumento ? instrumentFromDesign(a) : (a.has("config") ? loadInstrument(a.str("config")) : defaultInstrument());
@@ -811,6 +838,10 @@ int cmdUncertainty(const Args& a) {
         if (a.has("patrones")) o.standards = splitList(a.str("patrones"));
         if (a.has("metodo")) o.analysis.method = parseEdgeMethod(a.str("metodo"));
         o.calibrations = static_cast<int>(a.num("calibraciones", o.calibrations));
+        o.pressure_items = !a.has("sin-presion");
+        o.frames = static_cast<int>(a.num("lecturas", o.frames));
+        o.standards_u = a.num("u-patrones", o.standards_u);
+        o.pressure = pressureOptions(a);
         o.seed = static_cast<unsigned>(a.num("semilla", o.seed));
         b = instrumentUncertaintyBudget(in, *s, o);
     }
@@ -1005,6 +1036,50 @@ int cmdSamples() {
     return 0;
 }
 
+// Celda de cilindros concéntricos (M3 ultra): térmico axisimétrico, láser + Peltier, presión y piezos.
+int cmdCell(const Args& a) {
+    if (!a.has("celda")) throw std::runtime_error("falta --celda celda.json");
+    const json::Value cj = json::parseFile(a.str("celda"));
+    const CellConfig cfg = CellConfig::fromJson(cj);
+    CellScenario sc;
+    if (const auto* e = cj.find("escenario")) sc = CellScenario::fromJson(*e);
+    if (a.has("escenario")) sc = CellScenario::fromJson(json::parseFile(a.str("escenario")));
+    sc.sample = a.str("muestra", sc.sample);
+    sc.T_ambient = a.num("T-amb", sc.T_ambient);
+    sc.T_sample0 = a.num("T-muestra", sc.T_sample0);
+    sc.duration_s = a.num("duracion", sc.duration_s);
+    sc.dt_s = a.num("paso", sc.dt_s);
+    if (a.has("sin-eventos")) sc.events.clear();
+    const CellResult r = simulateCell(cfg, sc);
+    if (a.has("json") || a.has("salida")) {
+        const std::string text = json::dump(r.toJson(!a.has("sin-instantaneas")), a.has("salida") ? 0 : 2) + "\n";
+        if (a.has("salida")) {
+            writeText(a.str("salida"), text);
+            std::cout << "resultado guardado en " << a.str("salida") << "\n";
+        } else {
+            std::cout << text;
+        }
+        if (!a.has("salida")) return 0;
+    }
+    std::cout << "Celda " << cfg.name << ": " << sc.sample << ", ambiente " << fmt("%.1f", sc.T_ambient) << " °C, muestra a "
+              << fmt("%.1f", sc.T_sample0) << " °C (entra a " << fmt("%.2f", r.T_sample_in_C) << " °C), " << fmt("%.0f", sc.duration_s) << " s\n"
+              << "  muestra " << fmt("%.0f", r.sample_volume_uL) << " µL; gas del hueco G = " << fmt("%.4f", r.G_gas_W_K) << " W/K\n"
+              << "  último 20 %:\n"
+              << "    contacto − termistor interior   " << fmt("%+.4f", r.gradient_mean_C) << " °C\n"
+              << "    estabilidad del contacto        " << fmt("%.2f", r.contact_std_mK) << " mK (σ)\n"
+              << "    prisma − termistor              " << fmt("%+.4f", r.prism_offset_C) << " °C\n"
+              << "    láser                           " << fmt("%.3f", r.laser_mean_W) << " W (saturado " << fmt("%.0f", 100 * r.laser_saturated_frac) << " %)\n"
+              << "    Peltier                         " << fmt("%.2f", r.peltier_elec_mean_W) << " W eléctricos (saturada " << fmt("%.0f", 100 * r.peltier_saturated_frac) << " %)\n"
+              << "    disipador pasivo                " << fmt("%.1f", r.sink_T_C) << " °C\n"
+              << "    consumo total                   " << fmt("%.2f", r.total_W) << " W\n"
+              << "    presión de la muestra           " << fmt("%.1f", r.P_mean_hPa) << " ± " << fmt("%.2f", r.P_std_hPa) << " hPa\n"
+              << "  dn/dT = " << fmt("%.2e", r.dn_dT) << " /K, dn/dP = " << fmt("%.2e", r.dn_dP_per_bar) << " /bar\n"
+              << "  medida lista (|error| < " << sc.target_brix << " °Bx) a los " << (r.t_ready_s >= 0 ? fmt("%.0f", r.t_ready_s) + " s" : std::string("— (no se alcanza)"))
+              << "; error final " << fmt("%+.4f", r.error_final_brix) << " °Bx\n";
+    for (const auto& [t, w] : r.piezo_detections) std::cout << "  piezo: transitorio a " << fmt("%.2f", t) << " s → " << w << "\n";
+    return 0;
+}
+
 int cmdMaterials() {
     json::Value v = json::Value::array();
     for (const auto& m : thermalCatalog()) {
@@ -1036,6 +1111,7 @@ int main(int argc, char** argv) {
         if (a.command == "detector") return cmdDetector(a);
         if (a.command == "termico" || a.command == "térmico") return cmdThermal(a);
         if (a.command == "materiales") return cmdMaterials();
+        if (a.command == "celda") return cmdCell(a);
         if (a.command == "muestras") return cmdSamples();
         // --config, o el diseño del CAD si es un instrumento (M3), o el instrumento de referencia.
         const Instrument in = a.has("config") ? loadInstrument(a.str("config"))

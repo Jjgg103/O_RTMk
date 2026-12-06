@@ -23,9 +23,11 @@ struct Shot {
     Profile P, R, D;
 };
 
-Shot shoot(const Simulator& sim, const Sample& s, const Conditions& c, bool noise, std::mt19937_64& rng) {
+Shot shoot(const Simulator& sim, const Sample& s, const Conditions& c, bool noise, std::mt19937_64& rng, int frames = 1) {
     AcquireOptions ao;
     ao.noise = noise;
+    if (noise && frames > 1)
+        return {sim.acquireAveraged(s, c, ao, frames, rng), sim.acquireAveraged(AirSample{}, c, ao, frames, rng), sim.darkAveraged(ao, frames, rng)};
     return {sim.acquire(s, c, ao, rng), sim.acquire(AirSample{}, c, ao, rng), sim.dark(ao, rng)};
 }
 
@@ -60,7 +62,7 @@ UncertaintyBudget instrumentUncertaintyBudget(const Instrument& nominal, const S
             Standard st;
             st.sample = makeSample(spec);
             st.conditions = c;
-            const Shot sh = shoot(sim, *st.sample, c, true, rng);
+            const Shot sh = shoot(sim, *st.sample, c, true, rng, o.frames);
             st.profile = sh.P;
             st.reference = sh.R;
             st.dark = sh.D;
@@ -84,12 +86,16 @@ UncertaintyBudget instrumentUncertaintyBudget(const Instrument& nominal, const S
     add("calibración con patrones (errores de fabricación)", rmsCal,
         "RMS de " + std::to_string(okCal) + " instrumentos calibrados con " + std::to_string(o.standards.size()) + " patrones");
 
+    if (o.standards_u > 0)
+        add("índice asignado a los patrones", o.standards_u,
+            "u = " + num(o.standards_u * 1e6, 1) + "·10⁻⁶ por patrón (agua IAPWS y patrones certificados)");
+
     // 2) Repetibilidad: medidas repetidas con ruido en un instrumento calibrado.
     const Simulator simT(typicalReal);
     const Refractometer rfT(typical);
     std::vector<double> reps;
     for (int k = 0; k < o.repeats; ++k) {
-        const Shot sh = shoot(simT, s, c, true, rng);
+        const Shot sh = shoot(simT, s, c, true, rng, o.frames);
         const Reading r = rfT.analyze(sh.P, sh.R, sh.D, c, o.analysis);
         if (r.ok) reps.push_back(r.n_T);
     }
@@ -99,7 +105,7 @@ UncertaintyBudget instrumentUncertaintyBudget(const Instrument& nominal, const S
     m /= reps.size();
     double v2 = 0;
     for (double v : reps) v2 += (v - m) * (v - m);
-    add("ruido del sensor (repetibilidad)", std::sqrt(v2 / (reps.size() - 1)), std::to_string(reps.size()) + " medidas, método " + edgeMethodName(o.analysis.method));
+    add("ruido del sensor (repetibilidad)", std::sqrt(v2 / (reps.size() - 1)), std::to_string(reps.size()) + " medidas de " + std::to_string(std::max(1, o.frames)) + " lectura(s), método " + edgeMethodName(o.analysis.method));
 
     // 3) Temperatura.
     const double dT = 0.05;
@@ -143,6 +149,19 @@ UncertaintyBudget instrumentUncertaintyBudget(const Instrument& nominal, const S
                 (prior ? "; dispersión de la muestra ±" + num(100 * o.dispersion_prior, 0) + " % de la del agua a priori" : ""));
     }
 
+    // 5) Presión: aire de la sala (refracción en la cara de salida) y compresibilidad de la muestra.
+    if (o.pressure_items) {
+        PressureOptions po = o.pressure;
+        po.air_coupling = instrumentAirCoupling(typical, n_true, T);
+        po.air_coupling_note = "refracción en la cara de salida del prisma";
+        addPressureItems(b, s, n_true, po);
+    }
+
+    recomputeBudgetTotals(b);
+    return b;
+}
+
+void recomputeBudgetTotals(UncertaintyBudget& b) {
     double s2 = 0;
     for (const auto& i : b.items) s2 += i.u_n * i.u_n;
     b.u_n = std::sqrt(s2);
@@ -152,7 +171,19 @@ UncertaintyBudget instrumentUncertaintyBudget(const Instrument& nominal, const S
     const double dndB = (sucroseIndex20(nb + dB) - sucroseIndex20(std::max(0.0, nb - dB))) / (nb + dB - std::max(0.0, nb - dB));
     b.u_brix = b.u_n / dndB;
     b.U_brix = 2 * b.u_brix;
-    return b;
+}
+
+double instrumentAirCoupling(const Instrument& in, double n_s, double T) {
+    // El aire cambia δ: el índice relativo del prisma pasa a n_p(1 − δ). El rayo sale con ese índice y el
+    // instrumento lo invierte con el del catálogo.
+    const double l0 = in.lambda0_um();
+    const double np = in.prismIndex(l0, T);
+    const double th = std::asin(std::min(1.0, n_s / np));
+    const double d = 1e-5;
+    const double psi = in.internalToExit(th, np * (1 - d));
+    const double thInv = in.exitToInternal(psi, np);
+    if (!std::isfinite(psi) || !std::isfinite(thInv)) return n_s;  // cota
+    return std::fabs(np * std::sin(thInv) - n_s) / d;
 }
 
 DetectorResult simulateInstrumentDetector(const Instrument& in, const Sample& s, double T_sample, double T_prism, int trials, int frames,

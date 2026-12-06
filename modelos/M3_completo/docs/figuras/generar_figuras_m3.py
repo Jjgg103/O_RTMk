@@ -127,7 +127,7 @@ fig.savefig(os.path.join(HERE, "m3_perfiles.pdf"))
 plt.close(fig)
 
 # 4) Presupuesto de incertidumbre (sacarosa al 20 %).
-inc = run("incertidumbre", "--muestra", "sacarosa:20")
+inc = run("incertidumbre", "--muestra", "sacarosa:20", "--barometro")
 res["incertidumbre"] = inc
 cs = [x for x in inc["contribuciones"] if x["u_n"] > 0]
 fig, ax = plt.subplots(figsize=(7.2, 2.8))

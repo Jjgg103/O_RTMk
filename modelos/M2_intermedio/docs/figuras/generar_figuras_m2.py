@@ -174,7 +174,7 @@ with open(os.path.join(HERE, "tabla_balance_m2.tex"), "w", encoding="utf-8") as 
     f.write("\\bottomrule\n\\end{tabular}\n")
 
 # 5) Presupuestos de incertidumbre del M2 y del M1.
-u2 = run("incertidumbre", "--diseno", DIS, "--muestra", "sacarosa:20", "--T", "20", "--gradiente", "0.7")
+u2 = run("incertidumbre", "--diseno", DIS, "--muestra", "sacarosa:20", "--T", "20", "--gradiente", "0.7", "--barometro")
 u1 = run("incertidumbre", "--diseno", os.path.join(ROOT, "modelos", "M1_minimo", "diseno.json"), "--muestra", "sacarosa:20", "--T", "22",
          "--gradiente", "0.5")
 res["incertidumbre_m2"], res["incertidumbre_m1"] = u2, u1

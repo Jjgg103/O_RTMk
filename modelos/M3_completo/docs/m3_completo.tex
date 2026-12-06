@@ -272,6 +272,12 @@ Ninguna fuente domina: calibración, ruido, termómetro, gradiente y filtro apor
 y $7\cdot10^{-6}$. Mejorar una sola apenas cambia el total; para bajar de $\pm$0,01~°Bx habría que
 mejorarlas todas a la vez.
 
+El M3 lleva también un sensor ambiental BME280. Con él, el término de presión y temperatura del
+aire baja de $1{,}1\cdot10^{-7}$ (sin sensor: $\pm$10~hPa y $\pm$3~°C desde la calibración) a
+$1{,}8\cdot10^{-8}$: frente a los $5$--$7\cdot10^{-6}$ de los demás términos, no cambia el total,
+pero cada medida queda registrada con su presión. El M3 ultra baja a $\pm$0,008~°Bx mejorándolas
+todas a la vez: filtro de 3~nm, ADC de 16 bits, celda termostatada a 0,02~mK y patrones certificados.
+
 % =====================================================================================
 \section{Otras muestras}
 

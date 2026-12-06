@@ -28,6 +28,7 @@ M2 — intermedio,Alimentación,Fuente de alimentación,"adaptador de enchufe de
 M2 — intermedio,Alimentación,Cable USB,alimenta el sensor y el láser cuando no hay Peltier,1,2,4,2,4,8000,15000,sin_peltier,tienda online genérica
 M2 — intermedio,Mecánica,"Panel, tacos, tornillería, cables","DM, bridas, tornillos M3, cables Dupont, conectores",1,5,10,5,10,19000,38000,,ferretería / tienda de electrónica
 M2 — intermedio,Calibración,"Báscula de 0,01 g y azúcar",para preparar el patrón de sacarosa (segundo punto de calibración),1,10,18,10,18,38000,68000,,tienda online genérica
+M2 — intermedio,Electrónica,Sensor ambiental BME280,"presión ±1 hPa, temperatura y humedad del aire, I²C",1,3,10,3,10,11000,38000,,AliExpress
 M3 — completo,Óptica,Prisma N-SF11 a medida,"trapecio β = 53°, cara de medida 20 mm, alto 8 mm, largo 10 mm, pulido λ/4",1,150,350,150,350,567000,1323000,,taller óptico (pieza única)
 M3 — completo,Óptica,LED ámbar,"590 nm, alto brillo, 5 mm",1,1,3,1,3,4000,11000,,tienda de electrónica
 M3 — completo,Óptica,Filtro interferencial,"589 nm, FWHM 10 nm, Ø 12,5 mm",1,30,110,30,110,113000,416000,,Edmund Optics (~75–105 €) o proveedor asiático
@@ -42,3 +43,37 @@ M3 — completo,Temperatura,Deflector de aire y pasta térmica,"chapa de alumini
 M3 — completo,Mecánica,Montura termostatada y tubos ópticos,aluminio mecanizado (CNC por encargo) o impresión 3D + bloque de aluminio,1,40,200,40,200,151000,756000,,servicio de mecanizado / impresión 3D
 M3 — completo,Alimentación,Fuente y cableado,"12 V 3 A + regulador, conectores",1,10,20,10,20,38000,76000,,tienda online genérica
 M3 — completo,Calibración,Patrones de calibración,"agua destilada, sacarosa pesada y un líquido de índice alto (aceite de inmersión)",1,15,60,15,60,57000,227000,,laboratorio / tienda online
+M3 — completo,Electrónica,Sensor ambiental BME280,"presión ±1 hPa, temperatura y humedad del aire, I²C",1,3,10,3,10,11000,38000,,AliExpress
+M3 ultra — compacto con FPGA,Óptica,Prisma N-SF11 a medida,"trapecio, cara de medida 14 mm, alto 5,6 mm, largo 8 mm, pulido λ/4",1,140,320,140,320,529000,1210000,,taller óptico (pieza única)
+M3 ultra — compacto con FPGA,Óptica,Filtro interferencial estrecho,"589,3 nm, FWHM 3 nm, Ø 12,5 mm",1,90,250,90,250,340000,945000,,Edmund / Thorlabs / Alluxa
+M3 ultra — compacto con FPGA,Óptica,LED ámbar + difusor,"590 nm alto brillo, difusor esmerilado",1,3,8,3,8,11000,30000,,tienda de electrónica
+M3 ultra — compacto con FPGA,Óptica,Lente acromática,"f ≈ 39 mm, Ø 12,7 mm",1,10,60,10,60,38000,227000,,AliExpress / Thorlabs
+M3 ultra — compacto con FPGA,Óptica,Ventanas de zafiro con AR,"Ø 6 × 1 mm, en el cilindro exterior (entrada y salida de luz)",2,8,25,16,50,60000,189000,,AliExpress / Edmund
+M3 ultra — compacto con FPGA,Detección,Sensor TCD1304 + AD7980,"3648 píxeles, ADC de 16 bits y 1 MS/s en módulo para protoboard",1,50,95,50,95,189000,359000,,AliExpress + Mouser
+M3 ultra — compacto con FPGA,Celda,Cilindro interior de cobre dorado,"Ø 9 mm, tubo, brida y tapa, banda absorbente negra; 231 µL de muestra",1,60,200,60,200,227000,756000,,taller de torno + dorado electrolítico
+M3 ultra — compacto con FPGA,Celda,Cilindro exterior de aluminio,"Ø 22 × 21 mm, tapa fría, alojamientos de ventanas y láseres",1,60,180,60,180,227000,680000,,taller de torno / fresado CNC
+M3 ultra — compacto con FPGA,Celda,Aislante de aerogel,manta de aerogel 3 mm alrededor del cilindro exterior,1,10,30,10,30,38000,113000,,AliExpress / Aerogel Technologies
+M3 ultra — compacto con FPGA,Celda,Llenado de nitrógeno seco,cartucho de N₂ y válvula de llenado; evita condensación en el hueco,1,5,20,5,20,19000,76000,,ferretería / tienda de cerveza artesana
+M3 ultra — compacto con FPGA,Celda,Soporte y juntas de PEEK,anillo aislante entre el prisma y el cilindro exterior,1,5,15,5,15,19000,57000,,taller de torno
+M3 ultra — compacto con FPGA,Fluídica,Serpentín capilar de entrada,"acero inoxidable Ø 1 mm, enrollado en el cilindro exterior (NTU ≈ 5)",1,10,30,10,30,38000,113000,,tienda de cromatografía / AliExpress
+M3 ultra — compacto con FPGA,Fluídica,Membrana de compensación,"silicona/FKM, limita la sobrepresión al calentarse la muestra cerrada",1,5,20,5,20,19000,76000,,AliExpress
+M3 ultra — compacto con FPGA,Fluídica,Microbomba peristáltica,"5 V, 1–5 mL/min",1,10,25,10,25,38000,94000,,AliExpress
+M3 ultra — compacto con FPGA,Fluídica,Microválvulas solenoides,"5 V, normalmente cerradas, entrada y salida, sobre un colector de PEEK",2,8,20,16,40,60000,151000,,AliExpress
+M3 ultra — compacto con FPGA,Temperatura,Diodos láser 808 nm,"200 mW, con colimador; calientan la banda absorbente",2,10,30,20,60,76000,227000,,AliExpress
+M3 ultra — compacto con FPGA,Temperatura,Drivers de corriente para los láseres,corriente constante con entrada PWM,2,5,15,10,30,38000,113000,,AliExpress
+M3 ultra — compacto con FPGA,Temperatura,Peltier pequeña,"15 × 15 mm con agujero central de Ø4 para los capilares, 2 A, 3,8 V, ΔTmax 68 K",1,4,10,4,10,15000,38000,,AliExpress / Mouser
+M3 ultra — compacto con FPGA,Temperatura,Disipador pasivo de aletas,"aluminio, R ≈ 6 K/W, sin ventilador",1,3,8,3,8,11000,30000,,tienda de electrónica
+M3 ultra — compacto con FPGA,Temperatura,Puente H DRV8874,"módulo para protoboard, Peltier en los dos sentidos",1,11,15,11,15,42000,57000,,Pololu
+M3 ultra — compacto con FPGA,Temperatura,"Termistores NTC de precisión, calibrados","dos, interior y exterior; calibración a ±0,01 °C contra termómetro de referencia",1,30,150,30,150,113000,567000,,Amphenol / laboratorio de calibración
+M3 ultra — compacto con FPGA,Temperatura,ADC ADS1220,"24 bits, lectura ratiométrica de los dos termistores",1,8,20,8,20,30000,76000,,Mouser / AliExpress
+M3 ultra — compacto con FPGA,Presión,Sensor de presión MS5837-02BA,"piezorresistivo, 0–2 bar, presión estática de la muestra",1,15,75,15,75,57000,284000,,TE Connectivity / Blue Robotics
+M3 ultra — compacto con FPGA,Presión,Discos piezoeléctricos + amplificador de carga,"dos discos PZT de Ø2,4 mm pegados a la brida, amplificador de carga y comparador de ventana",1,5,15,5,15,19000,57000,,AliExpress
+M3 ultra — compacto con FPGA,Presión,Sensor ambiental BME280,"presión, temperatura y humedad del aire",1,3,10,3,10,11000,38000,,AliExpress
+M3 ultra — compacto con FPGA,Electrónica,FPGA Digilent Cmod A7-35T,"Artix-7 en DIP-48 para protoboard, USB con JTAG y UART; se carga con UFBR",1,85,110,85,110,321000,416000,,Digilent / Mouser
+M3 ultra — compacto con FPGA,Electrónica,Protoboard + puentes rígidos + MB102,"dos medias protoboards de 400 puntos, puentes cortados a medida, fuente MB102 de 3,3/5 V",1,8,20,8,20,30000,76000,,AliExpress
+M3 ultra — compacto con FPGA,Electrónica,Driver del LED,corriente constante conmutada por la FPGA,1,2,5,2,5,8000,19000,,tienda de electrónica
+M3 ultra — compacto con FPGA,Electrónica,ULN2003,bomba y válvulas,1,1,4,1,4,4000,15000,,tienda de electrónica
+M3 ultra — compacto con FPGA,Electrónica,Cables planos FFC + conectores,"dos: celda (16 vías) y sensor (12 vías), con su adaptador a la protoboard",1,3,8,3,8,11000,30000,,AliExpress
+M3 ultra — compacto con FPGA,Alimentación,Fuente 5 V 2 A,"consumo medio 1,7 W",1,8,15,8,15,30000,57000,,tienda de electrónica
+M3 ultra — compacto con FPGA,Mecánica,Caja compacta,"impresa en PETG, 107 × 124 × 137 mm, con placa de aluminio de 3 mm como banco óptico",1,20,70,20,70,76000,265000,,impresión 3D / tienda
+M3 ultra — compacto con FPGA,Calibración,Patrones certificados,"agua, sacarosa y aceite de índice certificado (u ≤ 5·10⁻⁶)",1,60,200,60,200,227000,756000,,Cargille / laboratorio acreditado

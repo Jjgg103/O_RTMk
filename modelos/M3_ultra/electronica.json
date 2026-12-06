@@ -1,0 +1,440 @@
+{
+  "_comentario": "Electrónica del M3 ultra: qué hace cada módulo, dónde va y cómo se conecta. Lo leen el CAD (ultra_cad.py) y la interfaz (pestaña Electrónica). «grupos»: piezas del CAD que forman el componente. «x», «y»: posición en el diagrama de bloques (0–100). Pines: los de modelos/M3_ultra/fpga/ortmk_ultra.vhd (anotaciones ufbr).",
+  "resumen": "Una FPGA Cmod A7-35T, pinchada en una protoboard, lo hace todo en paralelo: lee el sensor de línea con un ADC de 16 bits y suma las lecturas en su memoria, cierra los dos lazos de temperatura (Peltier y láseres), lee la presión de la muestra y del aire y cuenta los transitorios de los piezoeléctricos. Sin cables sueltos: los módulos se pinchan en la protoboard, se unen con puentes rígidos cortados a medida, y la celda y el sensor llegan cada uno por un cable plano. El ordenador carga el diseño con UFBR y una IA dirige la medida.",
+  "cadena": [
+    "La bomba lleva la muestra por el serpentín (que la deja casi a la temperatura del cilindro exterior) hasta el cilindro interior; las válvulas la encierran.",
+    "La Peltier deja el cilindro exterior 1,5 K por debajo de 20 °C; los láseres calientan el cilindro interior hasta 20,000 °C con el PID del termistor interior. El nitrógeno del hueco aísla los dos cilindros.",
+    "El MS5837 mide la presión de la muestra encerrada y los piezoeléctricos avisan de golpes y burbujas.",
+    "El LED ámbar, a través del filtro de 3 nm, ilumina la cara de medida; la lente enfoca la luz reflejada sobre el sensor de línea.",
+    "La FPGA lee los 3648 píxeles con el AD7980 y suma 16 lecturas en su memoria; el ordenador recoge la suma por la UART.",
+    "El motor O_RTMk busca el borde con el modelo físico y corrige la presión a 1 atm; la IA decide si la medida es buena, si hay que repetirla o vaciar la celda, y redacta el informe."
+  ],
+  "componentes": [
+    {
+      "id": "FPGA",
+      "grupos": [
+        "FPGA"
+      ],
+      "nombre": "FPGA Digilent Cmod A7-35T",
+      "x": 50,
+      "y": 55,
+      "color": "#2b5fa8",
+      "que_hace": "El cerebro, hecho de lógica y no de programa: genera los relojes del sensor de línea y lee su ADC píxel a píxel, suma N lecturas en su memoria interna, lee los termistores y los sensores de presión, cierra los dos lazos de temperatura (láser y Peltier), cuenta los transitorios de los piezoeléctricos y maneja la bomba y las válvulas. Todo a la vez y con tiempos exactos al ciclo de 83 ns.",
+      "por_que": "Una FPGA hace cada tarea en su propio circuito, en paralelo: la lectura del sensor nunca se retrasa porque un PID o el I²C estén ocupados. Va en un zócalo DIP de 48 pines, así que se pincha directamente en la protoboard, y UFBR la carga desde el ordenador sin crear proyectos ni escribir restricciones.",
+      "donde": "En el centro de la protoboard, a caballo del canal central.",
+      "alimentacion": "5 V por el USB del ordenador o por el pin VU (24); da 3,3 V a los módulos.",
+      "pines": [
+        "pio1–3 → fM, SH, ICG del TCD1304",
+        "pio4, pio5 → CNV, SCK del AD7980; pio6 ← SDO",
+        "pio7–9 → CS, SCLK, DIN del ADS1220; pio10 ← DOUT; pio11 ← DRDY",
+        "pio12, pio13 ↔ SCL, SDA del bus I²C (MS5837 y BME280)",
+        "pio14 ← comparador de los piezoeléctricos",
+        "pio17, pio18 → PWM de los dos láseres",
+        "pio19, pio20 → PH, EN del DRV8874",
+        "pio21 → driver del LED de medida",
+        "pio26–28 → bomba y válvulas (ULN2003)",
+        "USB ↔ ordenador (JTAG para cargar con UFBR y UART a 1 Mbaud)"
+      ],
+      "calor_W": 0.35,
+      "calor_nota": "Unos 0,25–0,4 W con el diseño cargado (4 % de la lógica a 12 MHz)."
+    },
+    {
+      "id": "Sensor",
+      "grupos": [
+        "Sensor"
+      ],
+      "nombre": "Sensor de línea TCD1304 + ADC AD7980",
+      "x": 100,
+      "y": 0,
+      "color": "#1f77b4",
+      "que_hace": "Convierte el perfil de luz en 3648 números de 16 bits: cada píxel es un ángulo de salida del prisma y el borde claro-oscuro marca el ángulo crítico.",
+      "por_que": "El AD7980 (16 bits, 1 MS/s) da cuatro veces más resolución que el ADC de 12 bits de un microcontrolador y la FPGA lo lee sin perder ni un píxel.",
+      "donde": "En la placa de aluminio, en el plano focal de la lente; el AD7980 va en la misma placa que el sensor y un cable plano de 12 vías la une a la protoboard.",
+      "alimentacion": "3,3 V y 5 V de la protoboard.",
+      "pines": [
+        "fM, SH, ICG ← pio1–3",
+        "CNV, SCK ← pio4, pio5; SDO → pio6"
+      ],
+      "calor_W": 0.15,
+      "calor_nota": "El TCD1304 consume unos 30 mW y el AD7980 unos 10 mW; el resto, el amplificador."
+    },
+    {
+      "id": "LED",
+      "grupos": [
+        "LED"
+      ],
+      "nombre": "LED ámbar, difusor y filtro de 3 nm",
+      "x": 100,
+      "y": 28,
+      "color": "#e67e22",
+      "que_hace": "Ilumina la cara de medida a 589,3 nm. El filtro interferencial estrecho (3 nm) define la longitud de onda a la que se da el índice nD.",
+      "por_que": "Con 3 nm de ancho, la incertidumbre por longitud de onda cae a menos de la mitad que con el filtro de 10 nm del M3.",
+      "donde": "En la celda, frente a la ventana de entrada; su driver, en la protoboard.",
+      "alimentacion": "5 V a través del driver de corriente constante.",
+      "pines": [
+        "Driver ← pio21"
+      ],
+      "calor_W": 0.1,
+      "calor_nota": "Solo encendido durante la adquisición (unos 20 ms por medida)."
+    },
+    {
+      "id": "ADS",
+      "grupos": [
+        "ADS1220"
+      ],
+      "nombre": "ADC ADS1220 (termistores)",
+      "x": 33,
+      "y": 28,
+      "color": "#5b2c83",
+      "que_hace": "Lee los dos termistores con 24 bits de forma ratiométrica: la referencia es la propia tensión del divisor, así que la deriva de la alimentación se cancela.",
+      "por_que": "Para controlar a ±0,0003 °C hace falta medir resistencias con una resolución de 1 parte en 10⁶; el ADS1220 lo hace a 20 muestras por segundo.",
+      "donde": "En la protoboard, a la izquierda de la FPGA, lo más cerca posible del conector de la celda.",
+      "alimentacion": "3,3 V de la FPGA.",
+      "pines": [
+        "CS, SCLK, DIN ← pio7–9",
+        "DOUT → pio10, DRDY → pio11",
+        "AIN0–AIN3 ← termistores (por el FFC)"
+      ],
+      "calor_W": 0.002,
+      "calor_nota": "Menos de 1 mA."
+    },
+    {
+      "id": "NTC",
+      "grupos": [
+        "Termistores"
+      ],
+      "nombre": "Termistores NTC calibrados (interior y exterior)",
+      "x": 33,
+      "y": 0,
+      "color": "#7f7f7f",
+      "que_hace": "El interior, en la pared del cilindro de cobre junto a la muestra, es el que fija su temperatura; el exterior vigila el cilindro de aluminio que enfría la Peltier.",
+      "por_que": "Calibrados contra un termómetro de referencia dan ±0,01 °C; el PID del láser mantiene la muestra a 20,000 °C con 0,02 mK de estabilidad.",
+      "donde": "Dentro de la celda; sus hilos van por el cable plano.",
+      "alimentacion": "Del divisor del ADS1220.",
+      "pines": [
+        "Interior → AIN0/AIN1",
+        "Exterior → AIN2/AIN3"
+      ],
+      "calor_W": 0.0,
+      "calor_nota": "Microvatios."
+    },
+    {
+      "id": "MS5837",
+      "grupos": [
+        "MS5837"
+      ],
+      "nombre": "Sensor de presión MS5837-02BA (muestra)",
+      "x": 66,
+      "y": 0,
+      "color": "#0e7c86",
+      "que_hace": "Mide la presión estática de la muestra encerrada (0–2 bar, ±5 hPa). Al calentarse unos milikelvin, el líquido cerrado sube de presión y su índice cambia: este sensor lo mide para corregirlo a 1 atm.",
+      "por_que": "Los piezoeléctricos no sirven para esto: solo ven cambios rápidos. La presión que mueve el índice es la estática, y la da un sensor piezorresistivo.",
+      "donde": "Sobre el colector de PEEK, encima del disipador, unido a la muestra por un capilar; se lee por el cable plano de la celda.",
+      "alimentacion": "3,3 V.",
+      "pines": [
+        "SCL, SDA ↔ pio12, pio13 (dirección 0x76)"
+      ],
+      "calor_W": 0.001,
+      "calor_nota": "Microvatios."
+    },
+    {
+      "id": "BME",
+      "grupos": [
+        "BME280"
+      ],
+      "nombre": "Sensor ambiental BME280",
+      "x": 66,
+      "y": 28,
+      "color": "#17becf",
+      "que_hace": "Mide la presión, la temperatura y la humedad del aire de la sala para corregir el índice del aire que atraviesa la luz al salir del prisma.",
+      "por_que": "Como en el M2 y el M3: un efecto pequeño (10⁻⁷) que queda registrado en cada medida.",
+      "donde": "En la protoboard, lejos del disipador.",
+      "alimentacion": "3,3 V.",
+      "pines": [
+        "SCL, SDA ↔ pio12, pio13 (dirección 0x77)"
+      ],
+      "calor_W": 0.001,
+      "calor_nota": "Microvatios."
+    },
+    {
+      "id": "Piezo",
+      "grupos": [
+        "Piezo"
+      ],
+      "nombre": "Discos piezoeléctricos + comparador",
+      "x": 0,
+      "y": 0,
+      "color": "#bcbd22",
+      "que_hace": "Dos discos de Ø2,4 mm pegados a la brida del cilindro interior convierten los golpes de presión en tensión; un amplificador de carga y un comparador de ventana dan un pulso a la FPGA por cada transitorio (golpe en la mesa, burbuja que colapsa, válvula).",
+      "por_que": "Avisan de que una medida puede estar estropeada. La IA usa ese aviso, junto con el contraste del borde, para repetir la medida o vaciar y rellenar la celda.",
+      "donde": "Discos en la celda; amplificador y comparador en la protoboard.",
+      "alimentacion": "3,3 V.",
+      "pines": [
+        "Salida del comparador → pio14"
+      ],
+      "calor_W": 0.005,
+      "calor_nota": "Unos 1–2 mA."
+    },
+    {
+      "id": "Laser",
+      "grupos": [
+        "Laser"
+      ],
+      "nombre": "Dos láseres de 808 nm y sus drivers",
+      "x": 0,
+      "y": 28,
+      "color": "#d62728",
+      "que_hace": "Calientan la banda negra del cilindro interior con precisión de milivatios: son el ajuste fino de la temperatura de la muestra, sin contacto y sin ruido eléctrico en la celda.",
+      "por_que": "Un láser solo calienta: por eso la Peltier deja el cilindro exterior 1,5 K por debajo y los láseres suben la muestra justo hasta 20,000 °C (unos 25 mW de media).",
+      "donde": "Montados en el cilindro exterior, apuntando por dos ventanas a la banda absorbente; drivers en la protoboard.",
+      "alimentacion": "5 V.",
+      "pines": [
+        "PWM ← pio17, pio18"
+      ],
+      "calor_W": 0.08,
+      "calor_nota": "Unos 25 mW ópticos de media; el diodo y el driver disipan el resto."
+    },
+    {
+      "id": "PuenteH",
+      "grupos": [
+        "DRV8874"
+      ],
+      "nombre": "Puente H DRV8874",
+      "x": 0,
+      "y": 55,
+      "color": "#9467bd",
+      "que_hace": "Mueve la corriente de la Peltier en los dos sentidos con PWM: la FPGA elige el sentido (PH) y la potencia (EN).",
+      "por_que": "La Peltier tiene que poder enfriar (ambiente cálido) y calentar (sala fría).",
+      "donde": "En la protoboard, junto a la entrada de 5 V.",
+      "alimentacion": "5 V de la fuente.",
+      "pines": [
+        "PH, EN ← pio19, pio20",
+        "OUT1, OUT2 → Peltier"
+      ],
+      "calor_W": 0.05,
+      "calor_nota": "Pérdidas en conducción."
+    },
+    {
+      "id": "Peltier",
+      "grupos": [
+        "Peltier"
+      ],
+      "nombre": "Peltier 15 × 15 mm y disipador pasivo",
+      "x": 0,
+      "y": 80,
+      "color": "#8c564b",
+      "que_hace": "Saca calor de la tapa fría del cilindro exterior y lo lleva a un disipador de aletas, sin ventilador: nada vibra ni sopla aire sobre el instrumento.",
+      "por_que": "Sin ventilador no hay vibraciones (que los piezoeléctricos confundirían con burbujas) ni corrientes de aire; con 1,7 W de consumo total, un disipador de 6 K/W basta.",
+      "donde": "Sobre la celda, entre la tapa fría y el disipador.",
+      "alimentacion": "Del DRV8874.",
+      "pines": [
+        "Rojo y negro ← DRV8874"
+      ],
+      "calor_W": 0.06,
+      "calor_nota": "Unos 0,06 W de media en régimen; el disipador queda a unos 29,5 °C con 28 °C de ambiente."
+    },
+    {
+      "id": "ULN",
+      "grupos": [
+        "ULN2003",
+        "Fluidica"
+      ],
+      "nombre": "ULN2003, bomba peristáltica y válvulas",
+      "x": 50,
+      "y": 80,
+      "color": "#2ca02c",
+      "que_hace": "Llena la celda: la bomba empuja la muestra por el serpentín, que la lleva casi a la temperatura del cilindro exterior; luego las dos válvulas la encierran.",
+      "por_que": "Llenar y vaciar sin tocar la celda permite que la IA repita una medida con muestra nueva si sospecha de una burbuja.",
+      "donde": "ULN2003 en la protoboard; bomba y válvulas junto a la celda.",
+      "alimentacion": "5 V.",
+      "pines": [
+        "Entradas ← pio26–28",
+        "Salidas → bomba, válvula de entrada, válvula de salida"
+      ],
+      "calor_W": 0.3,
+      "calor_nota": "La bomba y las válvulas solo durante el llenado (unos 10 s)."
+    },
+    {
+      "id": "Fuente",
+      "grupos": [
+        "MB102"
+      ],
+      "nombre": "Módulo MB102 (5 V y 3,3 V en la protoboard)",
+      "x": 33,
+      "y": 100,
+      "color": "#555b63",
+      "que_hace": "Reparte 5 V y 3,3 V por los raíles de la protoboard.",
+      "por_que": "Los raíles de la protoboard son el «cableado»: cada módulo toma la alimentación de ellos.",
+      "donde": "En un extremo de la protoboard.",
+      "alimentacion": "Entrada de 5 V.",
+      "pines": [
+        "5V, 3V3, GND → raíles"
+      ],
+      "calor_W": 0.05,
+      "calor_nota": "Pérdidas del regulador de 3,3 V."
+    },
+    {
+      "id": "Entrada",
+      "grupos": [
+        "Entrada"
+      ],
+      "nombre": "Fuente de 5 V 2 A",
+      "x": 0,
+      "y": 100,
+      "color": "#555b63",
+      "que_hace": "Alimenta todo el instrumento.",
+      "por_que": "Con 1,7 W de consumo medio sobra.",
+      "donde": "Fuera de la caja.",
+      "alimentacion": "Red eléctrica.",
+      "pines": [
+        "+5 V y GND → MB102"
+      ],
+      "calor_W": 0.0,
+      "calor_nota": ""
+    }
+  ],
+  "conexiones": [
+    {
+      "de": "Entrada",
+      "a": "Fuente",
+      "senal": "5 V",
+      "color": "#d62728",
+      "tipo": "alimentacion",
+      "explicacion": "Entrada de 5 V al módulo de la protoboard."
+    },
+    {
+      "de": "Fuente",
+      "a": "FPGA",
+      "senal": "5 V (VU) y GND",
+      "color": "#d62728",
+      "tipo": "alimentacion",
+      "explicacion": "La FPGA toma 5 V del raíl por su pin VU cuando no está el USB; da 3,3 V a los módulos."
+    },
+    {
+      "de": "Fuente",
+      "a": "PuenteH",
+      "senal": "5 V (VM)",
+      "color": "#d62728",
+      "tipo": "alimentacion",
+      "explicacion": "Potencia de la Peltier."
+    },
+    {
+      "de": "FPGA",
+      "a": "Sensor",
+      "senal": "fM, SH, ICG, CNV, SCK",
+      "color": "#ffd700",
+      "tipo": "senal",
+      "explicacion": "Relojes del sensor de línea y del ADC, generados al ciclo."
+    },
+    {
+      "de": "Sensor",
+      "a": "FPGA",
+      "senal": "SDO (16 bits por píxel)",
+      "color": "#1f77b4",
+      "tipo": "datos",
+      "explicacion": "Cada píxel llega en serie y la FPGA lo suma en su memoria."
+    },
+    {
+      "de": "FPGA",
+      "a": "LED",
+      "senal": "Encendido del LED",
+      "color": "#ffd700",
+      "tipo": "senal",
+      "explicacion": "El LED solo se enciende mientras se adquiere."
+    },
+    {
+      "de": "NTC",
+      "a": "ADS",
+      "senal": "Termistores (por el cable plano de la celda)",
+      "color": "#7f7f7f",
+      "tipo": "analogica",
+      "explicacion": "Divisores ratiométricos: la referencia del ADC es la misma tensión que los alimenta."
+    },
+    {
+      "de": "ADS",
+      "a": "FPGA",
+      "senal": "SPI (temperaturas)",
+      "color": "#ffd700",
+      "tipo": "datos",
+      "explicacion": "La FPGA alterna los dos canales y lee 24 bits de cada uno."
+    },
+    {
+      "de": "MS5837",
+      "a": "FPGA",
+      "senal": "I²C (presión de la muestra)",
+      "color": "#17becf",
+      "tipo": "datos",
+      "explicacion": "Presión estática de la muestra encerrada, en bucle."
+    },
+    {
+      "de": "BME",
+      "a": "FPGA",
+      "senal": "I²C (aire)",
+      "color": "#17becf",
+      "tipo": "datos",
+      "explicacion": "Presión, temperatura y humedad del aire, en el mismo bus."
+    },
+    {
+      "de": "Piezo",
+      "a": "FPGA",
+      "senal": "Pulso por transitorio",
+      "color": "#bcbd22",
+      "tipo": "senal",
+      "explicacion": "La FPGA cuenta los pulsos y guarda el instante del último en milisegundos."
+    },
+    {
+      "de": "FPGA",
+      "a": "Laser",
+      "senal": "PWM de los láseres",
+      "color": "#d62728",
+      "tipo": "senal",
+      "explicacion": "Salida del PID interior: la potencia de calentamiento fino."
+    },
+    {
+      "de": "FPGA",
+      "a": "PuenteH",
+      "senal": "PH y EN (PWM)",
+      "color": "#ffd700",
+      "tipo": "senal",
+      "explicacion": "Salida del PID exterior: sentido y potencia de la Peltier."
+    },
+    {
+      "de": "PuenteH",
+      "a": "Peltier",
+      "senal": "Corriente de la Peltier",
+      "color": "#d62728",
+      "tipo": "potencia",
+      "explicacion": "Hasta 2 A en cualquier sentido."
+    },
+    {
+      "de": "FPGA",
+      "a": "ULN",
+      "senal": "Bomba y válvulas",
+      "color": "#ffd700",
+      "tipo": "senal",
+      "explicacion": "Tres salidas lógicas que el ULN2003 convierte en corriente para los motores."
+    },
+    {
+      "de": "FPGA",
+      "a": "PC",
+      "senal": "USB (JTAG + UART)",
+      "color": "#555b63",
+      "tipo": "datos",
+      "explicacion": "UFBR carga el diseño por JTAG; el programa de adquisición habla con los registros por la UART a 1 Mbaud."
+    }
+  ],
+  "externos": [
+    {
+      "id": "PC",
+      "nombre": "Ordenador con UFBR, el motor O_RTMk y la IA",
+      "x": 100,
+      "y": 80,
+      "color": "#555b63",
+      "que_hace": "Carga el diseño en la FPGA con UFBR, y el programa adquisicion_ia.py dirige la medida: lee el estado de la celda, pide adquisiciones, analiza el borde con el motor y deja que Claude decida y redacte el informe.",
+      "por_que": "La FPGA hace el trabajo en tiempo real; el análisis del borde, la calibración y las decisiones son más cómodos y flexibles en el ordenador.",
+      "donde": "Fuera del instrumento, por el USB de la Cmod A7.",
+      "alimentacion": "—",
+      "pines": []
+    }
+  ]
+}

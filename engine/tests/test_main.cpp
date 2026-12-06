@@ -13,6 +13,8 @@
 #include "ortmk/Thermal.hpp"
 #include "ortmk/Instrument.hpp"
 #include "ortmk/InstrumentBudget.hpp"
+#include "ortmk/Cell.hpp"
+#include "ortmk/Pressure.hpp"
 #include "ortmk/Json.hpp"
 #include "ortmk/Numerics.hpp"
 #include "ortmk/Optics.hpp"
@@ -742,7 +744,7 @@ TEST(m3_presupuesto_instrumento_de_referencia) {
     o.calibrations = 4;
     o.repeats = 10;
     const UncertaintyBudget b = instrumentUncertaintyBudget(defaultInstrument(), *makeSample("sacarosa:20"), o);
-    CHECK(b.items.size() == 7);
+    CHECK(b.items.size() == 8);  // 7 + presión de la sala
     CHECK(b.U_brix > 0.005 && b.U_brix < 0.1);
     for (const auto& i : b.items) CHECK(std::isfinite(i.u_n));
     // Medir lejos de 20 °C añade el término de la ATC.
@@ -778,6 +780,73 @@ TEST(m3_sensor_de_linea_del_instrumento) {
     CHECK(u.n_std > 2 * m.n_std);
     // Un índice fuera del rango del sensor no da medida.
     CHECK(!simulateInstrumentDetector(in, *makeSample("n:1.60"), 20, 20, 5).ok);
+}
+
+TEST(presion_indice_del_aire_y_compresibilidad) {
+    // Aire estándar: coincide con Ciddor; más presión ⇒ más índice; Bogotá ≈ 74 kPa.
+    CHECK_ABS(airIndexAt(kSodiumD_um, 15.0, kStandardPressure_Pa), airIndex(kSodiumD_um), 1e-12);
+    CHECK(airIndexdP(kSodiumD_um, 20, kStandardPressure_Pa) > 2.5e-9 && airIndexdP(kSodiumD_um, 20, kStandardPressure_Pa) < 2.9e-9);
+    CHECK(airIndexdT(kSodiumD_um, 20, kStandardPressure_Pa) < 0);
+    CHECK_ABS(pressureAtAltitude(2600) / 1000, 74.0, 1.5);
+    // Agua: dn/dP ≈ 1,5·10⁻⁵ por bar; el etanol es más compresible.
+    const WaterSample w;
+    const double kw = liquidCompressibility(w);
+    CHECK_ABS(kw, 4.59e-10, 1e-12);
+    CHECK_ABS(indexPressureCoefficient(1.333, kw) * 1e5, 1.5e-5, 0.2e-5);
+    CHECK(liquidCompressibility(*makeSample("etanol:96")) > 2 * kw);
+    // M3: la salida es casi normal y el aire apenas mueve la lectura (c_aire ≈ 0,07).
+    const double c = instrumentAirCoupling(defaultInstrument(), 1.3638);
+    CHECK(c > 0.02 && c < 0.2);
+}
+
+TEST(presion_en_el_presupuesto_del_m3) {
+    InstrumentBudgetOptions o;
+    o.calibrations = 3;
+    o.repeats = 5;
+    const auto s = makeSample("sacarosa:20");
+    const auto term = [](const UncertaintyBudget& b, const std::string& start) {
+        for (const auto& i : b.items)
+            if (i.name.rfind(start, 0) == 0) return i.u_n;
+        return -1.0;
+    };
+    const UncertaintyBudget sin = instrumentUncertaintyBudget(defaultInstrument(), *s, o);
+    o.pressure.barometer = true;
+    const UncertaintyBudget con = instrumentUncertaintyBudget(defaultInstrument(), *s, o);
+    const double a = term(sin, "presión y temperatura de la sala"), b = term(con, "presión y temperatura de la sala");
+    CHECK(a > 0 && b > 0 && b < a / 3);
+    CHECK(a < 1e-6);  // celda abierta: mucho menor que u(n) ≈ 1,4·10⁻⁵
+    // Celda cerrada sin sensor con 1 bar de sobrepresión: el término de la muestra es del orden de 10⁻⁵.
+    o.pressure.sealed = true;
+    o.pressure.sample_gauge_hPa = 1000;
+    const UncertaintyBudget cerrada = instrumentUncertaintyBudget(defaultInstrument(), *s, o);
+    CHECK(term(cerrada, "presión de la muestra") > 5e-6);
+    o.pressure.sample_sensor = true;
+    CHECK(term(instrumentUncertaintyBudget(defaultInstrument(), *s, o), "presión de la muestra") < 1e-7);
+}
+
+TEST(m3_ultra_celda_de_cilindros_concentricos) {
+    const json::Value cj = json::parseFile(std::string(ORTMK_SOURCE_DIR) + "/../modelos/M3_ultra/celda.json");
+    CellConfig cfg = CellConfig::fromJson(cj);
+    cfg.dr_mm = cfg.dz_mm = 0.5;  // malla gruesa: la prueba va rápida
+    CellScenario sc = CellScenario::fromJson(*cj.find("escenario"));
+    sc.duration_s = 450;
+    sc.dt_s = 0.5;
+    const CellResult r = simulateCell(cfg, sc);
+    // El serpentín deja la muestra cerca del exterior; el láser la lleva a la consigna sin saturarse.
+    CHECK(r.T_sample_in_C > 18 && r.T_sample_in_C < 19);
+    CHECK(std::fabs(r.T_contact.back() - 20.0) < 0.02);
+    CHECK(r.laser_saturated_frac < 0.05 && r.laser_mean_W > 0);
+    CHECK(r.peltier_saturated_frac < 0.05);
+    CHECK(r.t_ready_s >= 0 && r.t_ready_s < 200);
+    // Al calentarse con las válvulas cerradas sube la presión (membrana: decenas de hPa por kelvin).
+    CHECK(r.P_mean_hPa > 1013.25);
+    // El piezo ve el golpe de los 400 s.
+    bool golpe = false;
+    for (const auto& [t, w] : r.piezo_detections) golpe = golpe || (std::fabs(t - 400) < 1 && w.find("golpe") != std::string::npos);
+    CHECK(golpe);
+    // Sin Peltier que enfríe (desfase 0) el láser no puede bajar la muestra: la consigna por encima del
+    // exterior es lo que lo hace posible.
+    CHECK(liquidExpansion("agua") > 2e-4 && liquidExpansion("etanol:96") > 4 * liquidExpansion("agua"));
 }
 
 int main() {

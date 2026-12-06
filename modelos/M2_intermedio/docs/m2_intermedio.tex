@@ -68,9 +68,10 @@ de tiendas online en diciembre de 2026, con IVA y sin envío: estimaciones, no p
 Modelo & Coste (€) & Típico (€) & Típico (COP) & $U(k=2)$ (°Bx) \\
 \midrule
 M1 — mínimo (regla leída a ojo) & 24--44 & 34 & 128.000 & $\pm 1{,}5$ \\
-M2 completo (sensor + Peltier) & 127--235 & 181 & 684.000 & $\pm 0{,}10$ \\
-M2 sin Peltier (sensor + NTC calibrada) & 99--185 & 142 & 537.000 & $\pm 0{,}11$ \\
-M3 — completo (referencia) & 339--954 & 646 & 2.444.000 & $\pm 0{,}02$ \\
+M2 completo (sensor + Peltier) & 130--245 & 188 & 709.000 & $\pm 0{,}10$ \\
+M2 sin Peltier (sensor + NTC calibrada) & 102--195 & 148 & 561.000 & $\pm 0{,}11$ \\
+M3 — completo (referencia) & 342--964 & 653 & 2.468.000 & $\pm 0{,}02$ \\
+M3 ultra — compacto con FPGA & 786--2168 & 1477 & 5.583.000 & $\pm 0{,}008$ \\
 \bottomrule
 \end{tabular}
 \caption{Coste y prestaciones de los modelos. $U(k=2)$: incertidumbre expandida de una medida de
@@ -267,6 +268,13 @@ tres términos parecidos, de unos $4\cdot 10^{-5}$ cada uno:
   \item \textbf{El ruido del sensor}, en la muestra y en el cero con agua.
   \item \textbf{El gradiente} entre la NTC y la cara de medida.
 \end{enumerate}
+
+\textbf{Presión.} El M2 lleva un sensor ambiental BME280 (presión, temperatura y humedad del aire).
+El borde se lee respecto al aire de la sala, así que su índice entra en la medida; el motor toma
+como cota que entra entero ($c_\text{aire} = 1$). Sin el sensor, una variación de $\pm$10~hPa y
+$\pm$3~°C desde la calibración aporta $2{,}2\cdot10^{-6}$; con él, $2{,}7\cdot10^{-7}$. Frente a los
+$8\cdot10^{-5}$ del total no cambia la incertidumbre, pero deja registrada la presión con cada medida. La presión
+de la muestra solo importa en una celda cerrada, como la del M3 ultra.
 
 % =====================================================================================
 \section{Otras muestras}

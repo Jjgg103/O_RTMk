@@ -40,27 +40,27 @@
    "T_contacto_final": 20.769,
    "T_ntc_final": 20.01,
    "t_ok_s": 75,
-   "P_max_W": 3.78776033947,
-   "P_elec_max_W": 1.24603672571,
-   "P_media_final_W": -3.77002480196,
+   "P_max_W": 3.78802982381,
+   "P_elec_max_W": 1.24624076924,
+   "P_media_final_W": -3.77028939081,
    "oscilacion_C": 0.001
   },
   "28 °C, diseño anterior": {
-   "T_contacto_final": 22.102,
+   "T_contacto_final": 22.104,
    "T_ntc_final": 21.82,
    "t_ok_s": 75,
    "P_max_W": 6,
-   "P_elec_max_W": 3.88697836721,
+   "P_elec_max_W": 3.88695839891,
    "P_media_final_W": -6,
-   "oscilacion_C": 0.758
+   "oscilacion_C": 0.759
   },
   "22 °C, diseño corregido": {
    "T_contacto_final": 20.027,
    "T_ntc_final": 20,
    "t_ok_s": 79.5,
-   "P_max_W": 1.38793079813,
-   "P_elec_max_W": 0.151901036929,
-   "P_media_final_W": -1.01996700848,
+   "P_max_W": 1.3880463429,
+   "P_elec_max_W": 0.151924668801,
+   "P_media_final_W": -1.02016871778,
    "oscilacion_C": 0.013
   }
  },
@@ -69,97 +69,97 @@
    "caso": "22 °C",
    "T_cara": 20.027,
    "sat": 0,
-   "Q": 1.01996700848,
-   "ef": 13.5480388489,
-   "T_dis": 23.591,
-   "total": 1.87471194667,
-   "A": 0.156225995556,
-   "aire": 0.650127591761,
-   "drv": 0.0189310225016
+   "Q": 1.02016871778,
+   "ef": 13.5452228148,
+   "T_dis": 23.592,
+   "total": 1.87575021581,
+   "A": 0.156312517984,
+   "aire": 0.650631442261,
+   "drv": 0.0189387488193
   },
   {
    "caso": "28 °C",
    "T_cara": 20.769,
    "sat": 0,
-   "Q": 3.77002480196,
-   "ef": 3.05941081704,
-   "T_dis": 33.396,
-   "total": 3.32794627215,
-   "A": 0.277328856013,
-   "aire": 0.792682420114,
-   "drv": 0.315139810241
+   "Q": 3.77028939081,
+   "ef": 3.05913196216,
+   "T_dis": 33.397,
+   "total": 3.32919632963,
+   "A": 0.277433027469,
+   "aire": 0.793206635571,
+   "drv": 0.315191036395
   },
   {
    "caso": "30 °C",
    "T_cara": 21.043,
    "sat": 0,
-   "Q": 4.93671444768,
-   "ef": 2.11253996198,
-   "T_dis": 37.922,
-   "total": 4.7185239775,
-   "A": 0.393210331458,
-   "aire": 0.925954745113,
-   "drv": 0.601032391399
+   "Q": 4.93703391092,
+   "ef": 2.11233944748,
+   "T_dis": 37.923,
+   "total": 4.71999399799,
+   "A": 0.393332833166,
+   "aire": 0.926499318531,
+   "drv": 0.60112930689
   },
   {
    "caso": "32 °C",
-   "T_cara": 21.596,
+   "T_cara": 21.597,
    "sat": 1,
    "Q": 6,
-   "ef": 1.55769499993,
+   "ef": 1.5576998249,
    "T_dis": 43.135,
-   "total": 6.62447682301,
-   "A": 0.552039735251,
-   "aire": 1.11840876018,
-   "drv": 0.992131628497
+   "total": 6.62545971373,
+   "A": 0.552121642811,
+   "aire": 1.11891541443,
+   "drv": 0.992126450296
   },
   {
    "caso": "32 °C, consigna 25 °C",
    "T_cara": 25.609,
    "sat": 0,
-   "Q": 3.18447055091,
-   "ef": 3.94603441926,
-   "T_dis": 36.105,
-   "total": 2.79330018154,
-   "A": 0.232775015128,
-   "aire": 0.736627759371,
-   "drv": 0.205740157456
+   "Q": 3.18471249025,
+   "ef": 3.94566739222,
+   "T_dis": 36.106,
+   "total": 2.79447154988,
+   "A": 0.232872629157,
+   "aire": 0.737143981384,
+   "drv": 0.205775128725
   },
   {
    "caso": "28 °C, sin deflector",
    "T_cara": 20.967,
    "sat": 0,
-   "Q": 4.71218811345,
-   "ef": 2.26056706119,
-   "T_dis": 37.049,
-   "total": 4.40093023587,
-   "A": 0.366744186322,
-   "aire": 2.68157370354,
-   "drv": 0.53577451912
+   "Q": 4.71320292826,
+   "ef": 2.2598717117,
+   "T_dis": 37.053,
+   "total": 4.40330394535,
+   "A": 0.366941995446,
+   "aire": 2.68346113718,
+   "drv": 0.536057631617
   },
   {
    "caso": "28 °C, caja cerrada",
-   "T_cara": 22.979,
+   "T_cara": 22.982,
    "sat": 1,
    "Q": 6,
-   "ef": 1.5797397569,
-   "T_dis": 45.452,
-   "total": 6.55174701169,
-   "A": 0.545978917641,
-   "aire": 7.81844458476,
-   "drv": 0.973153070088
+   "ef": 1.57979210442,
+   "T_dis": 45.456,
+   "total": 6.55258196245,
+   "A": 0.546048496871,
+   "aire": 7.82193998764,
+   "drv": 0.973113873357
   },
   {
    "caso": "28 °C, diseño anterior",
-   "T_cara": 22.102,
+   "T_cara": 22.104,
    "sat": 1,
    "Q": 6,
-   "ef": 1.54539225998,
-   "T_dis": 49.209,
-   "total": 8.42577131132,
-   "A": 0.702147609277,
-   "aire": 5.80232180582,
-   "drv": 2.76276189583
+   "ef": 1.54540723924,
+   "T_dis": 49.212,
+   "total": 8.42666911186,
+   "A": 0.702222425988,
+   "aire": 5.80403762981,
+   "drv": 2.76269732861
   }
  ],
  "incertidumbre_m2": {
@@ -215,12 +215,17 @@
     "fuente": "temperatura del prisma (±0.3 °C)",
     "u_n": 1.26117402665e-08,
     "nota": "dn/dT del vidrio"
+   },
+   {
+    "fuente": "presión y temperatura de la sala (aire y muestra)",
+    "u_n": 2.6883584394e-07,
+    "nota": "corregido con el sensor ambiental (±0.12 hPa, ±0.5 °C); c_aire = 1.000 (cota: lectura relativa al aire de la sala)"
    }
   ],
-  "u_n": 8.05584481174e-05,
-  "U_n_k2": 0.000161116896235,
-  "u_brix": 0.0483671540131,
-  "U_brix_k2": 0.0967343080262
+  "u_n": 8.05588966893e-05,
+  "U_n_k2": 0.000161117793379,
+  "u_brix": 0.0483674233349,
+  "U_brix_k2": 0.0967348466698
  },
  "incertidumbre_m1": {
   "n": 1.36384,
@@ -275,12 +280,17 @@
     "fuente": "temperatura del prisma (±3.0 °C)",
     "u_n": 1.10656918684e-07,
     "nota": "dn/dT del vidrio"
+   },
+   {
+    "fuente": "presión y temperatura de la sala (aire y muestra)",
+    "u_n": 2.17515374215e-06,
+    "nota": "sin sensor: ±10 hPa y ±3 °C desde la calibración; c_aire = 1.000 (cota: lectura relativa al aire de la sala)"
    }
   ],
-  "u_n": 0.00128094678102,
-  "U_n_k2": 0.00256189356204,
-  "u_brix": 0.769078249247,
-  "U_brix_k2": 1.53815649849
+  "u_n": 0.00128094862781,
+  "U_n_k2": 0.00256189725563,
+  "u_brix": 0.769079358059,
+  "U_brix_k2": 1.53815871612
  },
  "comparativa": [
   {
@@ -294,6 +304,10 @@
    "coste_min_cop": 89000,
    "coste_max_cop": 166000,
    "coste_tipico_cop": 128000,
+   "colombia_min_cop": 129000,
+   "colombia_max_cop": 320000,
+   "colombia_tipico_cop": 224000,
+   "pedidos_importados": 1,
    "U_brix_k2": 1.5,
    "nota": "",
    "rango_brix": [
@@ -329,12 +343,16 @@
    "variante": "con_peltier",
    "nombre": "M2 completo (detector + Peltier)",
    "resumen": "Óptica del M1 con un sensor de línea TCD1304 en lugar de la pantalla, NTC calibrada y, en la versión completa, placa estabilizada con Peltier + PID.",
-   "coste_min": 127,
-   "coste_max": 235,
-   "coste_tipico": 181,
-   "coste_min_cop": 480000,
-   "coste_max_cop": 888000,
-   "coste_tipico_cop": 684000,
+   "coste_min": 130,
+   "coste_max": 245,
+   "coste_tipico": 188,
+   "coste_min_cop": 491000,
+   "coste_max_cop": 926000,
+   "coste_tipico_cop": 709000,
+   "colombia_min_cop": 602000,
+   "colombia_max_cop": 1226000,
+   "colombia_tipico_cop": 914000,
+   "pedidos_importados": 2,
    "U_brix_k2": 0.1,
    "nota": "consigna 20 °C; peor caso con 28 °C de ambiente",
    "rango_brix": [
@@ -356,8 +374,8 @@
      78.0
     ],
     "Electrónica": [
-     9.0,
-     18.0
+     12.0,
+     28.0
     ],
     "Temperatura": [
      35.0,
@@ -382,12 +400,16 @@
    "variante": "sin_peltier",
    "nombre": "M2 sin Peltier (detector + NTC calibrada)",
    "resumen": "Óptica del M1 con un sensor de línea TCD1304 en lugar de la pantalla, NTC calibrada y, en la versión completa, placa estabilizada con Peltier + PID.",
-   "coste_min": 99,
-   "coste_max": 185,
-   "coste_tipico": 142,
-   "coste_min_cop": 374000,
-   "coste_max_cop": 699000,
-   "coste_tipico_cop": 537000,
+   "coste_min": 102,
+   "coste_max": 195,
+   "coste_tipico": 148,
+   "coste_min_cop": 386000,
+   "coste_max_cop": 737000,
+   "coste_tipico_cop": 561000,
+   "colombia_min_cop": 473000,
+   "colombia_max_cop": 1039000,
+   "colombia_tipico_cop": 756000,
+   "pedidos_importados": 2,
    "U_brix_k2": 0.11,
    "nota": "medida a la temperatura ambiente (22–28 °C) con ATC; depende más del modelo térmico de la muestra",
    "rango_brix": [
@@ -409,8 +431,8 @@
      78.0
     ],
     "Electrónica": [
-     9.0,
-     18.0
+     12.0,
+     28.0
     ],
     "Temperatura": [
      12.0,
@@ -435,12 +457,16 @@
    "variante": null,
    "nombre": "M3 — completo",
    "resumen": "Diseño de referencia: prisma N-SF11 a medida, LED + filtro interferencial a 589,3 nm, lente f ≈ 64 mm, sensor TCD1304, montura de aluminio termostatada con Peltier y Pt100.",
-   "coste_min": 328,
-   "coste_max": 941,
-   "coste_tipico": 634,
-   "coste_min_cop": 1240000,
-   "coste_max_cop": 3557000,
-   "coste_tipico_cop": 2398000,
+   "coste_min": 342,
+   "coste_max": 964,
+   "coste_tipico": 653,
+   "coste_min_cop": 1293000,
+   "coste_max_cop": 3644000,
+   "coste_tipico_cop": 2468000,
+   "colombia_min_cop": 1450000,
+   "colombia_max_cop": 4251000,
+   "colombia_tipico_cop": 2850000,
+   "pedidos_importados": 3,
    "U_brix_k2": 0.02,
    "nota": "",
    "rango_brix": [
@@ -462,12 +488,12 @@
      78.0
     ],
     "Electrónica": [
-     5.0,
-     15.0
+     8.0,
+     25.0
     ],
     "Temperatura": [
-     24.0,
-     60.0
+     35.0,
+     73.0
     ],
     "Mecánica": [
      40.0,
@@ -482,64 +508,133 @@
      60.0
     ]
    }
+  },
+  {
+   "modelo": "M3_ultra",
+   "variante": null,
+   "nombre": "M3 ultra — compacto con FPGA",
+   "resumen": "Óptica del M3 reducida (prisma N-SF11 de 14 mm, lente f ≈ 39 mm, filtro de 3 nm), celda de cilindros concéntricos con la muestra encerrada en cobre dorado y nitrógeno en el hueco, Peltier con disipador pasivo y dos láseres de 808 nm para el ajuste fino, presión estática (MS5837) y transitorios (piezoeléctricos), electrónica en protoboard sin cables sueltos con una FPGA Cmod A7-35T cargada con UFBR y adquisición dirigida por una IA desde el PC.",
+   "coste_min": 786,
+   "coste_max": 2168,
+   "coste_tipico": 1477,
+   "coste_min_cop": 2971000,
+   "coste_max_cop": 8195000,
+   "coste_tipico_cop": 5583000,
+   "colombia_min_cop": 3056000,
+   "colombia_max_cop": 8712000,
+   "colombia_tipico_cop": 5884000,
+   "pedidos_importados": 2,
+   "U_brix_k2": 0.008,
+   "nota": "",
+   "rango_brix": [
+    0,
+    95
+   ],
+   "dominante": "índice asignado a los patrones (5·10⁻⁶) y calibración; la temperatura ya no pesa (±0,007 °C de gradiente, 0,02 mK de estabilidad)",
+   "horas_montaje": [
+    30,
+    60
+   ],
+   "grupos": {
+    "Óptica": [
+     259.0,
+     688.0
+    ],
+    "Detección": [
+     50.0,
+     95.0
+    ],
+    "Celda": [
+     140.0,
+     445.0
+    ],
+    "Fluídica": [
+     41.0,
+     115.0
+    ],
+    "Temperatura": [
+     86.0,
+     293.0
+    ],
+    "Presión": [
+     23.0,
+     100.0
+    ],
+    "Electrónica": [
+     99.0,
+     147.0
+    ],
+    "Alimentación": [
+     8.0,
+     15.0
+    ],
+    "Mecánica": [
+     20.0,
+     70.0
+    ],
+    "Calibración": [
+     60.0,
+     200.0
+    ]
+   }
   }
  ],
  "muestras": [
   [
    "sacarosa 20 °Bx",
    "sacarosa (°Bx)",
-   19.9996419586,
-   1.36383940372,
-   19.9996419586
+   19.9992515808,
+   1.3638387536,
+   19.9992515808
   ],
   [
    "disolución de glucosa, 15 % en masa",
    "glucosa (% en masa)",
-   14.9733198095,
-   1.35537353369,
-   14.8145866751
+   14.9731848566,
+   1.35537331552,
+   14.81445011
   ],
   [
    "salmuera",
    "NaCl (% en masa)",
-   5.00461164287,
-   1.34175807038,
-   6.00527976915
+   5.00464940054,
+   1.34175813645,
+   6.00532391257
   ],
   [
    "agua de mar, 35 ‰",
    "salinidad (‰)",
-   35.0022966617,
-   1.33913039962,
-   4.2342104153
+   35.0025888343,
+   1.33913045046,
+   4.23424505898
   ],
   [
    "mezcla de etanol y agua, 12 % en masa",
    "etanol (% en masa)",
-   11.8602867174,
-   1.34087661217,
-   5.41487962867
+   11.8606841011,
+   1.34087690623,
+   5.41507711073
   ],
   [
    "mezcla de glicerina y agua, 30 % en masa",
    "glicerina (% en masa)",
-   29.8763844439,
-   1.37053682747,
-   23.9596811121
+   29.8764094666,
+   1.3705368605,
+   23.9597003494
   ],
   [
    "miel, 18 % de agua",
    "humedad (% de agua)",
-   18.1628051438,
-   1.49109298714,
-   80.1465801638
+   18.162729018,
+   1.49109317746,
+   80.1466529333
   ],
   [
    "aceite de oliva virgen",
    "",
    null,
-   1.46821098594,
-   71.1236149989
+   1.4682110402,
+   71.1236370704
   ]
  ]
 }

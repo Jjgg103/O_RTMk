@@ -20,6 +20,7 @@ medida, nD20 compensado (ATC) y °Brix (ICUMSA).
 | `modelos/M1_minimo/` | Modelo casero mínimo: CAD paramétrico, `diseno.json`, documentación | FreeCAD 1.1, pdfLaTeX |
 | `modelos/M2_intermedio/` | Modelo intermedio (sensor de línea + Peltier): CAD con la electrónica y los cables, `diseno.json`, `electronica.json`, montaje, plantillas, escenario térmico, PDF | FreeCAD 1.1, pdfLaTeX |
 | `modelos/M3_completo/` | Instrumento de referencia: CAD (óptica de `ortmk geometria`, montura termostatada, electrónica), `electronica.json`, `montaje.json`, escenario térmico, costes, PDF | FreeCAD 1.1, pdfLaTeX |
+| `modelos/M3_ultra/` | M3 compacto y automatizado: celda de cilindros concéntricos (`celda.json`, `ortmk celda`), FPGA en protoboard (`fpga/`, se carga con UFBR), programa de adquisición con IA (`pc/`), CAD, electrónica, montaje y costes | FreeCAD 1.1, GHDL, UFBR (openXC7), Python 3 |
 | `modelos/comun/` | Exportador CAD → `diseno.json` y utilidades de CAD (`cad_comun.py`), comunes a los modelos | FreeCAD 1.1 |
 | `modelos/*/costes.json`, `modelos/comparativa_costes.py` | Lista de materiales con precios de cada modelo y comparativa de coste y prestaciones | Python 3 |
 | `interfaz/` | Interfaz gráfica que toma el diseño del CAD y muestra lo que calcula el motor (óptica, calor, medida) | .NET 8, Avalonia 11 |
@@ -29,8 +30,9 @@ medida, nD20 compensado (ATC) y °Brix (ICUMSA).
 | Modelo | Qué es | Estado |
 |---|---|---|
 | **M1 — mínimo** (24–44 €, ±1,5 °Bx) | Puntero láser 650 nm + varilla de vidrio (abanico) + prisma N-BK7 + muestra en un pocillo de una placa de aluminio + regla en una pantalla. Sin control de temperatura: termómetro de sonda ±1 °C y ATC | hecho |
-| **M2 — intermedio** (99–235 €, ±0,10 °Bx) | La óptica del M1 con un sensor de línea TCD1304 en lugar de la regla, NTC calibrada y, en la versión completa, Peltier + PID | hecho: CAD, motor, electrónica, montaje (19 pasos), plantillas, costes y PDF |
-| **M3 — completo** (339–954 €, ±0,02 °Bx) | El diseño de referencia descrito arriba (TCD1304, LED 589 nm, N-SF11, montura termostatada con Pt100 y Peltier) | hecho: CAD, electrónica, motor (sensor, incertidumbre y térmico sobre la óptica de su CAD), montaje (17 pasos), costes y PDF |
+| **M2 — intermedio** (102–245 €, ±0,10 °Bx) | La óptica del M1 con un sensor de línea TCD1304 en lugar de la regla, NTC calibrada y, en la versión completa, Peltier + PID | hecho: CAD, motor, electrónica, montaje (19 pasos), plantillas, costes y PDF |
+| **M3 — completo** (342–964 €, ±0,02 °Bx) | El diseño de referencia descrito arriba (TCD1304, LED 589 nm, N-SF11, montura termostatada con Pt100 y Peltier) | hecho: CAD, electrónica, motor (sensor, incertidumbre y térmico sobre la óptica de su CAD), montaje (17 pasos), costes y PDF |
+| **M3 ultra — compacto con FPGA** (786–2.168 €, ±0,008 °Bx) | Óptica del M3 reducida (prisma de 14 mm, filtro de 3 nm, ADC de 16 bits); muestra encerrada en una celda de cilindros concéntricos con nitrógeno en el hueco, Peltier sin ventilador y láser de 808 nm para el ajuste fino; presión de la muestra (MS5837) y transitorios (piezoeléctricos); FPGA Cmod A7 en protoboard cargada con UFBR; una IA (Claude) dirige la medida | hecho: celda en el motor, FPGA (simulada y con bitstream), programa de adquisición, CAD, electrónica, montaje (14 pasos) y costes; sin PDF |
 
 Los modelos son, por ahora, un **estudio de coste**: cuánto cuesta fabricar cada uno y qué se gana.
 `python3 modelos/comparativa_costes.py --md --csv` suma las listas de materiales y escribe
@@ -38,10 +40,15 @@ Los modelos son, por ahora, un **estudio de coste**: cuánto cuesta fabricar cad
 
 | Modelo | Coste (€) | Típico (€) | Coste (COP) | Comprando desde Colombia (COP) | U(k=2) °Bx | Montaje (h) |
 |---|---|---|---|---|---|---|
-| M1 — mínimo | 24–44 | 34 | 89.000–166.000 | 129.000–320.000 | ±1,50 | 3–5 |
-| M2 completo (detector + Peltier) | 127–235 | 181 | 480.000–888.000 | 590.000–1.188.000 | ±0,10 | 10–20 |
-| M2 sin Peltier (detector + NTC calibrada) | 99–185 | 142 | 374.000–699.000 | 461.000–1.001.000 | ±0,11 | 10–20 |
-| M3 — completo | 339–954 | 646 | 1.281.000–3.606.000 | 1.438.000–4.213.000 | ±0,02 | 20–40 |
+| M1 — mínimo | 24–44 | 34 | 89.000–166.000 | 129.000–320.000 | ±1,5 | 3–5 |
+| M2 completo (detector + Peltier) | 130–245 | 188 | 491.000–926.000 | 602.000–1.226.000 | ±0,10 | 10–20 |
+| M2 sin Peltier (detector + NTC calibrada) | 102–195 | 148 | 386.000–737.000 | 473.000–1.039.000 | ±0,11 | 10–20 |
+| M3 — completo | 342–964 | 653 | 1.293.000–3.644.000 | 1.450.000–4.251.000 | ±0,02 | 20–40 |
+| M3 ultra — compacto con FPGA | 786–2.168 | 1.477 | 2.971.000–8.195.000 | 3.056.000–8.712.000 | ±0,008 | 30–60 |
+
+El M2 y el M3 llevan un sensor ambiental BME280 (presión, temperatura y humedad del aire). Con la
+celda abierta, la presión apenas cuenta (≤ 2·10⁻⁶ en índice); solo pesa con la muestra encerrada,
+como en el M3 ultra, donde la mide un MS5837 y se corrige a 1 atm.
 
 Son precios estimados (2026-12, con IVA y sin envío) de tiendas online y catálogos, no presupuestos
 de proveedor. «Coste (COP)» es una conversión directa a 3.780 COP/€ (`modelos/tipo_cambio.json`).
@@ -83,7 +90,11 @@ $B termico  --diseno modelos/M3_completo/diseno.json --escenario modelos/M3_comp
 $B muestras                                                  # catálogo de muestras
 ```
 
-**Interfaz:** selector de modelo (M1, M2, M3); pestaña Comparar, que enfrenta cada modelo a un
+**M3 ultra.** `modelos/M3_ultra/README.md` lo resume todo: la celda (`$B celda --celda modelos/M3_ultra/celda.json`),
+la FPGA (`ufbr build … --board digilent-cmod-a7-35-dip`, con `UFBR_DATA=modelos/M3_ultra/fpga/placa`) y el
+programa de adquisición con IA (`python3 modelos/M3_ultra/pc/adquisicion_ia.py --simulado sacarosa:20 --sin-ia`).
+
+**Interfaz:** selector de modelo (M1, M2, M3, M3 ultra); pestaña Celda para el M3 ultra; pestaña Comparar, que enfrenta cada modelo a un
 refractómetro comercial (manual óptico, digital de bolsillo o Abbe) y marca en verde las ventajas, en
 rojo las desventajas y sin color lo igualado (datos en `modelos/comparacion_refractometros.json`); vista 3D en la tarjeta gráfica (OpenGL, con búfer de
 profundidad y antialiasing; sin OpenGL usa el algoritmo del pintor, y `ORTMK_3D=pintor` lo fuerza); tema claro, oscuro o el del sistema, con color de acento; el diseño se ve en 3D

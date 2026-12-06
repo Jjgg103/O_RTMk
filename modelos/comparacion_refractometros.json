@@ -99,7 +99,7 @@
       "montaje": {"v": 4, "texto": "3–5 h"}
     },
     "M2_intermedio": {
-      "precio": {"v": 181, "texto": "127–235 € (típico 181 €; sin Peltier 99–185 €)"},
+      "precio": {"v": 188, "texto": "130–245 € (típico 188 €; sin Peltier 102–195 €)"},
       "incertidumbre": {"v": 0.10, "texto": "±0,10 °Bx (sin Peltier ±0,11)"},
       "resolucion": {"v": 0.01, "texto": "0,01 °Bx: el borde se sitúa a fracciones de píxel"},
       "rango": {"v": 78, "texto": "0–78 °Bx (n = 1,323–1,484)"},
@@ -115,7 +115,7 @@
       "montaje": {"v": 15, "texto": "10–20 h"}
     },
     "M3_completo": {
-      "precio": {"v": 646, "texto": "339–954 € (típico 646 €)"},
+      "precio": {"v": 653, "texto": "342–964 € (típico 653 €)"},
       "incertidumbre": {"v": 0.02, "texto": "±0,02 °Bx"},
       "resolucion": {"v": 0.01, "texto": "0,01 °Bx (σ de 0,001 °Bx con 16 lecturas)"},
       "rango": {"v": 95, "texto": "0–95 °Bx (n = 1,30–1,54)"},
@@ -129,6 +129,22 @@
       "alimentacion": {"v": 0, "texto": "fuente de alimentación (Peltier y electrónica)"},
       "portatil": {"v": 0, "texto": "de sobremesa (bastidor de aluminio)"},
       "montaje": {"v": 30, "texto": "20–40 h"}
+    },
+    "M3_ultra": {
+      "precio": {"v": 1477, "texto": "786–2168 € (típico 1477 €) + 0,05–0,25 € de IA por medida"},
+      "incertidumbre": {"v": 0.008, "texto": "±0,008 °Bx (limitada por los patrones)"},
+      "resolucion": {"v": 0.01, "texto": "0,01 °Bx (σ ≈ 0,001 °Bx con 16 lecturas)"},
+      "rango": {"v": 95, "texto": "0–95 °Bx (n = 1,30–1,54)"},
+      "indice": {"v": 1, "texto": "da n, nD20 y °Bx, corregidos a 1 atm"},
+      "temperatura": {"v": 4, "texto": "celda cerrada a 20,000 °C: Peltier + láser, 0,02 mK de estabilidad"},
+      "tiempo": {"v": 27, "texto": "≈ 27 s hasta ±0,005 °Bx; 2–3 min con las tres medidas que pide la IA"},
+      "volumen": {"v": 0.23, "texto": "≈ 0,23 mL encerrados (más el capilar de llenado)"},
+      "lectura": {"v": 3, "texto": "automática y dirigida por una IA: repite, purga y redacta el informe"},
+      "oscuras": {"v": 1, "texto": "luz reflejada: sirve con muestras oscuras"},
+      "datos": {"v": 2, "texto": "USB (FPGA) e informe automático con presión, temperatura e incidencias"},
+      "alimentacion": {"v": 0, "texto": "fuente de 5 V (1,7 W) y ordenador"},
+      "portatil": {"v": 1, "texto": "compacto de sobremesa (107 × 124 × 137 mm)"},
+      "montaje": {"v": 45, "texto": "30–60 h"}
     }
   },
   "fuentes": [

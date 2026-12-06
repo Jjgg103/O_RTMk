@@ -12,6 +12,7 @@
 #include "ortmk/Analysis.hpp"
 #include "ortmk/Instrument.hpp"
 #include "ortmk/LaserOptics.hpp"  // UncertaintyBudget, UncertaintyItem
+#include "ortmk/Pressure.hpp"
 #include "ortmk/Sample.hpp"
 
 namespace ortmk {
@@ -30,8 +31,14 @@ struct InstrumentBudgetOptions {
     double error_p0_px = 2.5, error_beta_deg = 0.03, error_focal_rel = 0.003;
     int calibrations = 12;             // instrumentos simulados con errores distintos
     int repeats = 30;                  // medidas repetidas de la muestra
+    int frames = 1;                    // lecturas promediadas en cada medida (y en cada patrón)
+    double standards_u = 0.0;          // incertidumbre típica del índice asignado a los patrones (0: patrones ideales)
     unsigned seed = 2026;
     AnalysisOptions analysis{EdgeMethod::Model};
+    // Presión: aire de la sala y, en una celda cerrada, la de la muestra. El acoplamiento con el aire
+    // (c_aire) lo calcula el presupuesto con la geometría del prisma.
+    bool pressure_items = true;
+    PressureOptions pressure;
 };
 
 // Sensor de línea del instrumento de luz reflejada (M3): Monte Carlo del borde y del índice. Cada ensayo
@@ -40,6 +47,12 @@ struct InstrumentBudgetOptions {
 DetectorResult simulateInstrumentDetector(const Instrument& in, const Sample& s, double T_sample, double T_prism, int trials = 100,
                                           int frames = 16, const AnalysisOptions& o = AnalysisOptions{EdgeMethod::Model},
                                           unsigned seed = 12345);
+
+// Desplazamiento de la lectura por unidad de cambio del índice del aire (refracción en la cara de salida).
+double instrumentAirCoupling(const Instrument& in, double n_sample, double T_C = 20.0);
+
+// Vuelve a sumar u(n), U(n) y sus equivalentes en °Bx después de añadir términos al presupuesto.
+void recomputeBudgetTotals(UncertaintyBudget& b);
 
 UncertaintyBudget instrumentUncertaintyBudget(const Instrument& nominal, const Sample& s, const InstrumentBudgetOptions& o = {});
 

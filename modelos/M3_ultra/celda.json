@@ -1,0 +1,257 @@
+{
+  "_comentario": "Celda de cilindros concéntricos del M3 ultra (axisimétrica, mm; z = 0 en la cara de medida del prisma). El prisma y el cilindro interior de cobre dorado (muestra de ≈230 µL) están dentro de una cámara de nitrógeno seco cerrada por el cilindro exterior de aluminio, con ventanas para la luz de medida; una camisa de cobre abraza los lados del prisma. Una Peltier en la tapa enfría el exterior 1,5 K por debajo de la consigna y dos láseres de 808 nm calientan una banda negra del cilindro interior hasta 20,000 °C. Aislante de aerogel. Las regiones posteriores tapan a las anteriores.",
+  "nombre": "M3 ultra",
+  "malla": {
+    "dr_mm": 0.25,
+    "dz_mm": 0.25
+  },
+  "h_exterior_W_m2K": 10.0,
+  "regiones": [
+    {
+      "rol": "aislante",
+      "material": "aerogel",
+      "r_mm": [
+        0,
+        15
+      ],
+      "z_mm": [
+        -13,
+        16
+      ]
+    },
+    {
+      "rol": "exterior",
+      "material": "aluminio",
+      "r_mm": [
+        0,
+        11
+      ],
+      "z_mm": [
+        -10,
+        11
+      ]
+    },
+    {
+      "rol": "frio",
+      "material": "aluminio",
+      "r_mm": [
+        0,
+        11
+      ],
+      "z_mm": [
+        10,
+        11
+      ]
+    },
+    {
+      "rol": "gas",
+      "material": "nitrogeno",
+      "r_mm": [
+        0,
+        9
+      ],
+      "z_mm": [
+        -8,
+        9
+      ],
+      "emisividad_hueco": 0.05
+    },
+    {
+      "rol": "soporte",
+      "material": "PEEK",
+      "r_mm": [
+        7.5,
+        9
+      ],
+      "z_mm": [
+        -6.75,
+        -5.75
+      ]
+    },
+    {
+      "rol": "prisma",
+      "material": "N-SF11",
+      "r_mm": [
+        0,
+        7
+      ],
+      "z_mm": [
+        -5.75,
+        0
+      ]
+    },
+    {
+      "rol": "interior",
+      "material": "cobre_dorado",
+      "r_mm": [
+        7,
+        7.5
+      ],
+      "z_mm": [
+        -5.75,
+        1
+      ]
+    },
+    {
+      "rol": "interior",
+      "material": "cobre_dorado",
+      "r_mm": [
+        3.5,
+        4.5
+      ],
+      "z_mm": [
+        0,
+        7
+      ]
+    },
+    {
+      "rol": "interior",
+      "material": "cobre_dorado",
+      "r_mm": [
+        3.5,
+        7.5
+      ],
+      "z_mm": [
+        0,
+        1
+      ]
+    },
+    {
+      "rol": "interior",
+      "material": "cobre_dorado",
+      "r_mm": [
+        0,
+        4.5
+      ],
+      "z_mm": [
+        6,
+        7
+      ]
+    },
+    {
+      "rol": "absorbedor",
+      "material": "cobre_dorado",
+      "r_mm": [
+        4.25,
+        4.5
+      ],
+      "z_mm": [
+        2,
+        5.5
+      ]
+    },
+    {
+      "rol": "muestra",
+      "material": "",
+      "r_mm": [
+        0,
+        3.5
+      ],
+      "z_mm": [
+        0,
+        6
+      ]
+    }
+  ],
+  "resistencias_contacto_m2K_W": {
+    "interior|prisma": 2e-05,
+    "soporte|interior": 0.0005,
+    "soporte|exterior": 0.0005
+  },
+  "laser": {
+    "_comentario": "Dos diodos de 808 nm y 200 mW (ópticos) con su driver de corriente; banda negra del cilindro interior (absorbe el 90 %). El filtro de 589 nm del sensor los bloquea.",
+    "potencia_max_W": 0.4,
+    "absorcion": 0.9,
+    "haces": 2,
+    "longitud_onda_nm": 808,
+    "eficiencia": 0.35,
+    "pid": {
+      "consigna_C": 20.0,
+      "kp": 0.8,
+      "ki": 0.012,
+      "kd": 0.0
+    }
+  },
+  "peltier": {
+    "_comentario": "Módulo de 15×15 mm (31 pares: 2 A, 3,8 V, ΔTmax 68 K) en la tapa del cilindro exterior; cara caliente en un disipador pasivo de 40×40×20 mm fuera del aislante (≈6 K/W sin ventilador).",
+    "imax_A": 2.0,
+    "vmax_V": 3.8,
+    "dtmax_K": 68,
+    "th_K": 300,
+    "v_limite_V": 3.8,
+    "r_driver_ohm": 0.2,
+    "disipador_C_J_K": 40,
+    "disipador_R_K_W": 6.0,
+    "desfase_K": 1.5,
+    "pid": {
+      "kp": 3.0,
+      "ki": 0.03,
+      "kd": 0.0,
+      "min": -3.0,
+      "max": 3.0
+    }
+  },
+  "termistor_interior": {
+    "modelo": "NTC de vidrio 10 kΩ calibrado + ADS1220 (24 bits)",
+    "r_mm": 4.0,
+    "z_mm": 0.5,
+    "ruido_mK": 0.3,
+    "tau_s": 0.8,
+    "exactitud_C": 0.01
+  },
+  "termistor_exterior": {
+    "modelo": "NTC 10 kΩ + ADS1220",
+    "r_mm": 10.0,
+    "z_mm": 5.0,
+    "ruido_mK": 0.5,
+    "tau_s": 1.5,
+    "exactitud_C": 0.05
+  },
+  "serpentin": {
+    "_comentario": "Capilar de 0,8 mm × 150 mm enrollado en el cilindro exterior; 230 µL en 10 s: NTU ≈ 4,9.",
+    "NTU": 4.9,
+    "llenado_s": 10
+  },
+  "presion": {
+    "_comentario": "Membrana de compensación de silicona (1,5·10⁻¹⁴ m³/Pa: +41 hPa por kelvin con agua). Sensor piezorresistivo de acero con gel (0–2 bar) y dos discos piezoeléctricos de PZT con amplificador de carga.",
+    "membrana_m3_Pa": 1.5e-14,
+    "presion_llenado_hPa": 1013.25,
+    "sensor_modelo": "MS5837-02BA (piezorresistivo, 0–2 bar)",
+    "sensor_exactitud_hPa": 5.0,
+    "sensor_ruido_hPa": 0.05,
+    "piezo_modelo": "2 discos PZT de 10 mm + amplificador de carga",
+    "piezo_tau_s": 1.0,
+    "piezo_mV_hPa": 2.0,
+    "piezo_ruido_mV": 0.2,
+    "piezo_umbral_mV": 3.0
+  },
+  "electronica": {
+    "potencia_W": 1.6,
+    "calentamiento_aire_K_W": 0.3,
+    "tension_V": 5.0
+  },
+  "escenario": {
+    "_comentario": "Día caluroso (28 °C) y muestra de nevera (8 °C) que entra por el serpentín; válvulas cerradas a los 12 s; un golpe en la mesa a los 400 s y una microburbuja que colapsa a los 650 s.",
+    "T_ambiente_C": 28.0,
+    "T_muestra_C": 8.0,
+    "muestra": "sacarosa:20",
+    "duracion_s": 900,
+    "paso_s": 0.25,
+    "cierre_valvulas_s": 12,
+    "objetivo_brix": 0.005,
+    "eventos": [
+      {
+        "t_s": 400,
+        "tipo": "golpe en la mesa",
+        "amplitud_hPa": 4.0,
+        "anchura_s": 0.02
+      },
+      {
+        "t_s": 650,
+        "tipo": "microburbuja que colapsa",
+        "amplitud_hPa": 2.5,
+        "anchura_s": 0.004
+      }
+    ]
+  }
+}

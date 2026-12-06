@@ -1,0 +1,1352 @@
+# Cmod A7-35T (Digilent) con sus 44 pines DIP (pio1–pio48), para el M3 ultra de O_RTMk.
+# Generado con 'ufbr import' desde el XDC master oficial de Digilent (sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc);
+# placa y FPGA completados a mano desde el manual de referencia. El catálogo de LiteX solo trae 2 LED y 1 botón.
+# La revisión y la familia son deducidas, no leídas. Comprueba con: ufbr boards check digilent-cmod-a7-35-dip.yaml
+schema_version: 1
+id: digilent-cmod-a7-35-dip
+board:
+  name:
+    value: Cmod A7-35T
+    confidence: documented
+    source: "Digilent, Cmod A7 Reference Manual (https://digilent.com/reference/programmable-logic/cmod-a7/reference-manual): XC7A35T-1CPG236C"
+  manufacturer:
+    value: Digilent
+    confidence: documented
+    source: "Digilent, Cmod A7 Reference Manual (https://digilent.com/reference/programmable-logic/cmod-a7/reference-manual): XC7A35T-1CPG236C"
+  revision:
+    value: B
+    confidence: inferred
+    source: "Digilent, Cmod A7 Reference Manual (https://digilent.com/reference/programmable-logic/cmod-a7/reference-manual): XC7A35T-1CPG236C"
+fpga:
+  vendor:
+    value: xilinx
+    confidence: documented
+    source: "Digilent, Cmod A7 Reference Manual (https://digilent.com/reference/programmable-logic/cmod-a7/reference-manual): XC7A35T-1CPG236C"
+  family:
+    value: artix-7
+    confidence: inferred
+    source: "Digilent, Cmod A7 Reference Manual (https://digilent.com/reference/programmable-logic/cmod-a7/reference-manual): XC7A35T-1CPG236C"
+  device:
+    value: xc7a35t
+    confidence: documented
+    source: "Digilent, Cmod A7 Reference Manual (https://digilent.com/reference/programmable-logic/cmod-a7/reference-manual): XC7A35T-1CPG236C"
+  package:
+    value: cpg236
+    confidence: documented
+    source: "Digilent, Cmod A7 Reference Manual (https://digilent.com/reference/programmable-logic/cmod-a7/reference-manual): XC7A35T-1CPG236C"
+  speed_grade:
+    value: "-1"
+    confidence: documented
+    source: "Digilent, Cmod A7 Reference Manual (https://digilent.com/reference/programmable-logic/cmod-a7/reference-manual): XC7A35T-1CPG236C"
+  part:
+    value: xc7a35tcpg236-1
+    confidence: documented
+    source: "Digilent, Cmod A7 Reference Manual (https://digilent.com/reference/programmable-logic/cmod-a7/reference-manual): XC7A35T-1CPG236C"
+clocks:
+  - id: sysclk
+    description: 12 MHz Clock Signal
+    frequency_hz:
+      value: 12000480
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:8
+    pin:
+      pin: L17
+      iostandard: LVCMOS33
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:7
+resources:
+  - id: led
+    kind: led
+    description: LEDs
+    direction:
+      value: output
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:10
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - index: 0
+        pin: A17
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:11
+      - index: 1
+        pin: C16
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:12
+  - id: led0
+    kind: rgb_led
+    description: RGB LED
+    direction:
+      value: output
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:14
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - signal: b
+        pin: B17
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:15
+      - signal: g
+        pin: B16
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:16
+      - signal: r
+        pin: C17
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:17
+  - id: btn
+    kind: button
+    description: Buttons
+    direction:
+      value: input
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:19
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - index: 0
+        pin: A18
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:20
+      - index: 1
+        pin: B18
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:21
+  - id: ja
+    kind: pmod
+    description: Pmod Header JA
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:23
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - index: 0
+        pin: G17
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:24
+      - index: 1
+        pin: G19
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:25
+      - index: 2
+        pin: N18
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:26
+      - index: 3
+        pin: L18
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:27
+      - index: 4
+        pin: H17
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:28
+      - index: 5
+        pin: H19
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:29
+      - index: 6
+        pin: J19
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:30
+      - index: 7
+        pin: K18
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:31
+  - id: xa_n
+    kind: other
+    description: "Only declare these if you want to use pins 15 and 16 as single ended\
+      \ analog inputs. pin 15 -> vaux4, pin16 -> vaux12"
+    direction:
+      confidence: unknown
+      source: "la sección 'Only declare these if you want to use pins 15 and 16 as\
+        \ single ended analog inputs. pin 15 -> vaux4, pin16 -> vaux12' no permite\
+        \ saber la dirección"
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - index: 0
+        pin: G2
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:35
+      - index: 1
+        pin: J2
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:37
+  - id: xa_p
+    kind: other
+    description: "Only declare these if you want to use pins 15 and 16 as single ended\
+      \ analog inputs. pin 15 -> vaux4, pin16 -> vaux12"
+    direction:
+      confidence: unknown
+      source: "la sección 'Only declare these if you want to use pins 15 and 16 as\
+        \ single ended analog inputs. pin 15 -> vaux4, pin16 -> vaux12' no permite\
+        \ saber la dirección"
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - index: 0
+        pin: G3
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:36
+      - index: 1
+        pin: H2
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:38
+  - id: pio1
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: M3
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:42
+  - id: pio2
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: L3
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:43
+  - id: pio3
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: A16
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:44
+  - id: pio4
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: K3
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:45
+  - id: pio5
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: C15
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:46
+  - id: pio6
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: H1
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:47
+  - id: pio7
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: A15
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:48
+  - id: pio8
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: B15
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:49
+  - id: pio9
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: A14
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:50
+  - id: pio10
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: J3
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:51
+  - id: pio11
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: J1
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:52
+  - id: pio12
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: K2
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:53
+  - id: pio13
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: L1
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:54
+  - id: pio14
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: L2
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:55
+  - id: pio17
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: M1
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:56
+  - id: pio18
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: N3
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:57
+  - id: pio19
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: P3
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:58
+  - id: pio20
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: M2
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:59
+  - id: pio21
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: N1
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:60
+  - id: pio22
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: N2
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:61
+  - id: pio23
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: P1
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:62
+  - id: pio26
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: R3
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:63
+  - id: pio27
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: T3
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:64
+  - id: pio28
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: R2
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:65
+  - id: pio29
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: T1
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:66
+  - id: pio30
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: T2
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:67
+  - id: pio31
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: U1
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:68
+  - id: pio32
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: W2
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:69
+  - id: pio33
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: V2
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:70
+  - id: pio34
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: W3
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:71
+  - id: pio35
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: V3
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:72
+  - id: pio36
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: W5
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:73
+  - id: pio37
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: V4
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:74
+  - id: pio38
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: U4
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:75
+  - id: pio39
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: V5
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:76
+  - id: pio40
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: W4
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:77
+  - id: pio41
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: U5
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:78
+  - id: pio42
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: U2
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:79
+  - id: pio43
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: W6
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:80
+  - id: pio44
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: U3
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:81
+  - id: pio45
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: U7
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:82
+  - id: pio46
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: W7
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:83
+  - id: pio47
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: U8
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:84
+  - id: pio48
+    kind: other
+    description: pin del zócalo DIP de 48 pines (GPIO Pins)
+    direction:
+      value: inout
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:40
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: V8
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:85
+  - id: uart_rxd_out
+    kind: uart
+    description: UART
+    direction:
+      value: output
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:88
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: J18
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:88
+  - id: uart_txd_in
+    kind: uart
+    description: UART
+    direction:
+      value: input
+      confidence: documented
+      source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:89
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: J17
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:89
+  - id: crypto_sda
+    kind: other
+    description: Crypto 1 Wire Interface
+    direction:
+      confidence: unknown
+      source: la sección 'Crypto 1 Wire Interface' no permite saber la dirección
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: D17
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:92
+  - id: qspi_cs
+    kind: other
+    description: QSPI
+    direction:
+      confidence: unknown
+      source: la sección 'QSPI' no permite saber la dirección
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: K19
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:95
+  - id: qspi_dq
+    kind: other
+    description: QSPI
+    direction:
+      confidence: unknown
+      source: la sección 'QSPI' no permite saber la dirección
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - index: 0
+        pin: D18
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:96
+      - index: 1
+        pin: D19
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:97
+      - index: 2
+        pin: G18
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:98
+      - index: 3
+        pin: F18
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:99
+  - id: memadr
+    kind: other
+    description: Cellular RAM
+    direction:
+      confidence: unknown
+      source: la sección 'Cellular RAM' no permite saber la dirección
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - index: 0
+        pin: M18
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:102
+      - index: 1
+        pin: M19
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:103
+      - index: 2
+        pin: K17
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:104
+      - index: 3
+        pin: N17
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:105
+      - index: 4
+        pin: P17
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:106
+      - index: 5
+        pin: P18
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:107
+      - index: 6
+        pin: R18
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:108
+      - index: 7
+        pin: W19
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:109
+      - index: 8
+        pin: U19
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:110
+      - index: 9
+        pin: V19
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:111
+      - index: 10
+        pin: W18
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:112
+      - index: 11
+        pin: T17
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:113
+      - index: 12
+        pin: T18
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:114
+      - index: 13
+        pin: U17
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:115
+      - index: 14
+        pin: U18
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:116
+      - index: 15
+        pin: V16
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:117
+      - index: 16
+        pin: W16
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:118
+      - index: 17
+        pin: W17
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:119
+      - index: 18
+        pin: V15
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:120
+  - id: memdb
+    kind: other
+    description: Cellular RAM
+    direction:
+      confidence: unknown
+      source: la sección 'Cellular RAM' no permite saber la dirección
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - index: 0
+        pin: W15
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:121
+      - index: 1
+        pin: W13
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:122
+      - index: 2
+        pin: W14
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:123
+      - index: 3
+        pin: U15
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:124
+      - index: 4
+        pin: U16
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:125
+      - index: 5
+        pin: V13
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:126
+      - index: 6
+        pin: V14
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:127
+      - index: 7
+        pin: U14
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:128
+  - id: ramoen
+    kind: other
+    description: Cellular RAM
+    direction:
+      confidence: unknown
+      source: la sección 'Cellular RAM' no permite saber la dirección
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: P19
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:129
+  - id: ramwen
+    kind: other
+    description: Cellular RAM
+    direction:
+      confidence: unknown
+      source: la sección 'Cellular RAM' no permite saber la dirección
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: R19
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:130
+  - id: ramcen
+    kind: other
+    description: Cellular RAM
+    direction:
+      confidence: unknown
+      source: la sección 'Cellular RAM' no permite saber la dirección
+    active_level:
+      confidence: unknown
+      source: el XDC no lo indica
+    pull:
+      confidence: unknown
+      source: el XDC no lo indica
+    pins:
+      - pin: N19
+        iostandard: LVCMOS33
+        confidence: documented
+        source: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc:131
+sources:
+  - file: sources/digilent-cmod-a7-35-dip/Cmod-A7-Master.xdc
+    url: https://raw.githubusercontent.com/Digilent/digilent-xdc/master/Cmod-A7-Master.xdc
+    sha256: 56568df3868ef359e938ef8defab33e1814fe4153435e99e13da9260d9db4eaf
+    description: XDC master oficial de Digilent (repositorio Digilent/digilent-xdc, MIT), importado con 'ufbr import'

@@ -99,15 +99,15 @@
    "variante": "con_peltier",
    "nombre": "M2 completo (detector + Peltier)",
    "resumen": "Óptica del M1 con un sensor de línea TCD1304 en lugar de la pantalla, NTC calibrada y, en la versión completa, placa estabilizada con Peltier + PID.",
-   "coste_min": 127,
-   "coste_max": 235,
-   "coste_tipico": 181,
-   "coste_min_cop": 480000,
-   "coste_max_cop": 888000,
-   "coste_tipico_cop": 684000,
-   "colombia_min_cop": 590000,
-   "colombia_max_cop": 1188000,
-   "colombia_tipico_cop": 889000,
+   "coste_min": 130,
+   "coste_max": 245,
+   "coste_tipico": 188,
+   "coste_min_cop": 491000,
+   "coste_max_cop": 926000,
+   "coste_tipico_cop": 709000,
+   "colombia_min_cop": 602000,
+   "colombia_max_cop": 1226000,
+   "colombia_tipico_cop": 914000,
    "pedidos_importados": 2,
    "U_brix_k2": 0.1,
    "nota": "consigna 20 °C; peor caso con 28 °C de ambiente",
@@ -130,8 +130,8 @@
      78.0
     ],
     "Electrónica": [
-     9.0,
-     18.0
+     12.0,
+     28.0
     ],
     "Temperatura": [
      35.0,
@@ -156,15 +156,15 @@
    "variante": "sin_peltier",
    "nombre": "M2 sin Peltier (detector + NTC calibrada)",
    "resumen": "Óptica del M1 con un sensor de línea TCD1304 en lugar de la pantalla, NTC calibrada y, en la versión completa, placa estabilizada con Peltier + PID.",
-   "coste_min": 99,
-   "coste_max": 185,
-   "coste_tipico": 142,
-   "coste_min_cop": 374000,
-   "coste_max_cop": 699000,
-   "coste_tipico_cop": 537000,
-   "colombia_min_cop": 461000,
-   "colombia_max_cop": 1001000,
-   "colombia_tipico_cop": 731000,
+   "coste_min": 102,
+   "coste_max": 195,
+   "coste_tipico": 148,
+   "coste_min_cop": 386000,
+   "coste_max_cop": 737000,
+   "coste_tipico_cop": 561000,
+   "colombia_min_cop": 473000,
+   "colombia_max_cop": 1039000,
+   "colombia_tipico_cop": 756000,
    "pedidos_importados": 2,
    "U_brix_k2": 0.11,
    "nota": "medida a la temperatura ambiente (22–28 °C) con ATC; depende más del modelo térmico de la muestra",
@@ -187,8 +187,8 @@
      78.0
     ],
     "Electrónica": [
-     9.0,
-     18.0
+     12.0,
+     28.0
     ],
     "Temperatura": [
      12.0,
@@ -213,15 +213,15 @@
    "variante": null,
    "nombre": "M3 — completo",
    "resumen": "Diseño de referencia: prisma N-SF11 a medida, LED + filtro interferencial a 589,3 nm, lente f ≈ 64 mm, sensor TCD1304, montura de aluminio termostatada con Peltier y Pt100.",
-   "coste_min": 339,
-   "coste_max": 954,
-   "coste_tipico": 646,
-   "coste_min_cop": 1281000,
-   "coste_max_cop": 3606000,
-   "coste_tipico_cop": 2444000,
-   "colombia_min_cop": 1438000,
-   "colombia_max_cop": 4213000,
-   "colombia_tipico_cop": 2826000,
+   "coste_min": 342,
+   "coste_max": 964,
+   "coste_tipico": 653,
+   "coste_min_cop": 1293000,
+   "coste_max_cop": 3644000,
+   "coste_tipico_cop": 2468000,
+   "colombia_min_cop": 1450000,
+   "colombia_max_cop": 4251000,
+   "colombia_tipico_cop": 2850000,
    "pedidos_importados": 3,
    "U_brix_k2": 0.02,
    "nota": "",
@@ -244,8 +244,8 @@
      78.0
     ],
     "Electrónica": [
-     5.0,
-     15.0
+     8.0,
+     25.0
     ],
     "Temperatura": [
      35.0,
@@ -262,6 +262,75 @@
     "Calibración": [
      15.0,
      60.0
+    ]
+   }
+  },
+  {
+   "modelo": "M3_ultra",
+   "variante": null,
+   "nombre": "M3 ultra — compacto con FPGA",
+   "resumen": "Óptica del M3 reducida (prisma N-SF11 de 14 mm, lente f ≈ 39 mm, filtro de 3 nm), celda de cilindros concéntricos con la muestra encerrada en cobre dorado y nitrógeno en el hueco, Peltier con disipador pasivo y dos láseres de 808 nm para el ajuste fino, presión estática (MS5837) y transitorios (piezoeléctricos), electrónica en protoboard sin cables sueltos con una FPGA Cmod A7-35T cargada con UFBR y adquisición dirigida por una IA desde el PC.",
+   "coste_min": 786,
+   "coste_max": 2168,
+   "coste_tipico": 1477,
+   "coste_min_cop": 2971000,
+   "coste_max_cop": 8195000,
+   "coste_tipico_cop": 5583000,
+   "colombia_min_cop": 3056000,
+   "colombia_max_cop": 8712000,
+   "colombia_tipico_cop": 5884000,
+   "pedidos_importados": 2,
+   "U_brix_k2": 0.008,
+   "nota": "",
+   "rango_brix": [
+    0,
+    95
+   ],
+   "dominante": "índice asignado a los patrones (5·10⁻⁶) y calibración; la temperatura ya no pesa (±0,007 °C de gradiente, 0,02 mK de estabilidad)",
+   "horas_montaje": [
+    30,
+    60
+   ],
+   "grupos": {
+    "Óptica": [
+     259.0,
+     688.0
+    ],
+    "Detección": [
+     50.0,
+     95.0
+    ],
+    "Celda": [
+     140.0,
+     445.0
+    ],
+    "Fluídica": [
+     41.0,
+     115.0
+    ],
+    "Temperatura": [
+     86.0,
+     293.0
+    ],
+    "Presión": [
+     23.0,
+     100.0
+    ],
+    "Electrónica": [
+     99.0,
+     147.0
+    ],
+    "Alimentación": [
+     8.0,
+     15.0
+    ],
+    "Mecánica": [
+     20.0,
+     70.0
+    ],
+    "Calibración": [
+     60.0,
+     200.0
     ]
    }
   }

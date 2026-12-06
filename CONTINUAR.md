@@ -1,7 +1,7 @@
 # Cómo continuar en la siguiente sesión
 
-Estado al 2026-12-06, al final de la segunda sesión. Todo está en commits y subido a GitHub
-(último: `81f1a86`). Remoto: https://github.com/Jjgg103/O_RTMk (privado), rama `main` con seguimiento
+Estado al 2026-12-06, al final de la tercera sesión. Todo está en commits; lo de la tercera sesión
+**no está subido** (hay que pedir permiso para el push). Remoto: https://github.com/Jjgg103/O_RTMk (privado), rama `main` con seguimiento
 de `origin/main`.
 
 Hecho en la segunda sesión:
@@ -10,6 +10,23 @@ Hecho en la segunda sesión:
 - dn/dT del N-SF11 de Schott, coste comprando desde Colombia, solicitud de presupuesto del prisma y la
   montura, y detalles de la interfaz: barra superior, textos de sensor en el M2, diagrama (`cc9453d`).
 - Pestaña Óptica del M3 y pestaña Comparar con refractómetros comerciales en los tres modelos (`81f1a86`).
+
+Hecho en la tercera sesión:
+- **M3 ultra** (`modelos/M3_ultra/`, ver su `README.md`): celda de cilindros concéntricos (muestra
+  dentro, nitrógeno en el hueco), Peltier sin ventilador + láser de 808 nm, MS5837 + piezoeléctricos,
+  FPGA Cmod A7 en protoboard cargada con UFBR, programa de adquisición con IA (Claude por API), CAD
+  compacto (110 piezas, caja 107 × 124 × 137 mm), electrónica, montaje (14 pasos) y costes.
+- Motor: comando `ortmk celda` (térmico axisimétrico de la celda, PID láser/Peltier, presión de la
+  muestra encerrada, piezoeléctricos, serpentín) y términos de presión en `incertidumbre`
+  (`--barometro`, `--celda-cerrada`, `--sobrepresion`, `--sensor-presion`, `--u-patrones`). 39 pruebas.
+- BME280 en el M2 y el M3 (electrónica, costes, `--barometro` en las figuras); PDF regenerados.
+- Interfaz: modelo «M3 ultra», pestaña Celda (solo si hay `celda.json`), U con 3 decimales en Costes.
+
+Decisiones del ultra que tomé yo (el usuario dijo «cualquiera está bien»; ver memoria
+`elegir-por-defecto-sin-preguntar`): Cmod A7-35T; Peltier 1,5 K bajo la consigna + láser para el
+ajuste fino (un láser solo calienta); MS5837 para la presión estática (los piezos solo ven
+transitorios); IA = Claude Opus 5.5 por API desde el PC. **UFBR** es la herramienta del usuario
+(`~/VHDL_learn/VHDLLearn`, `./ufbr`): «cargar cualquier programa en cualquier FPGA».
 
 ## Qué quiere el usuario
 
@@ -28,9 +45,10 @@ Hecho en la segunda sesión:
 | Modelo | Coste | Típico | U(k=2) | Estado |
 |---|---|---|---|---|
 | **M1 mínimo** | 24–44 € (89.000–166.000 COP) | 34 € | ±1,5 °Bx | Terminado: CAD, motor sobre el CAD, interfaz, montaje (12 pasos), plantillas, PDF |
-| **M2 completo** | 127–235 € (480.000–888.000 COP) | 181 € | ±0,10 °Bx | Terminado: CAD (75 piezas, electrónica con cables), motor (detector + PID + térmico con electrónica), montaje (19 pasos), plantillas, PDF (12 págs.) |
-| M2 sin Peltier | 99–185 € (374.000–699.000 COP) | 142 € | ±0,11 °Bx | variante en `costes.json` |
-| **M3 completo** | 339–954 € (1.281.000–3.606.000 COP) | 646 € | ±0,02 °Bx | Terminado: CAD (73 piezas), sensor e incertidumbre sobre la óptica de su CAD, térmico con electrónica, montaje (17 pasos), PDF (13 págs.) |
+| **M2 completo** | 130–245 € (491.000–926.000 COP) | 188 € | ±0,10 °Bx | Terminado: CAD (75 piezas, electrónica con cables), motor (detector + PID + térmico con electrónica), montaje (19 pasos), plantillas, PDF (12 págs.) |
+| M2 sin Peltier | 102–195 € (386.000–737.000 COP) | 148 € | ±0,11 °Bx | variante en `costes.json` |
+| **M3 completo** | 342–964 € (1.293.000–3.644.000 COP) | 653 € | ±0,02 °Bx | Terminado: CAD (73 piezas), sensor e incertidumbre sobre la óptica de su CAD, térmico con electrónica, montaje (17 pasos), PDF (13 págs.) |
+| **M3 ultra** | 786–2.168 € (2.971.000–8.195.000 COP) | 1.477 € | ±0,008 °Bx | Hecho sin PDF: celda (`ortmk celda`), FPGA (GHDL + bitstream), adquisición con IA (probada en simulado), CAD (110 piezas), electrónica, montaje (14 pasos), costes |
 
 Comprando desde Colombia (`modelos/importacion_colombia.json`): M1 129.000–320.000, M2 590.000–1.188.000,
 M2 sin Peltier 461.000–1.001.000, M3 1.438.000–4.213.000 COP. Es un orden de magnitud: precio sin IVA
@@ -99,7 +117,7 @@ es la del agua); el M3 mide a 20 °C y no lo tiene.
 ## Estructura
 
 ```
-engine/                        Motor C++20 (CMake presets). 36 pruebas en tests/test_main.cpp
+engine/                        Motor C++20 (CMake presets). 39 pruebas en tests/test_main.cpp
   include/ortmk/Design.hpp       diseno.json → estructuras (DetectorSpec, ControlSpec con datos tec_*)
   include/ortmk/LaserOptics.hpp  abanico láser, regla, detector Monte Carlo (M1, M2)
   include/ortmk/Thermal.hpp      térmico 2D: PID, Peltier física, disipador, electrónica, mejillas, puentes 3D
@@ -119,6 +137,9 @@ modelos/
                                  montaje.json, fabricacion/plantillas_m2.pdf, docs/m2_intermedio.pdf
   M3_completo/                   cad/m3_cad.py (+ geometria_m3.json del motor), diseno.json, electronica.json,
                                  escenario_m3.json, costes.json, montaje.json, docs/m3_completo.pdf
+  M3_ultra/                      instrumento.json, celda.json, cad/ultra_cad.py, diseno.json, fpga/ (VHDL,
+                                 banco de pruebas, placa para UFBR), pc/adquisicion_ia.py, electronica.json,
+                                 montaje.json, costes.json, README.md
 interfaz/                      .NET 8 + Avalonia 11.3. MainViewModel.cs (+ .M2.cs: electrónica, sensor,
                                costes, escenario del modelo), MainWindow.axaml, Servicios/Motor.cs
                                Vistas/Vista3D.cs (cámara, selección, superposición) + LienzoGL.cs (OpenGL)
@@ -149,12 +170,28 @@ python3 modelos/M2_intermedio/docs/figuras/generar_figuras_m2.py      # luego pd
 python3 modelos/M3_completo/docs/figuras/generar_figuras_m3.py        # ~1 min; luego pdflatex ×2
 python3 modelos/M2_intermedio/fabricacion/generar_plantillas_m2.py
 
+# M3 ultra
+$B celda --celda modelos/M3_ultra/celda.json                            # ~45 s
+DISPLAY=:77 freecad modelos/M3_ultra/cad/ultra_cad.py                   # luego exportar como arriba
+export UFBR_DATA=modelos/M3_ultra/fpga/placa
+~/VHDL_learn/VHDLLearn/ufbr build modelos/M3_ultra/fpga/ortmk_ultra.vhd --board digilent-cmod-a7-35-dip
+python3 modelos/M3_ultra/pc/adquisicion_ia.py --simulado sacarosa:20 --sin-ia --evento-burbuja
+
 # Interfaz
 cd interfaz && dotnet build ORTMk.sln -c Release
 DISPLAY=:0 interfaz/ORTMk.App/bin/Release/net8.0/ORTMk          # en la pantalla del usuario
 ```
 
 ## Siguientes pasos posibles
+
+- **M3 ultra:**
+  - probar `pc/adquisicion_ia.py` contra la API real: hace falta `ant auth login` o `ANTHROPIC_API_KEY`, y así se mediría el coste real por medida, que ahora es una estimación;
+  - hacer el PDF y el generador de figuras, como en el M2 y el M3;
+  - preparar la solicitud de presupuesto de la celda torneada y del prisma de 14 mm;
+  - ajustar los PID y la conversión de los termistores de la FPGA con el hardware.
+- **M3 ultra, FPGA:** la tarjeta propia `fpga/placa/` (pines DIP) existe porque el catálogo de LiteX
+  no los trae. Mejoras posibles para UFBR: que `ufbr import` reconozca «## GPIO Pins» y los nombres
+  `uart_*_in/_out` del XDC de Digilent. El chipdb del xc7a35t se descargó a `~/.apio/packages/openxc7/chipdb/`.
 
 - **Precios reales:** enviar `modelos/M3_completo/fabricacion/solicitud_presupuesto.md` a talleres
   (prisma N-SF11 y montura) y poner las respuestas en `M3_completo/costes.json`. Referencia: un prisma
@@ -182,6 +219,10 @@ DISPLAY=:0 interfaz/ORTMk.App/bin/Release/net8.0/ORTMk          # en la pantalla
 - **Ventana en :77:** buscarla con `xdotool search --name refract` (el título es «O_RTMk — refractómetro
   casero (…)»). Combo «Modelo» en (152,34); M2 en (147,88), M3 en (147,117); pestañas en y = 86.
 
+- **Combo «Modelo» con el ultra:** la barra se parte en dos filas; las pestañas bajan a y = 117 y el
+  ultra está en (160,156) con el combo abierto. La simulación de la celda tarda ~47 s.
+- **GHDL:** usar `--workdir` en el scratchpad para no dejar `work-obj08.cf` en el proyecto; `-e -o` no
+  funciona en esta instalación, usar `ghdl -r`.
 - **Interfaz sin pantalla:** Xvfb en `:77`, `export DISPLAY=:77`, `xdotool` para pulsar e
   `import -window root` para capturar. Tras crear archivos nuevos de un modelo, pulsar «Recargar».
 - **Cerrar mi copia de la app:** `pkill -f 'net8.0/[O]RTMk'` mata **también la del usuario**. Mejor

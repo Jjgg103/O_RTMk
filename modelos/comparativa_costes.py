@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# O_RTMk — comparativa de coste y prestaciones de los modelos (M1, M2, M3).
+# O_RTMk — comparativa de coste y prestaciones de los modelos (M1, M2, M3 y M3 ultra).
 #
 #   python3 modelos/comparativa_costes.py            → tabla en la consola + comparativa_costes.json
 #   python3 modelos/comparativa_costes.py --md       → además, comparativa_costes.md
@@ -127,9 +127,9 @@ def main():
              "|---|---|---|---|---|---|---|---|"]
     for r in rows:
         h = r["horas_montaje"]
-        lines.append("| %s | %d–%d | %d | %s–%s | %s | %s–%s | ±%.2f | %s |" % (
+        lines.append("| %s | %d–%d | %d | %s–%s | %s | %s–%s | ±%s | %s |" % (
             r["nombre"], r["coste_min"], r["coste_max"], r["coste_tipico"], fmt_cop(r["coste_min_cop"]), fmt_cop(r["coste_max_cop"]),
-            fmt_cop(r["coste_tipico_cop"]), fmt_cop(r["colombia_min_cop"]), fmt_cop(r["colombia_max_cop"]), r["U_brix_k2"],
+            fmt_cop(r["coste_tipico_cop"]), fmt_cop(r["colombia_min_cop"]), fmt_cop(r["colombia_max_cop"]), ("%.3f" % r["U_brix_k2"]).rstrip("0"),
             "%d–%d" % tuple(h) if h else "—"))
     table = "\n".join(lines)
     print(table)

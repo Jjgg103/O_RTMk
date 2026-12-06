@@ -260,6 +260,39 @@
                 </Grid>
             </TabItem>
 
+            <!-- ============================ CELDA (M3 ultra) ============================ -->
+            <TabItem Header="Celda" IsVisible="{Binding HayCelda}">
+                <Grid ColumnDefinitions="340,*">
+                    <ScrollViewer>
+                        <StackPanel Margin="6" Spacing="6">
+                            <TextBlock Classes="h" Text="Celda de cilindros concéntricos" />
+                            <TextBlock Classes="sec" TextWrapping="Wrap" Text="{Binding CelDescripcion}" />
+                            <AutoCompleteBox Text="{Binding CelMuestra}" ItemsSource="{Binding MuestrasEjemplo}" FilterMode="None" MinimumPrefixLength="0" />
+                            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" Margin="0,4">
+                                <TextBlock Classes="etq" Text="T ambiente (°C)" />
+                                <TextBox Grid.Column="1" Text="{Binding CelTAmb}" />
+                                <TextBlock Grid.Row="1" Classes="etq" Text="T de la muestra al entrar (°C)" />
+                                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding CelTMuestra}" Margin="0,4,0,0"
+                                         ToolTip.Tip="Temperatura en el frasco, antes del serpentín (8 °C: recién sacada de la nevera)" />
+                                <TextBlock Grid.Row="2" Classes="etq" Text="Duración (s)" />
+                                <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding CelDuracion}" Margin="0,4,0,0" />
+                            </Grid>
+                            <CheckBox Content="Golpe en la mesa y microburbuja (piezoeléctricos)" IsChecked="{Binding CelEventos}" />
+                            <Button Content="Simular la celda" Command="{Binding SimularCeldaCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                            <TextBlock Classes="h" Text="Resultado" />
+                            <TextBlock Text="{Binding CelTexto}" TextWrapping="Wrap" FontSize="12" LineHeight="18" />
+                        </StackPanel>
+                    </ScrollViewer>
+                    <Grid Grid.Column="1" RowDefinitions="*,6,*" ColumnDefinitions="*,6,*">
+                        <v:Grafica Series="{Binding CelTemperaturas}" Titulo="Temperaturas" EjeX="t (s)" EjeY="°C" MarcaX="{Binding CelListo}" Robusta="True" />
+                        <v:Grafica Grid.Column="2" Series="{Binding CelPotencias}" Titulo="Control: láser (calienta) y Peltier (enfría)" EjeX="t (s)" EjeY="W" />
+                        <v:Grafica Grid.Row="2" Series="{Binding CelPresion}" Titulo="Presión de la muestra encerrada y piezoeléctricos" EjeX="t (s)" EjeY="hPa · mV" />
+                        <v:Grafica Grid.Row="2" Grid.Column="2" Series="{Binding CelError}" Titulo="Error de la medida por la temperatura y la presión" EjeX="t (s)" EjeY="°Bx"
+                                   MarcaX="{Binding CelListo}" Robusta="True" />
+                    </Grid>
+                </Grid>
+            </TabItem>
+
             <!-- ============================ ÓPTICA ============================ -->
             <TabItem Header="Óptica" IsVisible="{Binding HayOptica}">
                 <Grid ColumnDefinitions="300,*">

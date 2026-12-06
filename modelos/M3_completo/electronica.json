@@ -7,7 +7,8 @@
     "El STM32 genera los relojes del sensor y su ADC lee los 3648 píxeles; promedia varias lecturas y envía el perfil por USB.",
     "La Pt100, pegada en la montura junto al pocillo, mide la temperatura; el MAX31865 la convierte en un número de 15 bits que el STM32 lee por SPI.",
     "El PID del STM32 ajusta el PWM del puente H: la Peltier calienta o enfría la montura hasta 20,00 °C, la temperatura a la que se define el °Brix, sin necesidad de corregir.",
-    "El ordenador busca el borde con el modelo físico del perfil, aplica la calibración de tres patrones y da el °Brix con su incertidumbre."
+    "El ordenador busca el borde con el modelo físico del perfil, aplica la calibración de tres patrones y da el °Brix con su incertidumbre.",
+    "El BME280 mide la presión, la temperatura y la humedad del aire; el programa las guarda con cada medida y corrige el índice del aire."
   ],
   "componentes": [
     {
@@ -221,6 +222,27 @@
       ],
       "calor_W": 0.0,
       "calor_nota": "El conector no disipa."
+    },
+    {
+      "id": "BME",
+      "grupos": [
+        "BME280"
+      ],
+      "nombre": "Sensor ambiental BME280",
+      "color": "#0e7c86",
+      "que_hace": "Mide la presión del aire (±1 hPa), su temperatura y su humedad. Con ellas el programa calcula el índice del aire en cada medida.",
+      "por_que": "La luz sale del prisma al aire antes de llegar a la lente, así que el borde se mueve un poco con el índice del aire. El efecto es pequeño (unos 10⁻⁷ en el índice con 10 hPa de cambio): queda registrado en el informe y deja ver si una medida rara coincide con un cambio de tiempo o de altitud.",
+      "alimentacion": "3,3 V del microcontrolador.",
+      "calor_W": 0.001,
+      "calor_nota": "Unos 4 µA en modo forzado: no calienta nada.",
+      "x": 50,
+      "y": 75,
+      "donde": "En el bastidor, junto al STM32 y lejos del disipador de la Peltier.",
+      "pines": [
+        "SDA ↔ PB9",
+        "SCL ← PB8",
+        "3V3 y GND ← STM32"
+      ]
     }
   ],
   "conexiones": [
@@ -343,6 +365,14 @@
       "color": "#9467bd",
       "tipo": "datos",
       "explicacion": "Perfiles, temperatura y órdenes de medida."
+    },
+    {
+      "de": "BME",
+      "a": "MCU",
+      "senal": "I²C (presión, T y humedad del aire)",
+      "color": "#17becf",
+      "tipo": "senal",
+      "explicacion": "El STM32 lee el BME280 por I²C (I2C1) con cada perfil y adjunta presión, temperatura y humedad del aire."
     }
   ],
   "externos": [

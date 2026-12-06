@@ -147,6 +147,15 @@
       "precio_min": 15,
       "precio_max": 60,
       "proveedor": "laboratorio / tienda online"
+    },
+    {
+      "grupo": "Electrónica",
+      "pieza": "Sensor ambiental BME280",
+      "especificacion": "presión ±1 hPa, temperatura y humedad del aire, I²C",
+      "cantidad": 1,
+      "precio_min": 3,
+      "precio_max": 10,
+      "proveedor": "AliExpress"
     }
   ],
   "no_incluido": "Herramientas, el ordenador y las horas de diseño y programación."

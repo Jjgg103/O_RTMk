@@ -1,0 +1,134 @@
+{
+  "unidades": "mm",
+  "plano": "x horizontal (a lo largo de la cara de medida), y vertical (muestra en y > 0)",
+  "prisma": {
+    "poligono": [
+      [-7, 0],
+      [7, 0],
+      [2.8, -5.61609258734],
+      [-2.8, -5.61609258734]
+    ],
+    "profundidad_mm": 8,
+    "vidrio": "N-SF11",
+    "beta_deg": 53.2089889913
+  },
+  "lente": {
+    "centro": [12.8979146551, -9.64571732196],
+    "eje": [0.800825340405, -0.598897966405],
+    "focal_mm": 39.2420230385,
+    "apertura_mm": 12.7
+  },
+  "sensor": {
+    "centro": [44.3239211131, -33.1476851173],
+    "direccion_pixeles": [0.598897966405, 0.800825340405],
+    "normal": [0.800825340405, -0.598897966405],
+    "longitud_activa_mm": 29.184,
+    "modelo": "TCD1304"
+  },
+  "led": {
+    "posicion": [-15.7008033465, -11.7418602044],
+    "eje": [-0.800825340405, -0.598897966405]
+  },
+  "mancha": {
+    "semiancho_mm": 1.5
+  },
+  "rayos": [
+    {
+      "n": 1.3,
+      "theta_deg": 46.7619224261,
+      "puntos": [
+        [-13.6066558077, -14.5420807924],
+        [-4.10987546134, -3.86457309478],
+        [0, 0],
+        [4.10987546134, -3.86457309478],
+        [11.2324607211, -11.872703868],
+        [39.5174055939, -39.5747889693]
+      ],
+      "estado": "sensor",
+      "pixel": 820.299999998
+    },
+    {
+      "n": 1.42,
+      "theta_deg": 52.7271869301,
+      "puntos": [
+        [-15.5467433895, -11.9478637717],
+        [-4.46101636645, -3.39503980089],
+        [0, 0],
+        [4.46101636645, -3.39503980089],
+        [12.7753116337, -9.80965777901],
+        [43.9712257434, -33.6192969868]
+      ],
+      "estado": "sensor",
+      "pixel": 1749.88659055
+    },
+    {
+      "n": 1.54,
+      "theta_deg": 59.6560555565,
+      "puntos": [
+        [-17.7949508853, -8.94163961638],
+        [-4.86862170036, -2.85000425463],
+        [0, 0],
+        [4.86862170036, -2.85000425463],
+        [14.5633685891, -7.41873077594],
+        [49.1304366323, -26.7205812654]
+      ],
+      "estado": "sensor",
+      "pixel": 2826.7
+    }
+  ],
+  "vineteo": {
+    "peor_fraccion_util": 1,
+    "n_en_peor_caso": 0,
+    "error_max_trazado_vs_analitico_px": 1.36424205266e-12
+  },
+  "instrumento": {
+    "prisma": {
+      "vidrio": "N-SF11",
+      "beta_deg": 53.2089889913,
+      "ancho_mm": 14,
+      "alto_mm": 5.61609258734,
+      "profundidad_mm": 8,
+      "termico_schott": {
+        "D0": 0,
+        "D1": 0,
+        "D2": 0,
+        "E0": 0,
+        "E1": 0,
+        "lambda_tk_um": 0
+      }
+    },
+    "fuente": {
+      "centro_nm": 589.3,
+      "fwhm_nm": 3,
+      "muestras_espectrales": 9,
+      "centro_angular_deg": 53.2089889913,
+      "semiancho_angular_deg": 7.73647987822,
+      "orden_perfil": 4,
+      "distancia_mm": 14,
+      "semiancho_mancha_mm": 1.5
+    },
+    "lente": {
+      "focal_mm": 39.2420230385,
+      "eje_deg": 0,
+      "apertura_mm": 12.7,
+      "distancia_mm": 10.5,
+      "desenfoque_px": 1
+    },
+    "sensor": {
+      "modelo": "TCD1304",
+      "pixeles": 3648,
+      "paso_um": 8,
+      "pixel_eje": 1823.5,
+      "pozo_e": 100000,
+      "ruido_lectura_e": 40,
+      "oscuridad_e": 300,
+      "bits_adc": 16,
+      "fraccion_pico": 0.7,
+      "submuestras": 4
+    },
+    "rango": {
+      "n_min": 1.3,
+      "n_max": 1.54
+    }
+  }
+}

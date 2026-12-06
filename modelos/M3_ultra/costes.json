@@ -1,0 +1,330 @@
+{
+  "modelo": "M3_ultra",
+  "nombre": "M3 ultra — compacto con FPGA",
+  "resumen": "Óptica del M3 reducida (prisma N-SF11 de 14 mm, lente f ≈ 39 mm, filtro de 3 nm), celda de cilindros concéntricos con la muestra encerrada en cobre dorado y nitrógeno en el hueco, Peltier con disipador pasivo y dos láseres de 808 nm para el ajuste fino, presión estática (MS5837) y transitorios (piezoeléctricos), electrónica en protoboard sin cables sueltos con una FPGA Cmod A7-35T cargada con UFBR y adquisición dirigida por una IA desde el PC.",
+  "moneda": "EUR",
+  "fecha_precios": "2026-12",
+  "prestaciones": {
+    "U_brix_k2": 0.008,
+    "rango_n": [
+      1.3,
+      1.54
+    ],
+    "rango_brix": [
+      0,
+      95
+    ],
+    "dominante": "índice asignado a los patrones (5·10⁻⁶) y calibración; la temperatura ya no pesa (±0,007 °C de gradiente, 0,02 mK de estabilidad)",
+    "origen": "ortmk incertidumbre --config modelos/M3_ultra/instrumento.json --muestra sacarosa:20 --lecturas 16 --termometro 0.01 --gradiente 0.007 --desfase-prisma 0.03 --tolerancia-nm 0.5 --barometro --celda-cerrada --sobrepresion 18 --sensor-presion 5 --u-patrones 5e-6; temperaturas de ortmk celda --celda modelos/M3_ultra/celda.json"
+  },
+  "horas_montaje": [
+    30,
+    60
+  ],
+  "coste_operacion": {
+    "concepto": "IA (Claude Opus 5.5 por API) que dirige cada medida",
+    "por_medida_min": 0.05,
+    "por_medida_max": 0.25,
+    "nota": "Estimación: 8–15 turnos del bucle de herramientas, unos 2.000 tokens de prompt en caché (0,20 USD/M), 3–8 k de entrada nueva (4 USD/M) y 3–8 k de salida con razonamiento (20 USD/M). Sin IA (--sin-ia), el protocolo fijo cuesta 0 €."
+  },
+  "partidas": [
+    {
+      "grupo": "Óptica",
+      "pieza": "Prisma N-SF11 a medida",
+      "especificacion": "trapecio, cara de medida 14 mm, alto 5,6 mm, largo 8 mm, pulido λ/4",
+      "cantidad": 1,
+      "precio_min": 140,
+      "precio_max": 320,
+      "proveedor": "taller óptico (pieza única)"
+    },
+    {
+      "grupo": "Óptica",
+      "pieza": "Filtro interferencial estrecho",
+      "especificacion": "589,3 nm, FWHM 3 nm, Ø 12,5 mm",
+      "cantidad": 1,
+      "precio_min": 90,
+      "precio_max": 250,
+      "proveedor": "Edmund / Thorlabs / Alluxa"
+    },
+    {
+      "grupo": "Óptica",
+      "pieza": "LED ámbar + difusor",
+      "especificacion": "590 nm alto brillo, difusor esmerilado",
+      "cantidad": 1,
+      "precio_min": 3,
+      "precio_max": 8,
+      "proveedor": "tienda de electrónica"
+    },
+    {
+      "grupo": "Óptica",
+      "pieza": "Lente acromática",
+      "especificacion": "f ≈ 39 mm, Ø 12,7 mm",
+      "cantidad": 1,
+      "precio_min": 10,
+      "precio_max": 60,
+      "proveedor": "AliExpress / Thorlabs"
+    },
+    {
+      "grupo": "Óptica",
+      "pieza": "Ventanas de zafiro con AR",
+      "especificacion": "Ø 6 × 1 mm, en el cilindro exterior (entrada y salida de luz)",
+      "cantidad": 2,
+      "precio_min": 8,
+      "precio_max": 25,
+      "proveedor": "AliExpress / Edmund"
+    },
+    {
+      "grupo": "Detección",
+      "pieza": "Sensor TCD1304 + AD7980",
+      "especificacion": "3648 píxeles, ADC de 16 bits y 1 MS/s en módulo para protoboard",
+      "cantidad": 1,
+      "precio_min": 50,
+      "precio_max": 95,
+      "proveedor": "AliExpress + Mouser"
+    },
+    {
+      "grupo": "Celda",
+      "pieza": "Cilindro interior de cobre dorado",
+      "especificacion": "Ø 9 mm, tubo, brida y tapa, banda absorbente negra; 231 µL de muestra",
+      "cantidad": 1,
+      "precio_min": 60,
+      "precio_max": 200,
+      "proveedor": "taller de torno + dorado electrolítico"
+    },
+    {
+      "grupo": "Celda",
+      "pieza": "Cilindro exterior de aluminio",
+      "especificacion": "Ø 22 × 21 mm, tapa fría, alojamientos de ventanas y láseres",
+      "cantidad": 1,
+      "precio_min": 60,
+      "precio_max": 180,
+      "proveedor": "taller de torno / fresado CNC"
+    },
+    {
+      "grupo": "Celda",
+      "pieza": "Aislante de aerogel",
+      "especificacion": "manta de aerogel 3 mm alrededor del cilindro exterior",
+      "cantidad": 1,
+      "precio_min": 10,
+      "precio_max": 30,
+      "proveedor": "AliExpress / Aerogel Technologies"
+    },
+    {
+      "grupo": "Celda",
+      "pieza": "Llenado de nitrógeno seco",
+      "especificacion": "cartucho de N₂ y válvula de llenado; evita condensación en el hueco",
+      "cantidad": 1,
+      "precio_min": 5,
+      "precio_max": 20,
+      "proveedor": "ferretería / tienda de cerveza artesana"
+    },
+    {
+      "grupo": "Celda",
+      "pieza": "Soporte y juntas de PEEK",
+      "especificacion": "anillo aislante entre el prisma y el cilindro exterior",
+      "cantidad": 1,
+      "precio_min": 5,
+      "precio_max": 15,
+      "proveedor": "taller de torno"
+    },
+    {
+      "grupo": "Fluídica",
+      "pieza": "Serpentín capilar de entrada",
+      "especificacion": "acero inoxidable Ø 1 mm, enrollado en el cilindro exterior (NTU ≈ 5)",
+      "cantidad": 1,
+      "precio_min": 10,
+      "precio_max": 30,
+      "proveedor": "tienda de cromatografía / AliExpress"
+    },
+    {
+      "grupo": "Fluídica",
+      "pieza": "Membrana de compensación",
+      "especificacion": "silicona/FKM, limita la sobrepresión al calentarse la muestra cerrada",
+      "cantidad": 1,
+      "precio_min": 5,
+      "precio_max": 20,
+      "proveedor": "AliExpress"
+    },
+    {
+      "grupo": "Fluídica",
+      "pieza": "Microbomba peristáltica",
+      "especificacion": "5 V, 1–5 mL/min",
+      "cantidad": 1,
+      "precio_min": 10,
+      "precio_max": 25,
+      "proveedor": "AliExpress"
+    },
+    {
+      "grupo": "Fluídica",
+      "pieza": "Microválvulas solenoides",
+      "especificacion": "5 V, normalmente cerradas, entrada y salida, sobre un colector de PEEK",
+      "cantidad": 2,
+      "precio_min": 8,
+      "precio_max": 20,
+      "proveedor": "AliExpress"
+    },
+    {
+      "grupo": "Temperatura",
+      "pieza": "Diodos láser 808 nm",
+      "especificacion": "200 mW, con colimador; calientan la banda absorbente",
+      "cantidad": 2,
+      "precio_min": 10,
+      "precio_max": 30,
+      "proveedor": "AliExpress"
+    },
+    {
+      "grupo": "Temperatura",
+      "pieza": "Drivers de corriente para los láseres",
+      "especificacion": "corriente constante con entrada PWM",
+      "cantidad": 2,
+      "precio_min": 5,
+      "precio_max": 15,
+      "proveedor": "AliExpress"
+    },
+    {
+      "grupo": "Temperatura",
+      "pieza": "Peltier pequeña",
+      "especificacion": "15 × 15 mm con agujero central de Ø4 para los capilares, 2 A, 3,8 V, ΔTmax 68 K",
+      "cantidad": 1,
+      "precio_min": 4,
+      "precio_max": 10,
+      "proveedor": "AliExpress / Mouser"
+    },
+    {
+      "grupo": "Temperatura",
+      "pieza": "Disipador pasivo de aletas",
+      "especificacion": "aluminio, R ≈ 6 K/W, sin ventilador",
+      "cantidad": 1,
+      "precio_min": 3,
+      "precio_max": 8,
+      "proveedor": "tienda de electrónica"
+    },
+    {
+      "grupo": "Temperatura",
+      "pieza": "Puente H DRV8874",
+      "especificacion": "módulo para protoboard, Peltier en los dos sentidos",
+      "cantidad": 1,
+      "precio_min": 11,
+      "precio_max": 15,
+      "proveedor": "Pololu"
+    },
+    {
+      "grupo": "Temperatura",
+      "pieza": "Termistores NTC de precisión, calibrados",
+      "especificacion": "dos, interior y exterior; calibración a ±0,01 °C contra termómetro de referencia",
+      "cantidad": 1,
+      "precio_min": 30,
+      "precio_max": 150,
+      "proveedor": "Amphenol / laboratorio de calibración"
+    },
+    {
+      "grupo": "Temperatura",
+      "pieza": "ADC ADS1220",
+      "especificacion": "24 bits, lectura ratiométrica de los dos termistores",
+      "cantidad": 1,
+      "precio_min": 8,
+      "precio_max": 20,
+      "proveedor": "Mouser / AliExpress"
+    },
+    {
+      "grupo": "Presión",
+      "pieza": "Sensor de presión MS5837-02BA",
+      "especificacion": "piezorresistivo, 0–2 bar, presión estática de la muestra",
+      "cantidad": 1,
+      "precio_min": 15,
+      "precio_max": 75,
+      "proveedor": "TE Connectivity / Blue Robotics"
+    },
+    {
+      "grupo": "Presión",
+      "pieza": "Discos piezoeléctricos + amplificador de carga",
+      "especificacion": "dos discos PZT de Ø2,4 mm pegados a la brida, amplificador de carga y comparador de ventana",
+      "cantidad": 1,
+      "precio_min": 5,
+      "precio_max": 15,
+      "proveedor": "AliExpress"
+    },
+    {
+      "grupo": "Presión",
+      "pieza": "Sensor ambiental BME280",
+      "especificacion": "presión, temperatura y humedad del aire",
+      "cantidad": 1,
+      "precio_min": 3,
+      "precio_max": 10,
+      "proveedor": "AliExpress"
+    },
+    {
+      "grupo": "Electrónica",
+      "pieza": "FPGA Digilent Cmod A7-35T",
+      "especificacion": "Artix-7 en DIP-48 para protoboard, USB con JTAG y UART; se carga con UFBR",
+      "cantidad": 1,
+      "precio_min": 85,
+      "precio_max": 110,
+      "proveedor": "Digilent / Mouser"
+    },
+    {
+      "grupo": "Electrónica",
+      "pieza": "Protoboard + puentes rígidos + MB102",
+      "especificacion": "dos medias protoboards de 400 puntos, puentes cortados a medida, fuente MB102 de 3,3/5 V",
+      "cantidad": 1,
+      "precio_min": 8,
+      "precio_max": 20,
+      "proveedor": "AliExpress"
+    },
+    {
+      "grupo": "Electrónica",
+      "pieza": "Driver del LED",
+      "especificacion": "corriente constante conmutada por la FPGA",
+      "cantidad": 1,
+      "precio_min": 2,
+      "precio_max": 5,
+      "proveedor": "tienda de electrónica"
+    },
+    {
+      "grupo": "Electrónica",
+      "pieza": "ULN2003",
+      "especificacion": "bomba y válvulas",
+      "cantidad": 1,
+      "precio_min": 1,
+      "precio_max": 4,
+      "proveedor": "tienda de electrónica"
+    },
+    {
+      "grupo": "Electrónica",
+      "pieza": "Cables planos FFC + conectores",
+      "especificacion": "dos: celda (16 vías) y sensor (12 vías), con su adaptador a la protoboard",
+      "cantidad": 1,
+      "precio_min": 3,
+      "precio_max": 8,
+      "proveedor": "AliExpress"
+    },
+    {
+      "grupo": "Alimentación",
+      "pieza": "Fuente 5 V 2 A",
+      "especificacion": "consumo medio 1,7 W",
+      "cantidad": 1,
+      "precio_min": 8,
+      "precio_max": 15,
+      "proveedor": "tienda de electrónica"
+    },
+    {
+      "grupo": "Mecánica",
+      "pieza": "Caja compacta",
+      "especificacion": "impresa en PETG, 107 × 124 × 137 mm, con placa de aluminio de 3 mm como banco óptico",
+      "cantidad": 1,
+      "precio_min": 20,
+      "precio_max": 70,
+      "proveedor": "impresión 3D / tienda"
+    },
+    {
+      "grupo": "Calibración",
+      "pieza": "Patrones certificados",
+      "especificacion": "agua, sacarosa y aceite de índice certificado (u ≤ 5·10⁻⁶)",
+      "cantidad": 1,
+      "precio_min": 60,
+      "precio_max": 200,
+      "proveedor": "Cargille / laboratorio acreditado"
+    }
+  ],
+  "no_incluido": "Herramientas, el ordenador, la cuenta de la API de Claude (coste por medida aparte) y las horas de diseño y programación."
+}

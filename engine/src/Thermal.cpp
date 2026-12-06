@@ -50,6 +50,17 @@ const std::vector<ThermalMaterial>& thermalCatalog() {
         // (conductancia pasiva de un módulo de 20×20×3,6 mm ≈ 0,1–0,15 W/K).
         {"peltier_modulo", 1.2, 4000, 500, 0.90},
         {"N-SF11", 0.95, 3220, 431, 0.92},  // Schott N-SF11 (al final: el índice 2 es el agua)
+        // Celda del M3 ultra: gases del hueco, aislante y plásticos técnicos (20 °C, 1 atm).
+        {"nitrogeno", 0.0259, 1.165, 1040, 0.0},
+        {"helio", 0.155, 0.166, 5193, 0.0},
+        {"argon", 0.0177, 1.661, 520, 0.0},
+        {"aire_seco", 0.0257, 1.204, 1005, 0.0},
+        {"espuma_PU", 0.025, 35, 1400, 0.90},
+        {"aerogel", 0.015, 150, 1000, 0.90},
+        {"PEEK", 0.25, 1300, 1320, 0.90},
+        {"zafiro", 35.0, 3980, 761, 0.90},
+        {"cobre_dorado", 390, 8960, 385, 0.03},
+        {"FR4", 0.3, 1850, 1100, 0.90},
     };
     return c;
 }

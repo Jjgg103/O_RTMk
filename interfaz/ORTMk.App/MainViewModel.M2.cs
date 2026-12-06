@@ -14,7 +14,7 @@ using ORTMk.Vistas;
 namespace ORTMk;
 
 /// <summary>Pestañas que dependen del modelo: Electrónica (si hay electronica.json), Sensor (si el diseño
-/// tiene sensor de línea) y Costes (si hay costes.json).</summary>
+/// tiene sensor de línea), Costes (si hay costes.json) y Celda (si hay celda.json, MainViewModel.Celda.cs).</summary>
 public partial class MainViewModel
 {
     private string CarpetaModelo => Path.GetDirectoryName(RutaDiseno) ?? ".";
@@ -125,6 +125,7 @@ public partial class MainViewModel
         SenTexto = HayDetector ? "Pulse «Simular el sensor»." : "";
         OnPropertyChanged(nameof(HayElectronica));
         OnPropertyChanged(nameof(HayCostes));
+        CargarCelda();
     }
 
     // ---- Electrónica ----
@@ -314,7 +315,7 @@ public partial class MainViewModel
             c.Colombia.TryGetValue(value?.Clave ?? "", out var co)
                 ? $"Comprando desde Colombia: {CostesModelo.Cop(co.min)}–{CostesModelo.Cop(co.max)} ({co.pedidos} pedido{(co.pedidos == 1 ? "" : "s")} al extranjero con envío, IVA del 19 % y arancel si toca)"
                 : "",
-            $"Incertidumbre U(k = 2) = ±{(value?.U ?? c.U):0.00} °Bx (sacarosa al 20 %)",
+            $"Incertidumbre U(k = 2) = ±{(value?.U ?? c.U):0.00#} °Bx (sacarosa al 20 %)",
             "",
             "Por grupos:",
         };
