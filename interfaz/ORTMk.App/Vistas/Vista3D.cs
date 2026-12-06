@@ -6,17 +6,19 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.Threading;
 using ORTMk.Modelos;
 
 namespace ORTMk.Vistas;
 
 /// <summary>
-/// Visor 3D del diseño exportado del CAD (mallas de FreeCAD), dibujado por el algoritmo del pintor con sombreado
-/// difuso y transparencias. Puede cortar el conjunto por el plano del láser (y = 0) y colocar en ese plano el mapa
+/// Visor 3D del diseño exportado del CAD (mallas de FreeCAD). Dibuja en la tarjeta gráfica (OpenGL, con búfer de
+/// profundidad y antialiasing: <see cref="LienzoGL"/>); si no hay OpenGL, vuelve al algoritmo del pintor
+/// (<c>Vista3D.Pintor.cs</c>). Puede cortar el conjunto por el plano del láser (y = 0) y colocar en ese plano el mapa
 /// térmico o el abanico láser calculados por el motor. Arrastrar: girar · botón derecho o Mayús: desplazar ·
 /// rueda: zoom · doble clic: vista inicial.
 /// </summary>
-public sealed class Vista3D : Control
+public sealed partial class Vista3D : Panel
 {
     public static readonly StyledProperty<Diseno?> DisenoProperty = AvaloniaProperty.Register<Vista3D, Diseno?>(nameof(Diseno));
     public static readonly StyledProperty<ResultadoOptico?> OpticaProperty = AvaloniaProperty.Register<Vista3D, ResultadoOptico?>(nameof(Optica));
@@ -49,6 +51,16 @@ public sealed class Vista3D : Control
     public IReadOnlyList<string>? Resaltar { get => GetValue(ResaltarProperty); set => SetValue(ResaltarProperty, value); }
     public string Info { get => GetValue(InfoProperty); set => SetValue(InfoProperty, value); }
 
+    /// <summary>ORTMK_3D=pintor obliga a dibujar sin OpenGL (para comparar o si la tarjeta da problemas).</summary>
+    private static readonly bool ForzarPintor =
+        string.Equals(Environment.GetEnvironmentVariable("ORTMK_3D"), "pintor", StringComparison.OrdinalIgnoreCase);
+
+    private readonly LienzoGL? _gl;
+    private readonly Superposicion _sup;
+    private Pintado? _pintado;
+    /// <summary>true si se dibuja con el algoritmo del pintor (no hay OpenGL o se ha pedido así).</summary>
+    private bool _pintor;
+
     static Vista3D()
     {
         AffectsRender<Vista3D>(DisenoProperty, OpticaProperty, TermicoProperty, InstantaneaProperty, CampoProperty, CapaProperty,
@@ -58,35 +70,148 @@ public sealed class Vista3D : Control
     public Vista3D()
     {
         ClipToBounds = true;
+        Background = Brushes.Transparent;  // recibe el puntero en toda el área
         RenderOptions.SetBitmapInterpolationMode(this, Avalonia.Media.Imaging.BitmapInterpolationMode.None);
-        ActualThemeVariantChanged += (_, _) => InvalidateVisual();
+        _pintor = ForzarPintor;
+        if (_pintor)
+        {
+            _pintado = new Pintado(this) { IsHitTestVisible = false };
+            Children.Add(_pintado);
+        }
+        else
+        {
+            _gl = new LienzoGL(this) { IsHitTestVisible = false };
+            Children.Add(_gl);
+        }
+        _sup = new Superposicion(this) { IsHitTestVisible = false };
+        Children.Add(_sup);
+        ActualThemeVariantChanged += (_, _) => Refrescar();
         AplicarPreset();
     }
 
-    // ---- geometría preparada ----
-    private sealed record Cara(int Solido, V3[] P, V3 N);
-    private List<Cara> _caras = new();
-    private List<(int solido, V3 a, V3 b)> _segmentos = new();
-    private V3 _centro;
-    private double _radio = 100;
-    private readonly GeneradorMapa _mapa = new();
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        ComprobarGL();
+    }
+
+    /// <summary>
+    /// Si, ya visible, la tarjeta no ha llegado a inicializarse en un segundo (sin OpenGL, o Avalonia dibujando por
+    /// software), se dibuja con el pintor.
+    /// </summary>
+    private void ComprobarGL()
+    {
+        if (_gl == null || _pintor || _gl.Inicializado) return;
+        DispatcherTimer.RunOnce(() =>
+        {
+            if (_pintor || _gl.Inicializado || VisualRoot == null) return;
+            if (!IsEffectivelyVisible || Bounds.Width < 1) return;  // se vuelve a mirar cuando se muestre
+            UsarPintor(_gl.Error.Length > 0 ? _gl.Error : "OpenGL no disponible");
+        }, TimeSpan.FromSeconds(1.0));
+    }
+
+    /// <summary>La tarjeta no está disponible: se quita el lienzo OpenGL y se dibuja con el pintor.</summary>
+    internal void UsarPintor(string motivo)
+    {
+        if (_pintor) return;
+        _pintor = true;
+        System.Diagnostics.Trace.WriteLine($"Vista3D: sin OpenGL ({motivo}); se usa el algoritmo del pintor");
+        if (_gl != null) Children.Remove(_gl);
+        _pintado = new Pintado(this) { IsHitTestVisible = false };
+        Children.Insert(0, _pintado);
+        Refrescar();
+    }
+
+    /// <summary>Vuelve a dibujar: en la tarjeta (lienzo y superposición) o con el pintor.</summary>
+    private void Refrescar()
+    {
+        if (Traza) _tFotos.Pedidos++;
+        if (_pintor) _pintado?.InvalidateVisual();
+        else _gl?.Pedir();
+        _sup.InvalidateVisual();
+    }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == DisenoProperty || change.Property == CorteProperty) Preparar();
+        if (change.Property == DisenoProperty) PrepararMalla();
+        if (change.Property == DisenoProperty || change.Property == CorteProperty) _caras = null;  // caras del pintor
+        if (change.Property == OpticaProperty) ++VersionAbanico;
         if (change.Property == PresetProperty || change.Property == DisenoProperty) AplicarPreset();
         if (change.Property == ResaltarProperty || change.Property == DisenoProperty || change.Property == TermicoProperty) Encuadrar();
+        if (change.Property == DisenoProperty || change.Property == OpticaProperty || change.Property == TermicoProperty ||
+            change.Property == InstantaneaProperty || change.Property == CampoProperty || change.Property == CapaProperty ||
+            change.Property == ConicaProperty || change.Property == CorteProperty || change.Property == ResaltarProperty ||
+            change.Property == EtiquetasProperty || change.Property == BoundsProperty || change.Property == IsVisibleProperty)
+            Refrescar();
+        if (change.Property == BoundsProperty || change.Property == IsVisibleProperty) ComprobarGL();
     }
 
-    private const double CorteY = 0.0;
+    internal const double CorteY = 0.0;
 
-    private void Preparar()
+    // ---- medida de la fluidez (ORTMK_TRAZA): fotogramas dibujados por segundo y tiempo de dibujo ----
+    internal static readonly bool Traza = Environment.GetEnvironmentVariable("ORTMK_TRAZA") is { Length: > 0 };
+    private sealed class Fotos { public int Pedidos, Dibujados; public double Ms; public long T0 = Environment.TickCount64; }
+    private readonly Fotos _tFotos = new();
+
+    /// <summary>Anota un fotograma dibujado y, cada 2 s, escribe la cadencia en la traza.</summary>
+    internal void AnotarFotograma(double ms)
     {
-        _caras = new();
-        _segmentos = new();
+        if (!Traza) return;
+        _tFotos.Dibujados++;
+        _tFotos.Ms += ms;
+        long t = Environment.TickCount64;
+        if (t - _tFotos.T0 < 2000) return;
+        double s = (t - _tFotos.T0) / 1000.0;
+        System.Diagnostics.Trace.WriteLine($"Vista3D[{(_pintor ? "pintor" : "OpenGL")}, {Diseno?.Modelo}]: {_tFotos.Dibujados / s:0.0} fps, " +
+            $"{_tFotos.Ms / Math.Max(1, _tFotos.Dibujados):0.0} ms por fotograma, {_tFotos.Pedidos} peticiones");
+        _tFotos.Dibujados = _tFotos.Pedidos = 0;
+        _tFotos.Ms = 0;
+        _tFotos.T0 = t;
+    }
+
+    // ---- geometría preparada (para la tarjeta, la selección y el pintor) ----
+    /// <summary>Malla de la tarjeta: por vértice x, y, z, nx, ny, nz (normal de la cara: sombreado plano).</summary>
+    internal float[] MallaVertices { get; private set; } = Array.Empty<float>();
+    /// <summary>Por sólido: primer vértice y número de vértices en <see cref="MallaVertices"/>.</summary>
+    internal (int inicio, int cuenta)[] MallaRangos { get; private set; } = Array.Empty<(int, int)>();
+    /// <summary>Aristas: por vértice x, y, z; por sólido, primer vértice y número de vértices (pares).</summary>
+    internal float[] AristasVertices { get; private set; } = Array.Empty<float>();
+    internal (int inicio, int cuenta)[] AristasRangos { get; private set; } = Array.Empty<(int, int)>();
+    internal int VersionMalla { get; private set; }
+    internal int VersionAbanico { get; private set; }
+
+    // Triángulos sin subdividir para identificar la pieza bajo el puntero.
+    private V3[] _triP = Array.Empty<V3>();
+    private int[] _triSolido = Array.Empty<int>();
+
+    private V3 _centro;
+    private double _radio = 100;
+    private V3 _centroTodo;
+    private double _radioTodo = 100;
+    internal readonly GeneradorMapa Mapa = new();
+
+    private void PrepararMalla()
+    {
+        ++VersionMalla;
         var d = Diseno;
-        if (d == null || d.Solidos.Count == 0) return;
+        if (d == null || d.Solidos.Count == 0)
+        {
+            MallaVertices = AristasVertices = Array.Empty<float>();
+            MallaRangos = AristasRangos = Array.Empty<(int, int)>();
+            _triP = Array.Empty<V3>();
+            _triSolido = Array.Empty<int>();
+            return;
+        }
+        int nTri = d.Solidos.Sum(s => s.Triangulos.Length / 3);
+        int nSeg = d.Solidos.Sum(s => s.Aristas.Sum(a => Math.Max(0, a.Length - 1)));
+        var mv = new float[nTri * 18];
+        var av = new float[nSeg * 6];
+        var mr = new (int, int)[d.Solidos.Count];
+        var ar = new (int, int)[d.Solidos.Count];
+        _triP = new V3[nTri * 3];
+        _triSolido = new int[nTri];
+        int im = 0, ia = 0, it = 0;
         V3 mn = new(1e300, 1e300, 1e300), mx = new(-1e300, -1e300, -1e300);
         for (int si = 0; si < d.Solidos.Count; ++si)
         {
@@ -96,38 +221,37 @@ public sealed class Vista3D : Control
                 mn = new V3(Math.Min(mn.X, s.Min.X), Math.Min(mn.Y, s.Min.Y), Math.Min(mn.Z, s.Min.Z));
                 mx = new V3(Math.Max(mx.X, s.Max.X), Math.Max(mx.Y, s.Max.Y), Math.Max(mx.Z, s.Max.Z));
             }
+            int v0 = im / 6;
             for (int k = 0; k + 2 < s.Triangulos.Length; k += 3)
             {
-                var tri = new[] { s.Vertices[s.Triangulos[k]], s.Vertices[s.Triangulos[k + 1]], s.Vertices[s.Triangulos[k + 2]] };
-                var n = (tri[1] - tri[0]).Cross(tri[2] - tri[0]).Unit();
-                // Los triángulos grandes (panel, pantalla) se subdividen: el orden por profundidad del algoritmo del
-                // pintor usa el centroide y fallaría con piezas pequeñas delante de caras enormes.
-                foreach (var t in Subdividir(tri, 20.0, 0))
+                V3 a = s.Vertices[s.Triangulos[k]], b = s.Vertices[s.Triangulos[k + 1]], c = s.Vertices[s.Triangulos[k + 2]];
+                var n = (b - a).Cross(c - a).Unit();
+                foreach (var p in new[] { a, b, c })
                 {
-                    var poly = Corte ? Recortar(t) : t;
-                    if (poly.Length >= 3) _caras.Add(new Cara(si, poly, n));
+                    mv[im++] = (float)p.X; mv[im++] = (float)p.Y; mv[im++] = (float)p.Z;
+                    mv[im++] = (float)n.X; mv[im++] = (float)n.Y; mv[im++] = (float)n.Z;
                 }
+                _triP[3 * it] = a; _triP[3 * it + 1] = b; _triP[3 * it + 2] = c;
+                _triSolido[it++] = si;
             }
-            foreach (var a in s.Aristas)
-                for (int k = 0; k + 1 < a.Length; ++k)
-                {
-                    var (p, q) = (a[k], a[k + 1]);
-                    if (Corte)
+            mr[si] = (v0, im / 6 - v0);
+            int a0 = ia / 3;
+            foreach (var arista in s.Aristas)
+                for (int k = 0; k + 1 < arista.Length; ++k)
+                    foreach (var p in new[] { arista[k], arista[k + 1] })
                     {
-                        if (p.Y > CorteY && q.Y > CorteY) continue;
-                        if (p.Y > CorteY) p = q + (p - q) * ((CorteY - q.Y) / (p.Y - q.Y));
-                        else if (q.Y > CorteY) q = p + (q - p) * ((CorteY - p.Y) / (q.Y - p.Y));
+                        av[ia++] = (float)p.X; av[ia++] = (float)p.Y; av[ia++] = (float)p.Z;
                     }
-                    _segmentos.Add((si, p, q));
-                }
+            ar[si] = (a0, ia / 3 - a0);
         }
+        MallaVertices = mv;
+        AristasVertices = av;
+        MallaRangos = mr;
+        AristasRangos = ar;
         _centroTodo = (mn + mx) * 0.5;
         _radioTodo = Math.Max(10, (mx - mn).Norma / 2);
         Encuadrar();
     }
-
-    private V3 _centroTodo;
-    private double _radioTodo = 100;
 
     /// <summary>Centro y tamaño de la vista: todo el conjunto o, si hay piezas resaltadas, solo ellas.</summary>
     private void Encuadrar()
@@ -149,36 +273,6 @@ public sealed class Vista3D : Control
         _pan = default;
     }
 
-    private static IEnumerable<V3[]> Subdividir(V3[] t, double maxLado, int nivel)
-    {
-        double l0 = (t[1] - t[0]).Norma, l1 = (t[2] - t[1]).Norma, l2 = (t[0] - t[2]).Norma;
-        if (Math.Max(l0, Math.Max(l1, l2)) <= maxLado || nivel > 14)
-        {
-            yield return t;
-            yield break;
-        }
-        // Parte el lado más largo por la mitad.
-        int k = l0 >= l1 && l0 >= l2 ? 0 : (l1 >= l2 ? 1 : 2);
-        V3 a = t[k], b = t[(k + 1) % 3], c = t[(k + 2) % 3], m = (a + b) * 0.5;
-        foreach (var x in Subdividir(new[] { a, m, c }, maxLado, nivel + 1)) yield return x;
-        foreach (var x in Subdividir(new[] { m, b, c }, maxLado, nivel + 1)) yield return x;
-    }
-
-    /// <summary>Recorte de Sutherland–Hodgman de un polígono por el semiespacio y ≤ 0.</summary>
-    private static V3[] Recortar(V3[] poly)
-    {
-        var r = new List<V3>(5);
-        for (int i = 0; i < poly.Length; ++i)
-        {
-            var a = poly[i];
-            var b = poly[(i + 1) % poly.Length];
-            bool ina = a.Y <= CorteY + 1e-9, inb = b.Y <= CorteY + 1e-9;
-            if (ina) r.Add(a);
-            if (ina != inb) r.Add(a + (b - a) * ((CorteY - a.Y) / (b.Y - a.Y)));
-        }
-        return r.ToArray();
-    }
-
     // ---- cámara ----
     private double _theta, _phi, _zoom = 1;
     private Vector _pan;
@@ -197,7 +291,7 @@ public sealed class Vista3D : Control
         _phi = p * Math.PI / 180;
         _zoom = 1;
         _pan = default;
-        InvalidateVisual();
+        Refrescar();
     }
 
     private void Base()
@@ -209,6 +303,7 @@ public sealed class Vista3D : Control
     }
 
     private double Escala => Math.Min(Bounds.Width, Bounds.Height) / (2.1 * _radio) * _zoom;
+    private double DistanciaCamara => 3.2 * _radio;
 
     private (Point p, double z) Proy(V3 w)
     {
@@ -217,13 +312,86 @@ public sealed class Vista3D : Control
         double k = 1;
         if (Conica)
         {
-            double D = 3.2 * _radio;
+            double D = DistanciaCamara;
             k = D / Math.Max(0.1 * D, D + z);
         }
         double s = Escala * k;
         return (new Point(Bounds.Width / 2 + _pan.X + s * x, Bounds.Height / 2 + _pan.Y - s * y), z);
     }
 
+    /// <summary>
+    /// Matriz mundo → recorte (columnas, como la espera OpenGL) equivalente a <see cref="Proy"/>: la tarjeta y las
+    /// etiquetas o la selección coinciden al píxel. La profundidad va del plano cercano al lejano de la esfera que
+    /// contiene el conjunto.
+    /// </summary>
+    internal float[] MatrizRecorte()
+    {
+        Base();
+        double W = Math.Max(1, Bounds.Width) / 2, H = Math.Max(1, Bounds.Height) / 2, s = Escala;
+        // Profundidad (z de vista) que puede ocupar el conjunto, con margen para el láser y la pantalla.
+        double alcance = ((_centro - _centroTodo).Norma + _radioTodo) * 1.6 + 10;
+        double[] rw, rx, ry, rz;
+        if (Conica)
+        {
+            double D = DistanciaCamara;
+            double wn = Math.Max(0.02 * D, D - alcance) / D, wf = (D + alcance) / D;
+            double B = -2 / (1 / wn - 1 / wf), A = 1 - B / wf;
+            rw = new[] { _f.X / D, _f.Y / D, _f.Z / D, 1 };
+            rx = new[] { (s * _r.X + _pan.X * _f.X / D) / W, (s * _r.Y + _pan.X * _f.Y / D) / W, (s * _r.Z + _pan.X * _f.Z / D) / W, _pan.X / W };
+            ry = new[] { (s * _u.X - _pan.Y * _f.X / D) / H, (s * _u.Y - _pan.Y * _f.Y / D) / H, (s * _u.Z - _pan.Y * _f.Z / D) / H, -_pan.Y / H };
+            rz = new[] { A * rw[0], A * rw[1], A * rw[2], A * rw[3] + B };
+        }
+        else
+        {
+            double zn = -alcance, zf = alcance;
+            rw = new double[] { 0, 0, 0, 1 };
+            rx = new[] { s * _r.X / W, s * _r.Y / W, s * _r.Z / W, _pan.X / W };
+            ry = new[] { s * _u.X / H, s * _u.Y / H, s * _u.Z / H, -_pan.Y / H };
+            double k = 2 / (zf - zn);
+            rz = new[] { k * _f.X, k * _f.Y, k * _f.Z, -(zn + zf) / (zf - zn) };
+        }
+        // Las filas actúan sobre (w − centro, 1): se pasa la traslación al término constante.
+        var m = new float[16];
+        var filas = new[] { rx, ry, rz, rw };
+        for (int fila = 0; fila < 4; ++fila)
+        {
+            var R = filas[fila];
+            double cte = R[3] - (R[0] * _centro.X + R[1] * _centro.Y + R[2] * _centro.Z);
+            m[0 * 4 + fila] = (float)R[0];
+            m[1 * 4 + fila] = (float)R[1];
+            m[2 * 4 + fila] = (float)R[2];
+            m[3 * 4 + fila] = (float)cte;
+        }
+        return m;
+    }
+
+    /// <summary>Dirección de la luz (mundo), fija respecto a la cámara.</summary>
+    internal V3 Luz()
+    {
+        Base();
+        return (_f * -0.55 + _u * 0.65 - _r * 0.35).Unit();
+    }
+
+    /// <summary>Profundidad de vista de un punto (mayor = más lejos).</summary>
+    internal double ProfundidadVista(V3 w) => (w - _centro).Dot(_f);
+
+    internal bool Simulacion => Optica != null || (Termico != null && Termico.Instantaneas.Count > 0);
+
+    /// <summary>Color y opacidad con que se dibuja un sólido (atenuado si no está resaltado o hay simulación).</summary>
+    internal (Color color, double alfa) Apariencia(Solido3D s)
+    {
+        double a = s.Alfa;
+        Color c = s.Color;
+        if (!Resaltada(s))
+        {
+            byte g = (byte)(0.3 * s.Color.R + 0.59 * s.Color.G + 0.11 * s.Color.B);
+            return (Color.FromRgb(g, g, g), 0.10);
+        }
+        if (Simulacion) a *= s.Rol is not ("panel" or "soporte") ? 0.55 : (s.Rol == "panel" ? 0.12 : 0.35);
+        return (c, Math.Clamp(a, 0, 1));
+    }
+
+    // ---- entrada ----
     private Point? _arrastre;
     private bool _desplazando;
 
@@ -259,7 +427,7 @@ public sealed class Vista3D : Control
                 _phi = Math.Clamp(_phi + dlt.Y * 0.008, -Math.PI / 2, Math.PI / 2);
             }
             _arrastre = q;
-            InvalidateVisual();
+            Refrescar();
             return;
         }
         Info = Identificar(q);
@@ -270,173 +438,90 @@ public sealed class Vista3D : Control
     protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
     {
         _zoom = Math.Clamp(_zoom * (e.Delta.Y > 0 ? 1.15 : 1 / 1.15), 0.2, 40);
-        InvalidateVisual();
+        Refrescar();
         e.Handled = true;
     }
 
     // ---- identificación de la pieza bajo el puntero ----
-    private readonly List<(Point[] pts, int solido)> _dibujadas = new();
+    private const string Ayuda = "Arrastrar: girar · botón derecho o Mayús: desplazar · rueda: zoom · doble clic: vista inicial";
 
+    /// <summary>La pieza visible más cercana bajo el puntero (triángulo a triángulo, con la misma proyección).</summary>
     private string Identificar(Point q)
     {
         var d = Diseno;
-        if (d == null) return "";
-        for (int i = _dibujadas.Count - 1; i >= 0; --i)
+        if (d == null || _triSolido.Length == 0) return "";
+        Base();
+        var visible = new bool[d.Solidos.Count];
+        for (int i = 0; i < visible.Length; ++i) visible[i] = Apariencia(d.Solidos[i]).alfa > 0.05;
+        int mejor = -1;
+        double zMejor = double.PositiveInfinity;
+        for (int t = 0; t < _triSolido.Length; ++t)
         {
-            var (pts, si) = _dibujadas[i];
-            if (Dentro(pts, q))
+            int si = _triSolido[t];
+            if (!visible[si]) continue;
+            V3 A = _triP[3 * t], B = _triP[3 * t + 1], C = _triP[3 * t + 2];
+            if (Corte && A.Y > CorteY && B.Y > CorteY && C.Y > CorteY) continue;
+            var (pa, za) = Proy(A);
+            var (pb, zb) = Proy(B);
+            var (pc, zc) = Proy(C);
+            double den = (pb.Y - pc.Y) * (pa.X - pc.X) + (pc.X - pb.X) * (pa.Y - pc.Y);
+            if (Math.Abs(den) < 1e-12) continue;
+            double l1 = ((pb.Y - pc.Y) * (q.X - pc.X) + (pc.X - pb.X) * (q.Y - pc.Y)) / den;
+            double l2 = ((pc.Y - pa.Y) * (q.X - pc.X) + (pa.X - pc.X) * (q.Y - pc.Y)) / den;
+            double l3 = 1 - l1 - l2;
+            if (l1 < 0 || l2 < 0 || l3 < 0) continue;
+            double z = l1 * za + l2 * zb + l3 * zc;
+            if (Corte && (l1 * A.Y + l2 * B.Y + l3 * C.Y) > CorteY) continue;
+            if (z < zMejor)
             {
-                var s = d.Solidos[si];
-                if (s.Grupo != s.Nombre) return $"{s.Grupo} — {s.Descripcion}";
-                return $"{s.Nombre} ({s.Rol}{(s.Material.Length > 0 ? ", " + s.Material : "")}) — {s.Descripcion}";
+                zMejor = z;
+                mejor = si;
             }
         }
-        return "Arrastrar: girar · botón derecho o Mayús: desplazar · rueda: zoom · doble clic: vista inicial";
+        if (mejor < 0) return Ayuda;
+        var s = d.Solidos[mejor];
+        if (s.Grupo != s.Nombre) return $"{s.Grupo} — {s.Descripcion}";
+        return $"{s.Nombre} ({s.Rol}{(s.Material.Length > 0 ? ", " + s.Material : "")}) — {s.Descripcion}";
     }
 
-    private static bool Dentro(Point[] poly, Point p)
-    {
-        bool dentro = false;
-        for (int i = 0, j = poly.Length - 1; i < poly.Length; j = i++)
-            if ((poly[i].Y > p.Y) != (poly[j].Y > p.Y) && p.X < (poly[j].X - poly[i].X) * (p.Y - poly[i].Y) / (poly[j].Y - poly[i].Y) + poly[i].X)
-                dentro = !dentro;
-        return dentro;
-    }
-
-    // ---- dibujo ----
-    private bool Resaltada(Solido3D s)
+    internal bool Resaltada(Solido3D s)
     {
         var r = Resaltar;
         return r == null || r.Count == 0 || r.Contains(s.Nombre) || r.Contains(s.Rol) || r.Contains(s.Grupo);
     }
 
-    private static StreamGeometry Geo(IReadOnlyList<Point> pts)
-    {
-        var g = new StreamGeometry();
-        using var gc = g.Open();
-        gc.BeginFigure(pts[0], true);
-        for (int i = 1; i < pts.Count; ++i) gc.LineTo(pts[i]);
-        gc.EndFigure(true);
-        return g;
-    }
+    // ---- dibujo ----
+    internal Color FondoArriba => Estilo.Fondo(this);
+    internal Color FondoAbajo => Estilo.Oscuro(this) ? Color.FromRgb(18, 20, 24) : Color.FromRgb(222, 228, 236);
 
-    public override void Render(DrawingContext ctx)
+    /// <summary>Escena completa con el pintor (fondo incluido); la dibuja el control <see cref="Pintado"/>.</summary>
+    private void DibujarPintor(DrawingContext ctx)
     {
-        var fondo = Estilo.Fondo(this);
-        bool oscuro = Estilo.Oscuro(this);
-        var fondo2 = oscuro ? Color.FromRgb(18, 20, 24) : Color.FromRgb(222, 228, 236);
         ctx.FillRectangle(new LinearGradientBrush
         {
             StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-            GradientStops = { new GradientStop(fondo, 0), new GradientStop(fondo2, 1) },
+            GradientStops = { new GradientStop(FondoArriba, 0), new GradientStop(FondoAbajo, 1) },
         }, new Rect(Bounds.Size));
+        RenderPintor(ctx);
+    }
+
+    /// <summary>Lo que va encima de la escena: aviso sin diseño, etiquetas, escala del mapa térmico y ejes.</summary>
+    private void DibujarSuperposicion(DrawingContext ctx)
+    {
         var d = Diseno;
         var tinta = new SolidColorBrush(Estilo.Tinta(this));
         if (d == null || d.Solidos.Count == 0)
         {
+            if (!_pintor)
+                ctx.FillRectangle(new SolidColorBrush(FondoArriba), new Rect(Bounds.Size));
             ctx.DrawText(new FormattedText(d == null ? "Sin diseño" : "El diseño no tiene malla 3D: vuelva a exportarlo desde el CAD (exportar_diseno.py)",
                 CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Typeface.Default, 13, tinta), new Point(16, 16));
             return;
         }
-        if (_caras.Count == 0) Preparar();
         Base();
-        var luz = (_f * -0.55 + _u * 0.65 - _r * 0.35).Unit();
-        bool simulacion = Optica != null || (Termico != null && Termico.Instantaneas.Count > 0);
-
-        // Elementos: 0 = cara, 1 = tramo del abanico, 2 = plano térmico.
-        var items = new List<(double z, int tipo, int idx, Point[] pts)>(_caras.Count + 2000);
-        for (int i = 0; i < _caras.Count; ++i)
-        {
-            var c = _caras[i];
-            var pts = new Point[c.P.Length];
-            double z = 0;
-            for (int k = 0; k < pts.Length; ++k)
-            {
-                var (p, zz) = Proy(c.P[k]);
-                pts[k] = p;
-                z += zz;
-            }
-            items.Add((z / pts.Length, 0, i, pts));
-        }
-        List<Abanico.Tramo>? tramos = null;
-        if (Optica is { } o)
-        {
-            tramos = Abanico.Tramos(o, 0.5);
-            for (int i = 0; i < tramos.Count; ++i)
-            {
-                var t = tramos[i];
-                var w = new[] { t.A, t.B, t.C, t.D }.Select(p => Proy(new V3(p.X, 0, p.Y))).ToArray();
-                items.Add((w.Average(x => x.z) - 0.01, 1, i, w.Select(x => x.p).ToArray()));
-            }
-        }
-        var term = Termico;
-        if (term != null && term.Instantaneas.Count > 0)
-        {
-            double xc = term.X0 + term.Nx * term.Dx / 2, zc = term.Z0 + term.Nz * term.Dx / 2;
-            items.Add((Proy(new V3(xc, 0, zc)).z - 0.02, 2, 0, Array.Empty<Point>()));
-        }
-        items.Sort((a, b) => b.z.CompareTo(a.z));
-
-        _dibujadas.Clear();
-        foreach (var it in items)
-        {
-            if (it.tipo == 0)
-            {
-                var c = _caras[it.idx];
-                var s = d.Solidos[c.Solido];
-                double luzN = Math.Abs(c.N.Dot(luz));
-                double sh = 0.42 + 0.58 * luzN;
-                double a = s.Alfa;
-                Color baseC = s.Color;
-                if (!Resaltada(s))
-                {
-                    byte g = (byte)(0.3 * s.Color.R + 0.59 * s.Color.G + 0.11 * s.Color.B);
-                    baseC = Color.FromRgb(g, g, g);
-                    a = 0.10;
-                }
-                else if (simulacion && s.Rol is not ("panel" or "soporte")) a *= 0.55;
-                else if (simulacion) a *= s.Rol == "panel" ? 0.12 : 0.35;
-                var col = Color.FromArgb((byte)(255 * Math.Clamp(a, 0, 1)), (byte)Math.Min(255, baseC.R * sh), (byte)Math.Min(255, baseC.G * sh),
-                    (byte)Math.Min(255, baseC.B * sh));
-                // Caras traseras de piezas opacas: ocultas (evita dientes de sierra en los bordes del panel).
-                if (a > 0.9 && c.N.Dot(_f) > 0.05) continue;
-                var brush = new SolidColorBrush(col);
-                // Un trazo del mismo color tapa las rendijas de antialiasing entre triángulos opacos.
-                ctx.DrawGeometry(brush, a > 0.9 ? new Pen(brush, 1.0) : null, Geo(it.pts));
-                if (a > 0.05) _dibujadas.Add((it.pts, c.Solido));
-            }
-            else if (it.tipo == 1 && tramos != null)
-            {
-                var t = tramos[it.idx];
-                ctx.DrawGeometry(new SolidColorBrush(Estilo.ConAlfa(Estilo.Haz(t.Pantalla), t.Opacidad)), null, Geo(it.pts));
-            }
-            else if (it.tipo == 2 && term != null)
-            {
-                var bmp = _mapa.Generar(term, Instantanea, Campo, Capa);
-                double ztop = term.Z0 + term.Nz * term.Dx, xr = term.X0 + term.Nx * term.Dx;
-                var A = Proy(new V3(term.X0, 0, ztop)).p;
-                var B = Proy(new V3(xr, 0, ztop)).p;
-                var C = Proy(new V3(term.X0, 0, term.Z0)).p;
-                double W = term.Nx, H = term.Nz;
-                var m = new Matrix((B.X - A.X) / W, (B.Y - A.Y) / W, (C.X - A.X) / H, (C.Y - A.Y) / H, A.X, A.Y);
-                using (ctx.PushTransform(m))
-                    ctx.DrawImage(bmp, new Rect(0, 0, W, H));
-            }
-        }
-
-        // Aristas.
-        var arista = Estilo.Aristas(this);
-        var penes = new Dictionary<bool, Pen>
-        {
-            [true] = new Pen(new SolidColorBrush(arista), 0.8),
-            [false] = new Pen(new SolidColorBrush(Estilo.ConAlfa(arista, arista.A / 255.0 * 0.25)), 0.6),
-        };
-        foreach (var (si, a, b) in _segmentos)
-            ctx.DrawLine(penes[Resaltada(d.Solidos[si])], Proy(a).p, Proy(b).p);
-
-        // Etiquetas de las piezas resaltadas.
         if (Etiquetas && Resaltar is { Count: > 0 })
         {
+            var fondo = Estilo.Fondo(this);
             var usadas = new List<Rect>();
             // Una etiqueta por componente (las piezas de una placa comparten grupo); los cables no se etiquetan.
             var grupos = d.Solidos.Where(s => Resaltada(s) && s.Rol != "cable" && s.Rol != "panel").GroupBy(s => s.Grupo)
@@ -456,8 +541,12 @@ public sealed class Vista3D : Control
                 ctx.DrawText(ft, new Point(r.X + 4, r.Y + 2));
             }
         }
-
-        if (term != null && term.Instantaneas.Count > 0) _mapa.DibujarEscala(ctx, this, new Rect(Bounds.Size));
+        var term = Termico;
+        if (term != null && term.Instantaneas.Count > 0)
+        {
+            Mapa.Generar(term, Instantanea, Campo, Capa);  // fija RangoActual (si ya está hecho, no cuesta nada)
+            Mapa.DibujarEscala(ctx, this, new Rect(Bounds.Size));
+        }
         DibujarEjes(ctx);
     }
 
@@ -469,6 +558,27 @@ public sealed class Vista3D : Control
             var p = o + new Point(v.Dot(_r), -v.Dot(_u)) * 24;
             ctx.DrawLine(new Pen(new SolidColorBrush(c), 2), o, p);
             ctx.DrawText(new FormattedText(n, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Typeface.Default, 11, new SolidColorBrush(c)), p + new Point(2, -8));
+        }
+    }
+
+    /// <summary>Capa transparente sobre la escena para lo que dibuja Avalonia (texto, ejes, escala).</summary>
+    private sealed class Superposicion : Control
+    {
+        private readonly Vista3D _v;
+        public Superposicion(Vista3D v) => _v = v;
+        public override void Render(DrawingContext ctx) => _v.DibujarSuperposicion(ctx);
+    }
+
+    /// <summary>Escena dibujada con el pintor (sin OpenGL), debajo de la superposición.</summary>
+    private sealed class Pintado : Control
+    {
+        private readonly Vista3D _v;
+        public Pintado(Vista3D v) => _v = v;
+        public override void Render(DrawingContext ctx)
+        {
+            long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+            _v.DibujarPintor(ctx);
+            _v.AnotarFotograma(System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds);
         }
     }
 }
