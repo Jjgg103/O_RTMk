@@ -1,0 +1,19 @@
+\begin{longtable}{p{3.6cm}rp{10.4cm}}
+\toprule
+Componente & W & De dónde sale \\
+\midrule
+\endhead
+Microcontrolador STM32F401 («Black Pill») & 0{,}20 & El STM32F401 a 84 MHz consume unos 40 mA a 3,3 V, del regulador de la placa alimentado a 5 V. \\
+Sensor de línea TCD1304 y su placa & 0{,}10 & El TCD1304 y su amplificador, unos 20 mA a 5 V. \\
+Pt100 clase 1/3 DIN & 0{,}00 & 0,4 mA de medida sobre 100 $\Omega$: 16 $\mu$W, no calienta la montura de forma medible. \\
+Convertidor MAX31865 & 0{,}01 & Unos 2 mA a 3,3 V. \\
+Puente H DRV8874 y filtro LC & 0{,}05 & En reposo. Con corriente, pierde I$^2$$\cdot$R en sus transistores y en la bobina (0,23 $\Omega$ con el DRV8874): el motor lo calcula en cada instante. \\
+Peltier de 30 mm, disipador de 40 mm y ventilador & 0{,}70 & El ventilador de 40 mm a 12 V (60 mA). La Peltier no cuenta aquí: su potencia la calcula el motor con el modelo del módulo, y su calor sale por el disipador. \textit{(Sale con el aire del disipador, por arriba.)} \\
+LED ámbar, difusor y filtro de 589 nm & 0{,}02 & El LED recibe 20 mA a unos 2 V; el resto se pierde en el driver. \\
+Driver del LED y reparto de 5 V & 0{,}06 & 20 mA desde 5 V: la diferencia con la tensión del LED se pierde en el transistor y la resistencia. \\
+Regulador de 5 V & 0{,}07 & Da unos 0,4 W a 5 V con un rendimiento del 85 \%. \\
+Entrada de 12 V & 0{,}00 & El conector no disipa. \\
+\midrule
+\textbf{Bajo la óptica} & \textbf{0{,}51} & más las pérdidas del puente H, que calcula el motor \\
+\bottomrule
+\end{longtable}

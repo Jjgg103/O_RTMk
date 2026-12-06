@@ -1,0 +1,302 @@
+% O_RTMk — Modelo M3 (completo): instrumento de referencia.
+% Compilar con pdfLaTeX (dos veces):  pdflatex m3_completo.tex
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{babel}
+\babelprovide[import,main,hyphenrules=spanish nohyphenation]{spanish}
+
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage{listings}
+\usepackage{microtype}
+\usepackage[hyphens]{url}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\emergencystretch}{3em}
+\newcommand{\archivo}[1]{\texttt{\hyphenchar\font=`\-\relax #1}}
+\newcommand{\dd}{\mathrm{d}}
+\graphicspath{{figuras/}}
+\lstset{basicstyle=\ttfamily\small, columns=fullflexible, keepspaces=true, breaklines=true,
+  frame=single, framerule=0.3pt, rulecolor=\color{gray!60}, backgroundcolor=\color{gray!6},
+  extendedchars=true, inputencoding=utf8,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1 {°}{{\textdegree}}1
+           {→}{{$\to$}}1 {θ}{{$\theta$}}1 {σ}{{$\sigma$}}1 {≈}{{$\approx$}}1 {–}{{--}}1
+           {·}{{$\cdot$}}1 {²}{{$^2$}}1 {³}{{$^3$}}1 {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1}
+
+\usepackage{longtable}
+
+\title{\textbf{O\_RTMk — Modelo M3 (completo)}\\[4pt]
+  \large Instrumento de referencia: LED a 589 nm, prisma de N-SF11\\
+  y montura termostatada. Estudio de coste y de prestaciones}
+\author{Juan José García Gil\thanks{Desarrollado con la ayuda de Claude (Anthropic), un asistente
+  de inteligencia artificial, a través de Claude Code.}}
+\date{Diciembre de 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+
+% =====================================================================================
+\section{Qué es este documento}
+
+Como el M1 y el M2, el M3 no se va a fabricar todavía: es un estudio de coste. Es el diseño de
+referencia del proyecto, el que describe \archivo{docs/modelo\_fisico.pdf}, y responde a las mismas
+dos preguntas:
+\begin{enumerate}
+  \item ¿Cuánto cuesta fabricar una unidad desde cero, sin contar lo que ya se tenga en casa?
+  \item ¿Qué precisión se consigue, y de dónde sale la incertidumbre que queda?
+\end{enumerate}
+Los precios son de catálogo y de tiendas online en diciembre de 2026, con IVA y sin envío:
+estimaciones, no presupuestos. En el M3 pesan mucho dos partidas a medida (el prisma y el
+mecanizado), cuyo precio real solo se sabe pidiendo presupuesto.
+
+\begin{table}[H]
+\centering\small
+\input{figuras/tabla_comparativa_m3.tex}
+\caption{Coste y prestaciones de los modelos. $U(k=2)$: incertidumbre expandida de una medida de
+sacarosa al 20~\% (\archivo{ortmk incertidumbre}). Pesos colombianos: conversión directa a
+3.780~COP/€ (4 de diciembre de 2026, \archivo{modelos/tipo\_cambio.json}); comprando en Colombia,
+el envío, el arancel y el IVA del 19~\% pueden cambiar bastante la cifra.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{m3_comparativa.pdf}
+\caption{Coste frente a incertidumbre (escalas logarítmicas). El M3 cuesta unas 3,6 veces lo que
+el M2 completo y divide su incertidumbre por cinco.}
+\end{figure}
+
+% =====================================================================================
+\section{Qué cambia respecto al M2}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{p{3.0cm}XX}
+\toprule
+ & M2 — intermedio & M3 — completo \\
+\midrule
+Fuente & puntero láser de 650 nm y varilla de vidrio (abanico) & LED ámbar, difusor y filtro interferencial de 589,3 nm (la línea D del sodio, la de las tablas) \\
+Prisma & N-BK7 de catálogo ($n \approx 1{,}515$) & N-SF11 a medida ($n \approx 1{,}785$), en trapecio con $\beta = 53{,}2$° \\
+Rango & hasta unos 78 °Bx & $n$ de 1,30 a 1,54 (0--95 °Bx, aceites y miel incluidos) \\
+Óptica de lectura & el abanico cae directamente sobre el sensor & lente de $f \approx 64$~mm: cada ángulo va a un píxel, sin depender de la distancia \\
+Temperatura & placa de aluminio con Peltier, NTC calibrada & montura con Pt100 clase 1/3 DIN y MAX31865, Peltier de 30~mm \\
+Microcontrolador & ESP32 & STM32 (relojes del sensor por temporizadores y ADC con DMA) \\
+Mecánica & panel de DM con plantilla impresa & bastidor de aluminio y piezas mecanizadas por CNC \\
+Calibración & agua y sacarosa & tres patrones, uno de ellos aceite de índice certificado \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{m3_3d_conjunto.pdf}
+\caption{El M3 en el CAD (\archivo{modelos/M3\_completo/cad/M3\_completo.FCStd}, 73 piezas sin
+interferencias). Arriba, la montura termostatada con el prisma, la Peltier y el disipador; a la
+izquierda, el tubo de la fuente; a la derecha, el tubo de la lente con el sensor; abajo, separada
+por el deflector, la electrónica.}
+\end{figure}
+
+% =====================================================================================
+\section{Lista de materiales}
+
+{\small
+\input{figuras/tabla_partidas_m3.tex}
+}
+
+El grueso del coste es la óptica (189--508~€: el prisma a medida, el filtro y la lente) y la
+mecánica (40--200~€: la montura y el bastidor por CNC). La electrónica entera no llega a 100~€.
+Los rangos tan anchos vienen de esas dos partidas a medida: un taller óptico puede cobrar por un
+solo prisma de N-SF11 desde 80 hasta más de 300~€, y por una serie de diez, mucho menos por
+unidad.
+
+% =====================================================================================
+\section{Óptica}
+
+El LED ilumina la cara de medida desde dentro del prisma con un abanico de ángulos. Por encima del
+ángulo crítico $\theta_c = \arcsin(n_\text{muestra}/n_\text{prisma})$ la luz se refleja entera; por
+debajo, una parte entra en la muestra. La lente, enfocada a infinito, lleva cada ángulo de salida
+a un píxel del sensor, así que el borde luz/sombra cae en un píxel que depende solo del índice de
+la muestra. La geometría sale del diseño de primer orden del motor (\archivo{ortmk diseno}) y el
+CAD se construye a partir de ella (\archivo{ortmk geometria}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{m3_geometria.pdf}
+\caption{Sección por el plano de incidencia, con los rayos del ángulo crítico de los dos extremos
+del rango y del centro. $n = 1{,}30$ cae en el píxel 182 y $n = 1{,}54$ en el 3465, de los 3648 del
+sensor; la sensibilidad es de unos $7\cdot10^{-5}$ por píxel.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{m3_perfiles.pdf}
+\caption{Perfiles simulados (cociente entre la imagen con muestra y la de referencia con el prisma
+seco, sin la corriente de oscuridad) alrededor del borde. A la izquierda del borde la muestra
+absorbe parte de la luz; a la derecha, reflexión total.}
+\end{figure}
+
+El motor localiza el borde de tres maneras. La que se usa ajusta el modelo físico completo del
+perfil (Fresnel, espectro del filtro, perfil angular del LED, integración en el píxel) y es la
+única que no deja un error sistemático:
+
+\begin{table}[H]
+\centering\small
+\input{figuras/tabla_metodos_m3.tex}
+\caption{Métodos de borde con el instrumento de referencia: repetibilidad de 30 medidas de
+sacarosa al 20~\% (\archivo{ortmk repetibilidad}) y error sistemático en todo el rango sin errores
+de fabricación (\archivo{ortmk barrido}).}
+\end{table}
+
+% =====================================================================================
+\section{Electrónica}
+
+\input{figuras/resumen_electronica_m3.tex}
+
+{\small
+\input{figuras/tabla_electronica_m3.tex}
+}
+
+\subsection*{Cableado}
+
+{\small
+\input{figuras/tabla_cables_m3.tex}
+}
+
+% =====================================================================================
+\section{Temperatura}
+
+El índice del agua cambia en $10^{-4}$ por grado: sin control, la temperatura sería el error
+dominante. El M3 mide a 20,00~°C, la temperatura de las tablas, así que no necesita corregir: la
+Pt100 está metida en la montura a 2~mm del pocillo, y un PID mueve la Peltier hasta que la Pt100
+marca la consigna.
+
+El modelo térmico se calcula sobre la sección del CAD (\archivo{diseno.json}) por volúmenes
+finitos, con lo mismo que el del M2:
+\begin{itemize}
+  \item la Peltier con las ecuaciones del módulo (71 pares, 5~A, 8,6~V, $\Delta T_\text{max}$ = 67~K): su
+    eficiencia baja cuando sube la diferencia entre caras;
+  \item el disipador de 40~mm con ventilador, como una resistencia de 2~K/W hacia el aire;
+  \item las pérdidas del puente H (DRV8874, 0,23~$\Omega$ con la bobina del filtro);
+  \item el calor de la electrónica, que calienta el aire alrededor de la óptica.
+\end{itemize}
+
+\begin{table}[H]
+\centering\small
+\input{figuras/tabla_calor_m3.tex}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{m3_termico.pdf}
+\caption{Escenario de \archivo{escenario\_m3.json}: muestra de nevera (8~°C) en la montura ya a
+20~°C. Izquierda, temperatura de la cara de medida; derecha, calor que mueve la Peltier. La medida
+tiene un error menor de 0,1~°Bx a los 28--30~s.}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\resizebox{\textwidth}{!}{\input{figuras/tabla_balance_m3.tex}}
+\caption{Estado final (600~s) según el ambiente. «Cara»: temperatura de la cara de medida con la
+Pt100 en la consigna. «Calor»: lo que la Peltier mete en la montura (negativo: lo saca).
+«Eficiencia»: calor movido / potencia eléctrica. «Consumo»: todo el instrumento a 12~V. «Aire»:
+cuánto se calienta el aire junto a la óptica por la electrónica.}
+\end{table}
+
+El M3 aguanta sin saturarse hasta unos 35~°C de ambiente; a 38~°C la Peltier llega a su límite y
+la montura sube a 21,4~°C (para un clima así habría que subir la consigna a 25~°C y corregir con el
+ATC). Aun en caja cerrada, el aire junto a la óptica solo sube unos 2~°C, porque la electrónica
+disipa medio vatio bajo la óptica: la diferencia entre cara de medida y Pt100 se queda en
+0,06~°C.
+
+\paragraph{Supuesto.} Cuánto calienta el aire cada vatio de electrónica (0,5~K/W con deflector,
+1,5 sin él, 3,5 en caja cerrada) no se ha calculado ni medido; la tabla muestra que, en el M3, el
+resultado depende poco de ese valor.
+
+% =====================================================================================
+\section{Incertidumbre}
+
+El presupuesto combina, para una sacarosa al 20~\%, todo lo que el motor sabe simular
+(\archivo{ortmk incertidumbre}): la calibración con tres patrones repetida sobre doce
+instrumentos con errores de fabricación aleatorios (posición del sensor $\pm$2,5 píxeles, $\beta$
+$\pm$0,03°, focal $\pm$0,3~\%), el ruido del sensor, la temperatura y la longitud de onda del filtro.
+
+\begin{table}[H]
+\centering\small
+\input{figuras/tabla_incertidumbre_m3.tex}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{m3_incertidumbre.pdf}
+\caption{Contribuciones a la incertidumbre en $n$.}
+\end{figure}
+
+Ninguna fuente domina: calibración, ruido, termómetro, gradiente y filtro aportan cada una entre 5
+y $7\cdot10^{-6}$. Mejorar una sola apenas cambia el total; para bajar de $\pm$0,01~°Bx habría que
+mejorarlas todas a la vez.
+
+% =====================================================================================
+\section{Otras muestras}
+
+\begin{table}[H]
+\centering\small
+\resizebox{\textwidth}{!}{\input{figuras/tabla_muestras_m3.tex}}
+\caption{Medidas simuladas a 20~°C con ruido y el método del modelo (\archivo{ortmk medir}). La
+magnitud propia de cada muestra sale de su tabla; los °Bx solo tienen sentido en la sacarosa.
+Las tablas de las muestras distintas de la sacarosa son de manual, con 4 decimales: el instrumento
+resuelve mejor que ellas.}
+\end{table}
+
+Como el M3 mide a la temperatura de las tablas, no hay error por corregir con el coeficiente del
+agua, que en el M2 dejaba unas décimas en el etanol y la miel. Los aceites y la miel, fuera del
+rango del M2, caen dentro del del M3.
+
+% =====================================================================================
+\section{Montaje}
+
+\input{figuras/montaje_m3.tex}
+
+% =====================================================================================
+\section{Cómo reproducir las cifras}
+
+\begin{lstlisting}
+B=engine/cmake-build-release/ortmk
+$B geometria --salida modelos/M3_completo/cad/geometria_m3.json
+freecad modelos/M3_completo/cad/m3_cad.py                     # CAD (con colores)
+ORTMK_FCSTD=modelos/M3_completo/cad/M3_completo.FCStd freecadcmd modelos/comun/exportar_diseno.py
+$B incertidumbre --muestra sacarosa:20
+$B termico --diseno modelos/M3_completo/diseno.json --escenario modelos/M3_completo/escenario_m3.json
+python3 modelos/comparativa_costes.py --md --csv                # tabla de costes
+python3 modelos/M3_completo/docs/figuras/generar_figuras_m3.py
+\end{lstlisting}
+
+% =====================================================================================
+\section{Limitaciones}
+
+\begin{itemize}
+  \item Los precios son estimaciones; los del prisma a medida y el mecanizado pueden variar el
+    triple según el taller y el número de unidades.
+  \item La óptica y la incertidumbre usan el instrumento interno del motor, del que sale el CAD;
+    no se recalculan a partir del CAD como en el M1 y el M2.
+  \item Los parámetros electrónicos del TCD1304 son valores típicos de la hoja de datos; no se ha
+    medido ninguno.
+  \item El catálogo no tiene el $\dd n/\dd T$ del N-SF11: se usa una cota a priori de
+    $\pm 5\cdot10^{-6}$/K, que en la montura termostatada pesa poco.
+  \item El calor se resuelve en 2D sobre la sección del CAD; el calentamiento del aire por la
+    electrónica es un supuesto.
+  \item La lente se modela ideal (sin aberraciones), con un desenfoque de un píxel.
+\end{itemize}
+
+\end{document}

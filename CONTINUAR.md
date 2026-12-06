@@ -122,7 +122,7 @@ cd interfaz && dotnet build ORTMk.sln -c Release && dotnet run --project ORTMk.A
 - Interfaz: con el M2, las pestañas Óptica y Medida aún hablan de «regla» y «pantalla» en algunos
   textos. En el diagrama de bloques, los nombres largos se salen de la caja.
 - M3: la óptica y la incertidumbre usan el instrumento por defecto del motor (del que sale el CAD con
-  `ortmk geometria`), no su `diseno.json`; el térmico sí usa el `diseno.json`. Falta un PDF del M3.
+  `ortmk geometria`), no su `diseno.json`; el térmico sí usa el `diseno.json`. PDF: `modelos/M3_completo/docs/m3_completo.pdf` (generar_figuras_m3.py + pdflatex).
 - El catálogo de vidrios solo tiene coeficientes térmicos del N-BK7. El presupuesto del M3 acota el
   dn/dT del N-SF11 a ±5·10⁻⁶/K (pesa poco: 2·10⁻⁷). No se pudieron leer las constantes de Schott
   (el PDF del catálogo que se encontró es una imagen); si se consiguen, añadirlas en

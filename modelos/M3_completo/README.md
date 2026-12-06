@@ -25,6 +25,9 @@ Como los otros modelos, es por ahora un **estudio de coste**.
 - `escenario_m3.json`: escenario térmico (28 °C, muestra de nevera) con el calor de la electrónica,
   el disipador de 2 K/W y la Peltier con su modelo físico.
 - `costes.json`: lista de materiales.
+- `docs/m3_completo.pdf` (13 páginas): costes, óptica, electrónica, temperatura, incertidumbre,
+  otras muestras y montaje. Las figuras y tablas las genera `docs/figuras/generar_figuras_m3.py`
+  a partir del motor y de los JSON del modelo (tarda poco más de un minuto).
 
 ```bash
 engine/cmake-build-release/ortmk geometria --salida modelos/M3_completo/cad/geometria_m3.json

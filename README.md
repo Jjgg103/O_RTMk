@@ -17,7 +17,7 @@ medida, nD20 compensado (ATC) y °Brix (ICUMSA).
 | `docs/`   | `modelo_fisico.pdf` (fundamentos y verificación), `guia_tecnica.pdf` (uso, formatos, CAD, arquitectura), `figuras/` | pdfLaTeX |
 | `modelos/M1_minimo/` | Modelo casero mínimo: CAD paramétrico, `diseno.json`, documentación | FreeCAD 1.1, pdfLaTeX |
 | `modelos/M2_intermedio/` | Modelo intermedio (sensor de línea + Peltier): CAD con la electrónica y los cables, `diseno.json`, `electronica.json`, montaje, plantillas, escenario térmico, PDF | FreeCAD 1.1, pdfLaTeX |
-| `modelos/M3_completo/` | Instrumento de referencia: CAD (óptica de `ortmk geometria`, montura termostatada, electrónica), `electronica.json`, `montaje.json`, escenario térmico, costes | FreeCAD 1.1 |
+| `modelos/M3_completo/` | Instrumento de referencia: CAD (óptica de `ortmk geometria`, montura termostatada, electrónica), `electronica.json`, `montaje.json`, escenario térmico, costes, PDF | FreeCAD 1.1, pdfLaTeX |
 | `modelos/comun/` | Exportador CAD → `diseno.json` y utilidades de CAD (`cad_comun.py`), comunes a los modelos | FreeCAD 1.1 |
 | `modelos/*/costes.json`, `modelos/comparativa_costes.py` | Lista de materiales con precios de cada modelo y comparativa de coste y prestaciones | Python 3 |
 | `interfaz/` | Interfaz gráfica que toma el diseño del CAD y muestra lo que calcula el motor (óptica, calor, medida) | .NET 8, Avalonia 11 |
@@ -28,7 +28,7 @@ medida, nD20 compensado (ATC) y °Brix (ICUMSA).
 |---|---|---|
 | **M1 — mínimo** (24–44 €, ±1,5 °Bx) | Puntero láser 650 nm + varilla de vidrio (abanico) + prisma N-BK7 + muestra en un pocillo de una placa de aluminio + regla en una pantalla. Sin control de temperatura: termómetro de sonda ±1 °C y ATC | hecho |
 | **M2 — intermedio** (99–235 €, ±0,10 °Bx) | La óptica del M1 con un sensor de línea TCD1304 en lugar de la regla, NTC calibrada y, en la versión completa, Peltier + PID | CAD, motor, electrónica, montaje, plantillas, costes y PDF |
-| M3 — completo (339–954 €, ±0,02 °Bx) | El diseño de referencia descrito arriba (TCD1304, LED 589 nm, N-SF11, termostatado) | CAD, electrónica, motor (incertidumbre y térmico), montaje y costes |
+| M3 — completo (339–954 €, ±0,02 °Bx) | El diseño de referencia descrito arriba (TCD1304, LED 589 nm, N-SF11, termostatado) | CAD, electrónica, motor (incertidumbre y térmico), montaje, costes y PDF (`docs/m3_completo.pdf`) |
 
 Los modelos son, por ahora, un **estudio de coste**: cuánto cuesta fabricar cada uno y qué se gana.
 `python3 modelos/comparativa_costes.py --md --csv` suma las listas de materiales y escribe
