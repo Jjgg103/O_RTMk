@@ -287,6 +287,7 @@ public sealed class Vista3D : Control
             if (Dentro(pts, q))
             {
                 var s = d.Solidos[si];
+                if (s.Grupo != s.Nombre) return $"{s.Grupo} — {s.Descripcion}";
                 return $"{s.Nombre} ({s.Rol}{(s.Material.Length > 0 ? ", " + s.Material : "")}) — {s.Descripcion}";
             }
         }
@@ -306,7 +307,7 @@ public sealed class Vista3D : Control
     private bool Resaltada(Solido3D s)
     {
         var r = Resaltar;
-        return r == null || r.Count == 0 || r.Contains(s.Nombre) || r.Contains(s.Rol);
+        return r == null || r.Count == 0 || r.Contains(s.Nombre) || r.Contains(s.Rol) || r.Contains(s.Grupo);
     }
 
     private static StreamGeometry Geo(IReadOnlyList<Point> pts)
@@ -437,10 +438,14 @@ public sealed class Vista3D : Control
         if (Etiquetas && Resaltar is { Count: > 0 })
         {
             var usadas = new List<Rect>();
-            foreach (var s in d.Solidos.Where(Resaltada).OrderBy(s => Proy((s.Min + s.Max) * 0.5).p.Y))
+            // Una etiqueta por componente (las piezas de una placa comparten grupo); los cables no se etiquetan.
+            var grupos = d.Solidos.Where(s => Resaltada(s) && s.Rol != "cable" && s.Rol != "panel").GroupBy(s => s.Grupo)
+                .Select(g => (nombre: g.Key, c: (new V3(g.Min(s => s.Min.X), g.Min(s => s.Min.Y), g.Min(s => s.Min.Z)) +
+                                                 new V3(g.Max(s => s.Max.X), g.Max(s => s.Max.Y), g.Max(s => s.Max.Z))) * 0.5));
+            foreach (var (nombre, c) in grupos.OrderBy(g => Proy(g.c).p.Y))
             {
-                var p = Proy((s.Min + s.Max) * 0.5).p;
-                var ft = new FormattedText(s.Nombre, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
+                var p = Proy(c).p;
+                var ft = new FormattedText(nombre, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
                     new Typeface(Typeface.Default.FontFamily, FontStyle.Normal, FontWeight.SemiBold), 12, tinta);
                 var r = new Rect(p.X + 40, p.Y - 40, ft.Width + 8, ft.Height + 4);
                 while (usadas.Any(u => u.Intersects(r))) r = r.Translate(new Vector(0, r.Height + 4));

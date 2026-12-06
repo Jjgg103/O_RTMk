@@ -187,8 +187,73 @@
                 </Grid>
             </TabItem>
 
+            <!-- ============================ ELECTRÓNICA (M2) ============================ -->
+            <TabItem Header="Electrónica" IsVisible="{Binding HayElectronica}">
+                <Grid ColumnDefinitions="400,*">
+                    <ScrollViewer Margin="0,0,8,0">
+                        <StackPanel Spacing="6">
+                            <Expander Header="Cómo funciona, paso a paso" HorizontalAlignment="Stretch" IsExpanded="True">
+                                <TextBlock Text="{Binding CadenaElec}" TextWrapping="Wrap" FontSize="12" LineHeight="18" />
+                            </Expander>
+                            <TextBlock Classes="h" Text="Componentes" />
+                            <ListBox ItemsSource="{Binding ComponentesElec}" SelectedItem="{Binding ComponenteSel}" MaxHeight="230" />
+                            <TextBlock Classes="h" Text="Cables" />
+                            <ListBox ItemsSource="{Binding ConexionesElec}" SelectedItem="{Binding ConexionSel}" MaxHeight="200" />
+                            <Border Classes="marco" Padding="10">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="{Binding TituloElec}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding TextoElec}" TextWrapping="Wrap" LineHeight="19" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                    <Grid Grid.Column="1" RowDefinitions="*,6,*">
+                        <Border Classes="marco">
+                            <v:DiagramaBloques Electronica="{Binding Electronica}" Componente="{Binding ComponenteSel}" Conexion="{Binding ConexionSel}" />
+                        </Border>
+                        <Border Grid.Row="2" Classes="marco">
+                            <v:Vista3D Diseno="{Binding Diseno}" Preset="Frontal" Resaltar="{Binding ResaltarElec}" Etiquetas="True"
+                                       Conica="{Binding Conica}" Info="{Binding InfoEscena, Mode=OneWayToSource}" />
+                        </Border>
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <!-- ============================ SENSOR (M2) ============================ -->
+            <TabItem Header="Sensor" IsVisible="{Binding HayDetector}">
+                <Grid ColumnDefinitions="320,*">
+                    <ScrollViewer>
+                        <StackPanel Margin="6" Spacing="6">
+                            <TextBlock Classes="h" Text="Simulación del sensor de línea" />
+                            <TextBlock Classes="sec" TextWrapping="Wrap"
+                                       Text="El motor simula 60 001 rayos hasta el sensor, el ruido de cada píxel, el moteado del láser y el promedio de varias lecturas, y busca el borde muchas veces para ver cuánto baila." />
+                            <AutoCompleteBox Text="{Binding SenMuestra}" ItemsSource="{Binding MuestrasEjemplo}" FilterMode="None" MinimumPrefixLength="0" />
+                            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" Margin="0,4">
+                                <TextBlock Classes="etq" Text="T muestra (°C)" />
+                                <TextBox Grid.Column="1" Text="{Binding SenT}" />
+                                <TextBlock Grid.Row="1" Classes="etq" Text="Lecturas promediadas" />
+                                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding SenLecturas}" Margin="0,4,0,0" />
+                                <TextBlock Grid.Row="2" Classes="etq" Text="Ensayos" />
+                                <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding SenEnsayos}" Margin="0,4,0,0"
+                                         ToolTip.Tip="Veces que se repite la medida para estimar cuánto baila el borde" />
+                            </Grid>
+                            <CheckBox Content="Motor de vibración (moteado variable)" IsChecked="{Binding SenVibracion}" />
+                            <Button Content="Simular el sensor" Command="{Binding SimularSensorCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                            <TextBlock Classes="h" Text="Resultado" />
+                            <TextBlock Text="{Binding SenTexto}" TextWrapping="Wrap" FontSize="12" LineHeight="18" />
+                        </StackPanel>
+                    </ScrollViewer>
+                    <Grid Grid.Column="1" RowDefinitions="*,6,*">
+                        <v:Grafica Series="{Binding SenSeries}" Titulo="Cociente muestra / referencia en los 3648 píxeles"
+                                   EjeX="píxel" EjeY="muestra / referencia" MarcaX="{Binding SenBorde}" />
+                        <v:Grafica Grid.Row="2" Series="{Binding SenZoom}" Titulo="Detalle del borde (±120 píxeles)"
+                                   EjeX="píxel" EjeY="muestra / referencia" MarcaX="{Binding SenBorde}" />
+                    </Grid>
+                </Grid>
+            </TabItem>
+
             <!-- ============================ ÓPTICA ============================ -->
-            <TabItem Header="Óptica">
+            <TabItem Header="Óptica" IsVisible="{Binding EsLaser}">
                 <Grid ColumnDefinitions="300,*">
                     <ScrollViewer Grid.Column="0">
                         <StackPanel Margin="6" Spacing="6">
@@ -235,7 +300,7 @@
             </TabItem>
 
             <!-- ============================ TÉRMICO ============================ -->
-            <TabItem Header="Térmico">
+            <TabItem Header="Térmico" IsVisible="{Binding EsLaser}">
                 <Grid ColumnDefinitions="290,*">
                     <ScrollViewer Grid.Column="0">
                         <StackPanel Margin="6" Spacing="4">
@@ -363,7 +428,7 @@
             </TabItem>
 
             <!-- ============================ MEDIDA ============================ -->
-            <TabItem Header="Medida">
+            <TabItem Header="Medida" IsVisible="{Binding EsLaser}">
                 <Grid ColumnDefinitions="420,*" Margin="6">
                     <StackPanel Spacing="4">
                         <TextBlock Classes="h" Text="1. Cero con agua destilada" />
@@ -427,6 +492,44 @@
                         <TextBlock Classes="sec"
                                    Text="En el modelo mínimo manda la lectura a ojo de la regla: la temperatura (termómetro de ±1 °C) pesa mucho menos. Para mejorar: regla con divisiones de 0,5 mm o una pantalla más lejana (más mm por unidad de índice), varias lecturas promediadas y siempre el cero con agua a la misma temperatura que la muestra." />
                     </StackPanel>
+                </Grid>
+            </TabItem>
+
+            <!-- ============================ COSTES ============================ -->
+            <TabItem Header="Costes" IsVisible="{Binding HayCostes}">
+                <Grid ColumnDefinitions="380,*">
+                    <ScrollViewer Margin="0,0,8,0">
+                        <StackPanel Spacing="6">
+                            <TextBlock Classes="h" Text="Cuánto cuesta fabricar este modelo" />
+                            <ComboBox ItemsSource="{Binding VariantesCoste}" SelectedItem="{Binding VarianteSel}" HorizontalAlignment="Stretch" />
+                            <TextBlock Text="{Binding ResumenCoste}" TextWrapping="Wrap" FontSize="12" LineHeight="18" />
+                        </StackPanel>
+                    </ScrollViewer>
+                    <ScrollViewer Grid.Column="1">
+                        <StackPanel>
+                            <Grid ColumnDefinitions="110,190,*,40,110" Margin="0,0,0,4">
+                                <TextBlock Classes="th" Text="Grupo" />
+                                <TextBlock Grid.Column="1" Classes="th" Text="Pieza" />
+                                <TextBlock Grid.Column="2" Classes="th" Text="Especificación" />
+                                <TextBlock Grid.Column="3" Classes="th" Text="Ud." />
+                                <TextBlock Grid.Column="4" Classes="th" Text="Subtotal" />
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding PartidasCoste}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="m:PartidaCoste">
+                                        <Grid ColumnDefinitions="110,190,*,40,110" Margin="0,3" Background="Transparent" ToolTip.Tip="{Binding Proveedor}">
+                                            <TextBlock Classes="td" Text="{Binding Grupo}" />
+                                            <TextBlock Grid.Column="1" Classes="td" Text="{Binding Pieza}" TextWrapping="Wrap" />
+                                            <TextBlock Grid.Column="2" Classes="td" Text="{Binding Especificacion}" TextWrapping="Wrap" />
+                                            <TextBlock Grid.Column="3" Classes="td" Text="{Binding Ud}" />
+                                            <TextBlock Grid.Column="4" Classes="td" Text="{Binding Subtotal}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Classes="sec" Margin="0,8,0,0" Text="Pase el ratón por una fila para ver dónde se compra." />
+                        </StackPanel>
+                    </ScrollViewer>
                 </Grid>
             </TabItem>
         </TabControl>

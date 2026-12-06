@@ -42,6 +42,8 @@ public sealed class Solido3D
 {
     public string Nombre { get; init; } = "";
     public string Rol { get; init; } = "";
+    /// <summary>Componente al que pertenece (una placa se compone de varias piezas); por defecto, el nombre.</summary>
+    public string Grupo { get; init; } = "";
     public string Material { get; init; } = "";
     public string Descripcion { get; init; } = "";
     public Avalonia.Media.Color Color { get; init; }
@@ -74,6 +76,9 @@ public sealed class Diseno
     public string Archivo { get; init; } = "";
     public string Modelo { get; init; } = "";
     public string FuenteCad { get; init; } = "";
+    /// <summary>«laser» (M1, M2: el motor calcula con --diseno) o «instrumento» (M3: solo para verlo).</summary>
+    public string Tipo { get; init; } = "laser";
+    public bool EsLaser => Tipo != "instrumento";
     public List<Pieza> Piezas { get; } = new();
     public Point LaserOrigen, LaserDir;
     public double LongitudOnda, Potencia, DiametroHaz, Polarizacion;
@@ -96,7 +101,7 @@ public sealed class Diseno
     public static Diseno Leer(string archivo)
     {
         var j = JsonNode.Parse(System.IO.File.ReadAllText(archivo)) ?? throw new InvalidOperationException("diseño vacío");
-        var d = new Diseno { Archivo = archivo, Modelo = J.Str(j["modelo"]), FuenteCad = J.Str(j["fuente_cad"]) };
+        var d = new Diseno { Archivo = archivo, Modelo = J.Str(j["modelo"]), FuenteCad = J.Str(j["fuente_cad"]), Tipo = J.Str(j["tipo"], "laser") };
         foreach (var pj in j["piezas"]?.AsArray() ?? new JsonArray())
         {
             var p = new Pieza
@@ -157,6 +162,7 @@ public sealed class Diseno
             var so = new Solido3D
             {
                 Nombre = J.Str(sj?["nombre"]), Rol = J.Str(sj?["rol"]), Material = J.Str(sj?["material"]),
+                Grupo = J.Str(sj?["grupo"], J.Str(sj?["nombre"])),
                 Descripcion = J.Str(sj?["descripcion"]),
                 Color = Avalonia.Media.Color.TryParse(hex, out var col) ? col : Avalonia.Media.Colors.LightGray,
                 Alfa = J.Num(sj?["alfa"], 1),

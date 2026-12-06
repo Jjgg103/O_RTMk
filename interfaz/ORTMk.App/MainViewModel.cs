@@ -87,6 +87,8 @@ public partial class MainViewModel : ObservableObject
     private static bool MismaRuta(string a, string b) =>
         string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.Ordinal);
     [ObservableProperty] private Diseno? _diseno;
+    /// <summary>Las pestañas Óptica, Térmico y Medida calculan con el diseño de láser (M1, M2).</summary>
+    public bool EsLaser => Diseno?.EsLaser ?? true;
     [ObservableProperty] private string _infoEscena = "";
     [ObservableProperty] private List<MaterialTermico> _materiales = new();
     // Lista fija (coincide con el catálogo del motor): si cambiase en tiempo de ejecución el ComboBox perdería la selección.
@@ -169,7 +171,11 @@ public partial class MainViewModel : ObservableObject
             "Herramientas:\n• " + string.Join("\n• ", g.Herramientas) + "\n\nConsumibles:\n• " + string.Join("\n• ", g.Consumibles) + "\n\n" + g.Plantillas;
     }
 
-    private string RutaPlantillas => Path.Combine(Path.GetDirectoryName(RutaDiseno) ?? ".", "fabricacion", "plantillas_m1.pdf");
+    // Cada modelo tiene en fabricacion/ un generar_plantillas*.py que escribe plantillas_*.pdf.
+    private string CarpetaFabricacion => Path.Combine(Path.GetDirectoryName(RutaDiseno) ?? ".", "fabricacion");
+    private string? Buscar(string patron) =>
+        Directory.Exists(CarpetaFabricacion) ? Directory.GetFiles(CarpetaFabricacion, patron).OrderBy(x => x, StringComparer.Ordinal).FirstOrDefault() : null;
+    private string RutaPlantillas => Buscar("plantillas_*.pdf") ?? Path.Combine(CarpetaFabricacion, "plantillas.pdf");
 
     [RelayCommand]
     private async Task AbrirPlantillas()
@@ -177,7 +183,7 @@ public partial class MainViewModel : ObservableObject
         if (!File.Exists(RutaPlantillas))
             await Trabajo("Generando las plantillas", async () =>
             {
-                var script = Path.Combine(Path.GetDirectoryName(RutaDiseno) ?? ".", "fabricacion", "generar_plantillas.py");
+                var script = Buscar("generar_plantillas*.py") ?? throw new InvalidOperationException("este modelo no tiene plantillas");
                 var r = await Motor.Ejecutar("python3", new[] { script });
                 if (r.Codigo != 0) throw new InvalidOperationException(r.Error);
             });
@@ -237,9 +243,11 @@ public partial class MainViewModel : ObservableObject
             Termico = null;
             ActualizarTablaDiseno();
             CargarGuia();
-            Estado = $"Diseño {d.Modelo} cargado de {Path.GetFileName(ruta)} (CAD: {d.FuenteCad}, {d.Piezas.Count} piezas)";
+            CargarExtrasModelo();
+            Estado = $"Diseño {d.Modelo} cargado de {Path.GetFileName(ruta)} (CAD: {d.FuenteCad}, {d.Solidos.Count} sólidos)";
         });
-        await SimularOptica();
+        OnPropertyChanged(nameof(EsLaser));
+        if (EsLaser) await SimularOptica();
     }
 
     private void ActualizarTablaDiseno()
@@ -248,8 +256,19 @@ public partial class MainViewModel : ObservableObject
         if (d == null) return;
         var filas = new List<FilaPieza>();
         // Todas las piezas del CAD (también soportes y panel). Masa = ρ·V con el volumen real del sólido.
-        foreach (var so in d.Solidos)
+        // Los componentes de varias piezas (placas, cables) ocupan una sola fila.
+        foreach (var g in d.Solidos.GroupBy(x => x.Grupo))
         {
+            if (g.Count() > 1 || g.First().Nombre != g.Key)
+            {
+                var f = g.First();
+                var desc = f.Rol == "cable" ? $"{g.Count()} cables; pase el ratón por cada uno en la vista 3D"
+                    : (f.Descripcion.Contains(':') ? f.Descripcion[..f.Descripcion.IndexOf(':')] : f.Descripcion) + $" ({g.Count()} piezas)";
+                var mats = g.Select(x => x.Material).Where(x => x.Length > 0).Distinct().ToList();
+                filas.Add(new FilaPieza(g.Key, f.Rol, mats.Count == 1 ? mats[0] : "varios", "—", "—", "—", "—", "—", "—", new SolidColorBrush(f.Color), desc));
+                continue;
+            }
+            var so = g.First();
             var nombreMat = so.Rol == "muestra" ? "agua" : so.Material;
             var m = Materiales.FirstOrDefault(x => x.Nombre == nombreMat);
             var muestra = new SolidColorBrush(so.Color);
@@ -265,6 +284,14 @@ public partial class MainViewModel : ObservableObject
         }
         FilasPiezas = filas;
         ParametrosCad = d.Parametros.Select(p => $"{p.clave} = {p.valor}").ToList();
+        if (!d.EsLaser)
+        {
+            ResumenDiseno = "Instrumento de referencia (M3): LED ámbar con difusor y filtro interferencial de 589,3 nm, prisma de N-SF11 a medida, " +
+                            "lente de f ≈ 64 mm y sensor TCD1304 en su plano focal; montura termostatada con Pt100 y Peltier.\n" +
+                            "La óptica la calcula el motor con su instrumento por defecto (ortmk medir, ortmk incertidumbre sin --diseno); " +
+                            "este CAD se ha generado con «ortmk geometria», así que coincide con él.";
+            return;
+        }
         ResumenDiseno = string.Join("\n", new[]
         {
             $"Láser: λ = {d.LongitudOnda:0} nm, {d.Potencia:0.#} mW, haz Ø {d.DiametroHaz:0.#} mm, polarización {d.Polarizacion:0}° ({(Math.Abs(d.Polarizacion) < 45 ? "p" : "s")})",

@@ -20,6 +20,7 @@ import math
 import os
 
 import FreeCAD as App
+import MeshPart
 
 try:
     HERE = os.path.dirname(os.path.abspath(__file__))
@@ -61,7 +62,10 @@ def section(shape):
 def malla(o):
     """Malla de triángulos, aristas (polilíneas) y silueta en el plano medio de la pieza, para la vista 3D."""
     sh = o.Shape
-    pts, tris = sh.tessellate(0.15)
+    # Desviación lineal de 0,15 mm y angular de 0,5 rad: sin el límite angular, las piezas pequeñas y
+    # redondas (cables, esferas) salen con miles de triángulos.
+    m = MeshPart.meshFromShape(Shape=sh, LinearDeflection=0.15, AngularDeflection=0.5)
+    pts, tris = m.Topology
     aristas = []
     for e in sh.Edges:
         try:
@@ -77,7 +81,8 @@ def malla(o):
         if len(q) >= 3:
             silueta.append(q)
     return {
-        "nombre": o.Label, "rol": o.OrtmkRol, "material": getattr(o, "OrtmkMaterial", ""),
+        "nombre": o.Label, "rol": o.OrtmkRol, "grupo": getattr(o, "OrtmkGrupo", "") or o.Label,
+        "material": getattr(o, "OrtmkMaterial", ""),
         "color": getattr(o, "OrtmkColor", "#cccccc"), "alfa": getattr(o, "OrtmkAlfa", 1.0),
         "descripcion": getattr(o, "OrtmkDescripcion", ""),
         "vertices": [[r6(q.x), r6(q.y), r6(q.z)] for q in pts], "triangulos": [list(t) for t in tris],
@@ -115,8 +120,9 @@ def main():
                 "volumen_mm3": r6(sh.Volume), "area_seccion_mm2": r6(area), "poligonos": polys,
             })
         if rol == "termometro":
+            punta = getattr(o, "OrtmkPunta", None)  # piezas hechas a mano (Part::Feature) no tienen la punta en Placement
             out["termometro"] = {
-                "punta": p2(o.Placement.Base),
+                "punta": p2(punta if punta is not None else o.Placement.Base),
                 "exactitud_C": o.OrtmkExactitud_C, "resolucion_C": o.OrtmkResolucion_C, "tau_s": o.OrtmkTau_s,
             }
         elif rol == "laser":
@@ -176,9 +182,14 @@ def main():
         out["parametros"] = params
         if "prior_dispersion" in params:
             out["prior_dispersion"] = params["prior_dispersion"]
-    for k in ("laser", "pantalla"):
-        if k not in out:
-            raise SystemExit("exportar: falta un objeto con OrtmkRol = «%s»" % k)
+    # Los modelos de láser (M1, M2) necesitan láser y pantalla (o sensor); el instrumento de referencia
+    # (M3: LED, lente y sensor) se exporta solo para verlo: «tipo»: «instrumento».
+    if "laser" in out:
+        if "pantalla" not in out:
+            raise SystemExit("exportar: falta un objeto con OrtmkRol = «pantalla» o «detector»")
+        out["tipo"] = "laser"
+    else:
+        out["tipo"] = "instrumento"
     dst = DST or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(doc.FileName or SRC))), "diseno.json")
     with open(dst, "w", encoding="utf-8") as f:
         json.dump(out, f, indent=1, ensure_ascii=False)

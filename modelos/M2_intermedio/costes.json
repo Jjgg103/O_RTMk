@@ -91,11 +91,29 @@
     {
       "grupo": "Electrónica",
       "pieza": "Microcontrolador",
-      "especificacion": "STM32F401 «Black Pill» o ESP32 (ADC de 12 bits, USB)",
+      "especificacion": "ESP32 DevKitC (o STM32F401 «Black Pill», con mejor ADC): ADC de 12 bits y USB",
       "cantidad": 1,
       "precio_min": 4,
       "precio_max": 10,
       "proveedor": "tienda online genérica"
+    },
+    {
+      "grupo": "Electrónica",
+      "pieza": "Placa de conexiones",
+      "especificacion": "baquelita perforada 5×7 cm, 2 MOSFET 2N7000 (láser y motor), diodo 1N4148, resistencias de 47 Ω y 220 Ω, bornas de 6 posiciones",
+      "cantidad": 1,
+      "precio_min": 3,
+      "precio_max": 5,
+      "proveedor": "tienda de electrónica / AliExpress"
+    },
+    {
+      "grupo": "Electrónica",
+      "pieza": "Separadores de latón",
+      "especificacion": "M3 × 5 mm con tornillos, para fijar las placas al panel (16 uds.)",
+      "cantidad": 1,
+      "precio_min": 2,
+      "precio_max": 3,
+      "proveedor": "AliExpress / ferretería"
     },
     {
       "grupo": "Temperatura",
@@ -176,7 +194,7 @@
     {
       "grupo": "Alimentación",
       "pieza": "Fuente de alimentación",
-      "especificacion": "12 V 2–3 A (enchufe) + regulador de 5 V",
+      "especificacion": "adaptador de enchufe de 12 V y 2–3 A, conector DC de panel y regulador MP1584 a 5 V",
       "cantidad": 1,
       "precio_min": 7,
       "precio_max": 12,

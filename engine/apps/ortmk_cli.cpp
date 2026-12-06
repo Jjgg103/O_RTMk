@@ -57,7 +57,7 @@ Modelos caseros definidos en el CAD (--diseno diseno.json, exportado de FreeCAD)
   regla          Lectura de la regla → n, nD20, °Brix.  --posicion s_mm --T T
                  [--agua s_mm --T-agua T]  [--patron S --posicion-patron s_mm --T-patron T]
   detector       Sensor de línea (M2): Monte Carlo del borde.  --muestra S [--T 20] [--Tp T]
-                 [--ensayos 200] [--semilla 12345] [--perfiles]
+                 [--ensayos 200] [--semilla 12345] [--perfiles] [--moteado-fijo] [--lecturas 16]
   incertidumbre  Presupuesto de incertidumbre.  --muestra S [--T 22] [--gradiente 0.5]
                  Sin --diseno: instrumento de referencia (M3) [--config i.json] [--T 20] [--gradiente 0.1]
                  [--termometro 0.1] [--desfase-prisma 0.1] [--tolerancia-nm 2] [--patrones agua,sacarosa:40,n:1.51]
@@ -675,7 +675,10 @@ int cmdUncertainty(const Args& a) {
 }
 
 int cmdDetector(const Args& a) {
-    const LaserRefractometer lr(loadDesign(a));
+    Design dz = loadDesign(a);
+    if (a.has("moteado-fijo")) dz.detector.speckle_varies = false;  // sin motor de vibración
+    if (a.has("lecturas")) dz.detector.frames = static_cast<int>(a.num("lecturas", dz.detector.frames));
+    const LaserRefractometer lr(dz);
     const SamplePtr s = makeSample(a.str("muestra", "agua"));
     const double T = a.num("T", 20.0);
     const DetectorResult r = simulateDetector(lr, *s, T, a.num("Tp", T), static_cast<int>(a.num("ensayos", 200)),

@@ -218,3 +218,20 @@ for k, n in (("con_peltier", "Total, versión completa"), ("sin_peltier", "Total
 with open(os.path.join(HERE, "tabla_partidas_m2.tex"), "w", encoding="utf-8") as f:
     f.write("\\begin{longtable}{p{3.6cm}p{7.3cm}rr}\n\\toprule\nPieza & Especificación & Ud. & € \\\\\n\\midrule\n\\endhead\n"
             + "\n".join(lines) + "\n\\bottomrule\n\\end{longtable}\n")
+
+# 8) Tabla de la electrónica (qué hace cada placa y cómo se conecta), desde ../electronica.json.
+ele = json.load(open(os.path.join(HERE, "..", "..", "electronica.json"), encoding="utf-8"))
+nom = {c["id"]: c["nombre"] for c in ele["componentes"] + ele.get("externos", [])}
+with open(os.path.join(HERE, "tabla_electronica_m2.tex"), "w", encoding="utf-8") as f:
+    f.write("\\begin{longtable}{p{3.4cm}p{11.2cm}}\n\\toprule\nPlaca o pieza & Qué hace · dónde va \\\\\n\\midrule\n\\endhead\n")
+    for c in ele["componentes"]:
+        f.write("\\textbf{%s} & %s \\textit{%s} \\\\\n" % (tex(c["nombre"]), tex(c["que_hace"]), tex(c["donde"])))
+    f.write("\\bottomrule\n\\end{longtable}\n")
+with open(os.path.join(HERE, "tabla_cables_m2.tex"), "w", encoding="utf-8") as f:
+    f.write("\\begin{longtable}{rp{4.6cm}p{4.6cm}p{4.6cm}}\n\\toprule\nN.º & De & A & Señal \\\\\n\\midrule\n\\endhead\n")
+    for i, cx in enumerate(ele["conexiones"], start=1):
+        f.write("%d & %s & %s & %s \\\\\n" % (i, tex(nom.get(cx["de"], cx["de"])), tex(nom.get(cx["a"], cx["a"])), tex(cx["senal"])))
+    f.write("\\bottomrule\n\\end{longtable}\n")
+print("tablas M2: tabla_partidas_m2, tabla_electronica_m2, tabla_cables_m2")
+with open(os.path.join(HERE, "resumen_electronica_m2.tex"), "w", encoding="utf-8") as f:
+    f.write(tex(ele["resumen"]) + "\n")

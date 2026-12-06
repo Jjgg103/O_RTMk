@@ -1,0 +1,158 @@
+{
+  "modelo": "M2 — intermedio",
+  "resumen": "Como en el M1, todo se monta sobre un panel vertical de DM con una plantilla impresa a escala 1:1 pegada encima: cada pieza va sobre su silueta, sin medir ángulos. La mitad de arriba es la óptica y el control de temperatura: el láser con la varilla, el prisma bajo la placa de aluminio con sus mejillas, la Peltier con el disipador y el ventilador, y el sensor de línea a la derecha. La mitad de abajo es la electrónica: el regulador de 5 V, la placa de conexiones, el ESP32 y el puente H, sobre separadores de latón, y los cables numerados de la tabla de cableado. Se monta primero la mecánica, luego la electrónica sin el ESP32, se comprueban las tensiones y por último se conecta el ESP32, se carga el firmware y se calibra.",
+  "tiempo": "10–20 horas en total: 4–6 h de mecánica, 3–5 h de electrónica y soldadura, 2–4 h de firmware y pruebas y 1–2 h de calibración, más 24 h de curado de la silicona",
+  "herramientas": [
+    "Impresora (imprimir al 100 %, sin «ajustar a la página»)",
+    "Taladro (mejor de columna) con brocas de 2,2, 2,7 y 3,2 mm y broca escalonada hasta 18 mm",
+    "Macho de roscar M2,5, granete, lima fina y lija de 400",
+    "Sierra de marquetería con hoja para metal (mejillas) y sierra o cúter para el panel",
+    "Soldador de 30–60 W con estaño, pelacables y alicates",
+    "Polímetro",
+    "Ordenador con el IDE de Arduino o PlatformIO y un cable micro USB"
+  ],
+  "consumibles": [
+    "Cola de barra (plantilla), cola blanca (tacos) y epoxi de 5 minutos",
+    "Silicona neutra transparente (no la acética: ataca el aluminio)",
+    "Pasta térmica",
+    "Alcohol isopropílico y paños sin pelusa",
+    "Cables Dupont hembra-hembra y cable de 0,5 mm² rojo y negro para la Peltier y los 12 V",
+    "Bridas pequeñas y tubo termorretráctil",
+    "Agua destilada, azúcar blanco y hielo picado (calibración)"
+  ],
+  "plantillas": "Ejecutar «python3 modelos/M2_intermedio/fabricacion/generar_plantillas_m2.py» genera plantillas_m2.pdf: (1) plantilla del panel 1:1 en A4 apaisado, con las siluetas, los taladros de los separadores y el recorrido numerado de cada cable; (2) taladrado de la placa y recorte de las mejillas; (3) tabla de cableado con los pines del ESP32. Cada hoja lleva una barra de 100 mm para comprobar la escala.",
+  "pasos": [
+    {
+      "titulo": "1. Imprimir y comprobar las plantillas",
+      "texto": "Imprima plantillas_m2.pdf al 100 % (sin ajustar a la página). Mida la barra de control de las hojas 1 y 2: debe medir 100 mm exactos (±0,5 mm). La posición del sensor y el ángulo del láser salen de la plantilla, así que un error de escala se nota en la medida.",
+      "comprobacion": "Barra de control = 100 mm en las hojas 1 y 2.",
+      "piezas": ["Panel"],
+      "vista": "Frontal"
+    },
+    {
+      "titulo": "2. Preparar el panel",
+      "texto": "Corte un panel de DM de 6 mm a 182 × 143 mm. Pegue la hoja 1 con cola de barra, sin arrugas y con el rectángulo exterior a ras de los cantos. Taladre a 3,2 mm las cruces de los separadores (cuatro por placa: regulador, placa de conexiones, ESP32 y puente H) y, en el canto inferior izquierdo, el agujero del conector de 12 V si es de panel.",
+      "comprobacion": "Plantilla plana; 16 taladros de 3,2 mm en la franja de electrónica.",
+      "piezas": ["Panel"],
+      "vista": "Frontal"
+    },
+    {
+      "titulo": "3. Mecanizar la placa de aluminio",
+      "texto": "Corte una placa de aluminio de 80 × 40 × 6 mm y lime las rebabas. Con la hoja 2 encima, granetee el centro del pocillo, taladre a 3 mm y abra el pocillo pasante de 18 mm con la broca escalonada, poco a poco y con aceite. Taladre a 2,7 mm los cuatro agujeros de las pestañas de las mejillas. En el canto derecho (40 × 6 mm), a 3 mm de altura, taladre a 2,2 mm un agujero ciego de 29 mm: su punta queda a 2 mm del pocillo, sin atravesarlo. Lije la cara inferior sobre una superficie plana: tiene que asentar bien sobre el prisma.",
+      "comprobacion": "Pocillo de 18 mm pasante y centrado; taladro de la NTC ciego, a media altura, sin perforar el pocillo.",
+      "precaucion": "Sujete la placa con una mordaza: la broca escalonada tiende a girarla.",
+      "piezas": ["Placa"],
+      "vista": "Isométrica"
+    },
+    {
+      "titulo": "4. Hacer las mejillas",
+      "texto": "Recorte dos mejillas de aluminio de 3 mm con la forma de la hoja 2 (el triángulo del prisma con las puntas cortadas a 16 mm de ancho) y lime los cantos. Pegue con epoxi una pestaña de 16 × 7,5 × 3 mm al canto superior de cada una, formando una L, y rosque M2,5 en las pestañas a través de los taladros de la placa. Las mejillas abrazan las caras triangulares del prisma, que no son ópticas, para que el prisma siga la temperatura de la placa: sin ellas, con 28 °C de ambiente, la incertidumbre pasa de ±0,10 a ±0,16 °Bx.",
+      "comprobacion": "Las dos L asientan planas bajo la placa y su canto superior queda a ras de la cara inferior.",
+      "piezas": ["Mejillas"],
+      "vista": "Isométrica"
+    },
+    {
+      "titulo": "5. Pegar los tacos",
+      "texto": "Corte y pegue con cola blanca, sobre sus siluetas color madera, cuatro tacos: el del prisma (6 × 8 mm, 4,5 mm de grueso), el de la varilla (6 × 6 mm, 7,5 mm), el del láser (30 × 12 mm, 14 mm, inclinado como el dibujo) y el del sensor (20 × 6 mm, 7,5 mm, inclinado como el sensor).",
+      "comprobacion": "Cada taco cubre su silueta; deje secar 30 min.",
+      "piezas": ["TacoPrisma", "TacoVarilla", "SoporteLaser", "SoporteSensor"],
+      "vista": "Frontal"
+    },
+    {
+      "titulo": "6. Colocar la placa",
+      "texto": "Pegue la placa con epoxi por su canto trasero (80 × 6 mm) contra el panel, con la cara inferior sobre la línea z = 0 de la plantilla y el pocillo centrado en la marca x = 0. El taladro de la NTC queda a la derecha.",
+      "comprobacion": "La cara inferior de la placa coincide con la línea z = 0 en toda su longitud.",
+      "piezas": ["Placa"],
+      "vista": "Frontal"
+    },
+    {
+      "titulo": "7. Colocar el prisma y las mejillas",
+      "texto": "Limpie el prisma con alcohol. Ponga un cordón fino de silicona neutra alrededor del pocillo, por debajo de la placa y a unos 2 mm del borde del agujero. Presente el prisma con el vértice hacia abajo, la cara de medida contra la placa y centrado bajo el pocillo. Unte con pasta térmica la cara interior de cada mejilla, colóquelas contra las caras triangulares del prisma y atornille sus pestañas a la placa sin apretar de más. La mejilla trasera apoya en el taco del prisma con una gota de silicona. Limpie con alcohol la silicona que asome dentro del pocillo.",
+      "comprobacion": "La cara de medida se ve limpia por el pocillo; el prisma no se mueve al empujarlo.",
+      "precaucion": "No toque las caras rectangulares del prisma (son ópticas): sujételo por las triangulares.",
+      "piezas": ["Prisma", "Mejillas", "TacoPrisma", "Placa"],
+      "vista": "Isométrica"
+    },
+    {
+      "titulo": "8. Meter la NTC",
+      "texto": "Llene de pasta térmica el fondo del taladro lateral con un palillo y meta la NTC en su vaina hasta el fondo. Fije el cable al canto de la placa con una gota de silicona para que no tire de la sonda y llévelo, siguiendo el recorrido del cable 8 de la plantilla, hasta la placa de conexiones.",
+      "comprobacion": "La NTC entra 29 mm y no se sale al tirar suavemente del cable.",
+      "piezas": ["NTC", "Placa", "Cable_08"],
+      "vista": "Superior"
+    },
+    {
+      "titulo": "9. Peltier, disipador y ventilador",
+      "texto": "Averigüe cuál es la cara fría de la Peltier: conecte un instante sus cables a una pila de 1,5 V (rojo al +) y toque las caras; la que se enfría va abajo, contra la placa. Ponga una capa fina de pasta térmica en las dos caras y colóquela sobre la placa en su marca, a la derecha del pocillo. Encima, el disipador, y sobre él el ventilador soplando hacia el disipador. Sujete el conjunto con dos bridas o un muelle que pase por debajo de la placa, apretando lo justo.",
+      "comprobacion": "El conjunto no se mueve y la pasta asoma un poco por los cuatro lados de la Peltier.",
+      "precaucion": "No conecte la Peltier a más de 3,75 V ni la haga funcionar sin disipador: se quema en segundos.",
+      "piezas": ["Peltier", "Disipador", "Ventilador", "Placa"],
+      "vista": "Isométrica"
+    },
+    {
+      "titulo": "10. Varilla y motor de vibración",
+      "texto": "Corte 25 mm de varilla de vidrio de 4 mm marcándola con una lima y partiéndola; pula los extremos. Péguela con una gota de epoxi por su extremo trasero al taco de la varilla, paralela al panel, siguiendo el círculo de la plantilla. Pegue el motor de vibración con epoxi debajo del taco, con el contrapeso libre para girar.",
+      "comprobacion": "La varilla está paralela al panel; al tocar los cables del motor con 3 V, la varilla tiembla.",
+      "piezas": ["Varilla", "TacoVarilla", "MotorVibracion"],
+      "vista": "Isométrica"
+    },
+    {
+      "titulo": "11. Láser",
+      "texto": "Apoye el módulo láser sobre su taco, con la boca hacia la varilla, y sujételo con dos bridas sin apretarlo del todo: se ajustará en el paso 17.",
+      "comprobacion": "El láser queda centrado sobre el taco y se puede girar un poco a mano.",
+      "precaucion": "Láser de clase 2: no mire al haz ni lo apunte a los ojos.",
+      "piezas": ["Laser", "SoporteLaser"],
+      "vista": "Isométrica"
+    },
+    {
+      "titulo": "12. Sensor de línea",
+      "texto": "Suelde el TCD1304 en su placa con la muesca en la marca, y luego el amplificador, los inversores y el conector de 6 pines (5V, GND, fM, SH, ICG, OS). Pegue la placa al taco del sensor con epoxi, con la ventana del sensor mirando al prisma y su fila de píxeles paralela al panel, siguiendo la línea de la plantilla.",
+      "comprobacion": "La fila de píxeles coincide con la línea dibujada y la ventana mira al prisma.",
+      "precaucion": "El TCD1304 es sensible a la electricidad estática: tóquelo por los cantos y descárguese antes en algo metálico.",
+      "piezas": ["PlacaSensor", "SensorLinea", "SoporteSensor"],
+      "vista": "Isométrica"
+    },
+    {
+      "titulo": "13. Atornillar la electrónica",
+      "texto": "Atornille los separadores de latón de 5 mm en los taladros de la franja de electrónica y monte encima, de izquierda a derecha: el regulador de 5 V, la placa de conexiones, el ESP32 (sin conectarlo todavía) y la baquelita del puente H. En la placa de conexiones suelde la resistencia de 10 kΩ, los transistores Q1 y Q2, el diodo, la resistencia de 47 Ω y las bornas; en la del puente H, el módulo DRV8871 sobre tiras de pines, la bobina y el condensador. Atornille el conector de 12 V en el canto inferior izquierdo.",
+      "comprobacion": "Las cuatro placas están firmes y ninguna toca a otra.",
+      "piezas": ["Regulador5V", "PlacaConexiones", "ESP32", "PuenteH", "Entrada12V"],
+      "vista": "Frontal"
+    },
+    {
+      "titulo": "14. Cableado de alimentación y prueba de tensiones",
+      "texto": "Tienda los cables 1, 2 y 3 de la tabla: 12 V del conector al regulador y al puente H, y 5 V del regulador a la placa de conexiones, con cable de 0,5 mm². Sin el ESP32 conectado, enchufe el adaptador de 12 V y gire el potenciómetro del regulador hasta leer 5,0 V con el polímetro en las bornas 5V–GND. Compruebe también que hay 12 V en la borna VM del puente H. Desenchufe.",
+      "comprobacion": "5,0 ± 0,1 V en la borna 5V y 12 V en VM, sin calentamientos.",
+      "precaucion": "Si se equivoca de polaridad o el regulador da más de 5,5 V, el ESP32 y el sensor se estropean al conectarlos.",
+      "piezas": ["Entrada12V", "Regulador5V", "PlacaConexiones", "PuenteH", "Cable_01", "Cable_02", "Cable_03"],
+      "vista": "Frontal"
+    },
+    {
+      "titulo": "15. Cableado de señales",
+      "texto": "Con el adaptador desenchufado, tienda el resto de cables siguiendo la plantilla y la tabla (4 a 15): la alimentación del ESP32 y del sensor, los relojes fM/SH/ICG y la salida OS del sensor, la NTC, el PWM del puente H, la Peltier, el ventilador, el láser y el motor. Use cables Dupont en los pines del ESP32 y fije los mazos al panel con bridas, lejos de la trayectoria del láser. La pestaña Electrónica de la interfaz enseña qué hace cada cable.",
+      "comprobacion": "Cada cable de la tabla está en su sitio; con el polímetro, no hay continuidad entre 5V y GND ni entre 12V y GND.",
+      "piezas": ["Cables", "ESP32", "PlacaSensor", "PuenteH", "PlacaConexiones"],
+      "vista": "Frontal"
+    },
+    {
+      "titulo": "16. Firmware",
+      "texto": "Conecte el ESP32 al ordenador por USB (con el adaptador de 12 V desenchufado) y cargue el firmware: genera fM a 2 MHz y los pulsos SH e ICG, lee los 3648 píxeles con el ADC por DMA, promedia 16 lecturas con el motor de vibración en marcha, lee la NTC 10 veces por segundo y ejecuta el PID con el PWM limitado al 30 %. Abra el monitor serie: debe llegar un perfil cada pocas décimas de segundo y una temperatura razonable.",
+      "comprobacion": "Llegan perfiles por USB y la temperatura que da la NTC coincide con la del ambiente (±1 °C, todavía sin calibrar).",
+      "piezas": ["ESP32", "Cable_16"],
+      "vista": "Frontal"
+    },
+    {
+      "titulo": "17. Alinear el láser y probar con agua",
+      "texto": "Ponga agua destilada en el pocillo y encienda el láser desde el programa. Gire el láser a mano hasta que el abanico ilumine la cara de medida y el perfil del sensor muestre una zona brillante con un borde nítido hacia el píxel 140 (agua a 20 °C). Apriete las bridas. Enchufe los 12 V y active el PID: la placa debe ir a 20 °C en uno o dos minutos y quedarse quieta (±0,05 °C).",
+      "comprobacion": "Borde del agua cerca del píxel 140 y placa estable a 20 °C.",
+      "piezas": ["Laser", "Muestra", "SensorLinea", "Peltier"],
+      "vista": "Frontal"
+    },
+    {
+      "titulo": "18. Calibrar",
+      "texto": "Calibre la NTC: métala con la placa en un baño de hielo picado y agua (0,0 °C) y, después, compare con un termómetro clínico digital a unos 35 °C; el programa ajusta la curva con los dos puntos. Luego haga el cero con agua destilada a 20 °C y mida un patrón de sacarosa preparado con la báscula (por ejemplo, 10,00 g de azúcar en 40,00 g de agua, 20 °Bx). El programa guarda la calibración.",
+      "comprobacion": "El patrón de sacarosa da 20,0 ± 0,1 °Bx después de calibrar.",
+      "piezas": ["NTC", "Muestra", "SensorLinea"],
+      "vista": "Isométrica"
+    }
+  ]
+}

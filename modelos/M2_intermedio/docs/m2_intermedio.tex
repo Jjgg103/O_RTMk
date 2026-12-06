@@ -57,7 +57,8 @@ a dos preguntas:
   \item ¿Cuánto cuesta fabricar una unidad desde cero, sin contar lo que ya se tenga en casa?
   \item ¿Qué precisión se gana a cambio, y qué aporta cada pieza?
 \end{enumerate}
-Por eso faltan la guía de montaje, las plantillas y el firmware, y los precios son de catálogo y
+Por eso falta el firmware (sí hay guía de montaje en \archivo{montaje.json}, que se ve en la
+interfaz, y plantillas a escala 1:1 en \archivo{fabricacion/plantillas\_m2.pdf}), y los precios son de catálogo y
 de tiendas online en diciembre de 2026, con IVA y sin envío: estimaciones, no presupuestos.
 
 \begin{table}[H]
@@ -67,8 +68,8 @@ de tiendas online en diciembre de 2026, con IVA y sin envío: estimaciones, no p
 Modelo & Coste (€) & Típico (€) & $U(k=2)$ (°Bx) \\
 \midrule
 M1 — mínimo (regla leída a ojo) & 24--44 & 34 & $\pm 1{,}5$ \\
-M2 completo (sensor + Peltier) & 112--215 & 164 & $\pm 0{,}10$ \\
-M2 sin Peltier (sensor + NTC calibrada) & 94--177 & 136 & $\pm 0{,}11$ \\
+M2 completo (sensor + Peltier) & 117--223 & 170 & $\pm 0{,}10$ \\
+M2 sin Peltier (sensor + NTC calibrada) & 99--185 & 142 & $\pm 0{,}11$ \\
 M3 — completo (referencia) & 328--941 & 634 & $\pm 0{,}02$ \\
 \bottomrule
 \end{tabular}
@@ -102,8 +103,8 @@ son:
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{m2_3d_conjunto.pdf}
-\caption{El M2 en el CAD (\archivo{cad/M2\_intermedio.FCStd}, 18 piezas). La disposición
-comprueba que ninguna pieza se solape.}
+\caption{El M2 en el CAD (\archivo{cad/M2\_intermedio.FCStd}, 74 piezas con la electrónica y
+los 16 cables). El script comprueba que ninguna pieza se solape.}
 \end{figure}
 
 \begin{figure}[H]
@@ -135,6 +136,23 @@ mejillas). Dos supuestos mueven mucho el total:
 \end{itemize}
 No se incluyen herramientas, ordenador, horas de diseño ni la programación del firmware. El
 montaje se estima en 10--20~h.
+
+% =====================================================================================
+\section{Electrónica: qué hace cada placa}
+\input{figuras/resumen_electronica_m2.tex}
+
+Todas las placas van atornilladas al panel con separadores de latón, debajo de la óptica. La
+interfaz (pestaña \textit{Electrónica}) muestra el diagrama de bloques y resalta en el 3D cada
+placa y cada cable al pulsarlos; las plantillas (\archivo{fabricacion/plantillas\_m2.pdf}) traen
+el panel a escala 1:1 con la posición de cada placa y el recorrido numerado de los cables.
+
+{\small
+\input{figuras/tabla_electronica_m2.tex}
+}
+
+{\small
+\input{figuras/tabla_cables_m2.tex}
+}
 
 % =====================================================================================
 \section{Lectura del borde con el sensor}

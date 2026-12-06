@@ -228,9 +228,9 @@
    "variante": "con_peltier",
    "nombre": "M2 completo (detector + Peltier)",
    "resumen": "Óptica del M1 con un sensor de línea TCD1304 en lugar de la pantalla, NTC calibrada y, en la versión completa, placa estabilizada con Peltier + PID.",
-   "coste_min": 112,
-   "coste_max": 215,
-   "coste_tipico": 164,
+   "coste_min": 117,
+   "coste_max": 223,
+   "coste_tipico": 170,
    "U_brix_k2": 0.1,
    "nota": "consigna 20 °C; peor caso con 28 °C de ambiente",
    "rango_brix": [
@@ -252,8 +252,8 @@
      78.0
     ],
     "Electrónica": [
-     4.0,
-     10.0
+     9.0,
+     18.0
     ],
     "Temperatura": [
      25.0,
@@ -278,9 +278,9 @@
    "variante": "sin_peltier",
    "nombre": "M2 sin Peltier (detector + NTC calibrada)",
    "resumen": "Óptica del M1 con un sensor de línea TCD1304 en lugar de la pantalla, NTC calibrada y, en la versión completa, placa estabilizada con Peltier + PID.",
-   "coste_min": 94,
-   "coste_max": 177,
-   "coste_tipico": 136,
+   "coste_min": 99,
+   "coste_max": 185,
+   "coste_tipico": 142,
    "U_brix_k2": 0.11,
    "nota": "medida a la temperatura ambiente (22–28 °C) con ATC; depende más del modelo térmico de la muestra",
    "rango_brix": [
@@ -302,8 +302,8 @@
      78.0
     ],
     "Electrónica": [
-     4.0,
-     10.0
+     9.0,
+     18.0
     ],
     "Temperatura": [
      12.0,

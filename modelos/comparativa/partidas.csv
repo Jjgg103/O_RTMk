@@ -12,7 +12,9 @@ M2 — intermedio,Óptica,Varilla de vidrio,Ø 4 mm,1,1,1,1,1,,material de labor
 M2 — intermedio,Óptica,Motor de vibración,motor de móvil de 3 V con su resistencia; mueve la varilla para promediar el moteado,1,1,2,1,2,,tienda de electrónica
 M2 — intermedio,Detección,Sensor de línea TCD1304DG,3648 píxeles de 8×200 µm (chip suelto),1,35,60,35,60,,LCSC / DigiKey (módulo USB montado: 110–150 €)
 M2 — intermedio,Detección,PCB del driver del sensor,"placa fabricada (5 uds.) + amplificador, transistores, pasivos",1,10,18,10,18,,fabricante de PCB + tienda de componentes
-M2 — intermedio,Electrónica,Microcontrolador,"STM32F401 «Black Pill» o ESP32 (ADC de 12 bits, USB)",1,4,10,4,10,,tienda online genérica
+M2 — intermedio,Electrónica,Microcontrolador,"ESP32 DevKitC (o STM32F401 «Black Pill», con mejor ADC): ADC de 12 bits y USB",1,4,10,4,10,,tienda online genérica
+M2 — intermedio,Electrónica,Placa de conexiones,"baquelita perforada 5×7 cm, 2 MOSFET 2N7000 (láser y motor), diodo 1N4148, resistencias de 47 Ω y 220 Ω, bornas de 6 posiciones",1,3,5,3,5,,tienda de electrónica / AliExpress
+M2 — intermedio,Electrónica,Separadores de latón,"M3 × 5 mm con tornillos, para fijar las placas al panel (16 uds.)",1,2,3,2,3,,AliExpress / ferretería
 M2 — intermedio,Temperatura,NTC 10 kΩ 1 % en vaina,"vaina inox Ø 2 mm + resistencia de precisión 0,1 %",1,2,4,2,4,,tienda de electrónica
 M2 — intermedio,Temperatura,Referencia para calibrar la NTC,"punto de hielo + termómetro clínico digital (±0,1 °C)",1,8,15,8,15,,farmacia
 M2 — intermedio,Temperatura,Módulo Peltier,"20×20×3,6 mm (TEC1-03104, 3,75 V / 4 A, ~7 W)",1,3,8,3,8,con_peltier,tienda online genérica
@@ -21,7 +23,7 @@ M2 — intermedio,Temperatura,Puente H de la Peltier,"DRV8871 o similar, PWM a 2
 M2 — intermedio,Temperatura,Mejillas del prisma,2 chapas de aluminio de 3 mm atornilladas a la placa,2,1.5,3,3.0,6,con_peltier,recorte de chapa
 M2 — intermedio,Temperatura,Pasta térmica,jeringa de 2–4 g,1,2,5,2,5,,tienda de informática
 M2 — intermedio,Mecánica,Placa base,"aluminio 80×40×6 mm con pocillo Ø 18 y taladro Ø 2,2 (anodizado o pintado opcional)",1,4,10,4,10,,recorte de chapa / ferretería
-M2 — intermedio,Alimentación,Fuente de alimentación,12 V 2–3 A (enchufe) + regulador de 5 V,1,7,12,7,12,con_peltier,tienda online genérica
+M2 — intermedio,Alimentación,Fuente de alimentación,"adaptador de enchufe de 12 V y 2–3 A, conector DC de panel y regulador MP1584 a 5 V",1,7,12,7,12,con_peltier,tienda online genérica
 M2 — intermedio,Alimentación,Cable USB,alimenta el sensor y el láser cuando no hay Peltier,1,2,4,2,4,sin_peltier,tienda online genérica
 M2 — intermedio,Mecánica,"Panel, tacos, tornillería, cables","DM, bridas, tornillos M3, cables Dupont, conectores",1,5,10,5,10,,ferretería / tienda de electrónica
 M2 — intermedio,Calibración,"Báscula de 0,01 g y azúcar",para preparar el patrón de sacarosa (segundo punto de calibración),1,10,18,10,18,,tienda online genérica

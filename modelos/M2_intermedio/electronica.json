@@ -1,0 +1,333 @@
+{
+  "_comentario": "Electrónica del M2: qué hace cada placa, dónde va y cómo se conecta. Lo leen el CAD (m2_cad.py, para colocar las placas y tender los cables), las plantillas, la guía de montaje y la interfaz (pestaña Electrónica). «grupo» es el nombre del componente en el CAD. «x», «y»: posición en el diagrama de bloques (0–100).",
+  "resumen": "El microcontrolador ESP32 es el centro: genera los relojes que hacen funcionar el sensor de línea, digitaliza la señal de cada píxel, lee la temperatura de la placa con la NTC y, con un PID, decide cuánta corriente mandar a la Peltier a través del puente H. También enciende el láser y el motor de vibración y envía cada perfil al ordenador por USB, donde el programa del proyecto encuentra el borde claro/oscuro y lo convierte en °Brix. Todo se alimenta de un adaptador de enchufe de 12 V: la Peltier directamente a través del puente H, y el resto a 5 V a través de un regulador.",
+  "cadena": [
+    "El láser ilumina el prisma; la luz reflejada llega al sensor de línea.",
+    "El ESP32 genera los relojes del sensor (fM, SH e ICG) y cada 10 ms el sensor entrega en serie la carga de sus 3648 píxeles.",
+    "La placa del sensor amplifica esa señal y el ADC del ESP32 la convierte en números (un perfil de 3648 valores).",
+    "El ESP32 promedia 16 perfiles, mientras el motor de vibración mueve la varilla para que el moteado del láser cambie entre uno y otro, y envía el resultado por USB.",
+    "En paralelo, lee la NTC 10 veces por segundo, calcula el PID y ajusta el PWM del puente H: la Peltier calienta o enfría la placa hasta la consigna (20 °C).",
+    "El programa del ordenador (motor ortmk) busca el borde en el perfil, aplica la calibración y la corrección de temperatura y da el °Brix."
+  ],
+  "componentes": [
+    {
+      "id": "ESP32",
+      "grupo": "ESP32",
+      "nombre": "Microcontrolador ESP32 (DevKitC)",
+      "x": 60,
+      "y": 38,
+      "color": "#2b5fa8",
+      "que_hace": "El cerebro del instrumento. Genera los relojes del sensor, digitaliza su salida con el ADC de 12 bits, lee la NTC, ejecuta el PID de la Peltier, enciende el láser y el motor de vibración y se comunica con el ordenador por USB (o por Wi-Fi).",
+      "por_que": "Sin él no hay medida: el sensor de línea no da nada si nadie le marca el ritmo, y la Peltier sin control se pasaría de frío o de calor. Vale igual un STM32F401 «Black Pill», con mejor ADC.",
+      "donde": "En el centro de la franja de electrónica, en la parte baja del panel, sobre cuatro separadores de 5 mm. El conector USB queda en el extremo izquierdo y su cable baja entre el ESP32 y la placa de conexiones hasta el canto del panel.",
+      "alimentacion": "5 V por el pin 5V (del regulador) o por el USB del ordenador; trabaja a 3,3 V internamente.",
+      "pines": [
+        "GPIO25 → fM (reloj maestro del sensor, 2 MHz)",
+        "GPIO26 → SH (fin de exposición)",
+        "GPIO27 → ICG (inicio de lectura)",
+        "GPIO36 (VP) ← salida OS amplificada del sensor",
+        "GPIO34 ← divisor de la NTC",
+        "GPIO18 / GPIO19 → IN1 / IN2 del puente H (PWM a 20 kHz)",
+        "GPIO23 → transistor del láser",
+        "GPIO22 → transistor del motor de vibración",
+        "USB → ordenador"
+      ]
+    },
+    {
+      "id": "Sensor",
+      "nombre": "Sensor de línea TCD1304 y su placa",
+      "x": 100,
+      "y": 5,
+      "color": "#1f7a4a",
+      "que_hace": "Una fila de 3648 píxeles de 8 µm que mide cuánta luz llega a cada punto. Donde la luz se refleja totalmente en el prisma el perfil es alto; más allá del ángulo crítico cae. La placa lleva un amplificador que invierte y adapta la señal OS (de unos 2,5 a 0,6 V) al rango del ADC (0–3,3 V) y los transistores que adaptan los relojes de 3,3 V.",
+      "por_que": "Sustituye a la regla que se lee a ojo en el M1: localiza el borde con una precisión de una fracción de píxel, y eso es lo que baja la incertidumbre de ±1,5 a ±0,1 °Bx.",
+      "donde": "A la derecha del prisma, a 46 mm de su cara de salida, con la ventana mirando al prisma e inclinado según la plantilla. Se sujeta al panel con un taco.",
+      "alimentacion": "5 V (el sensor admite de 3 a 5,5 V).",
+      "pines": [
+        "fM, SH, ICG ← ESP32",
+        "OS → GPIO36 del ESP32",
+        "5V y GND ← regulador"
+      ],
+      "grupos": [
+        "PlacaSensor",
+        "SensorLinea",
+        "SoporteSensor"
+      ]
+    },
+    {
+      "id": "PuenteH",
+      "grupo": "PuenteH",
+      "nombre": "Puente H DRV8871 y filtro LC",
+      "x": 100,
+      "y": 70,
+      "color": "#6a3fa0",
+      "que_hace": "Un interruptor de potencia que el ESP32 abre y cierra 20 000 veces por segundo (PWM) y que puede invertir el sentido de la corriente: en un sentido la Peltier enfría la placa y en el otro la calienta. El filtro LC (bobina y condensador) alisa el PWM para que la Peltier reciba una corriente casi continua, que le sienta mejor.",
+      "por_que": "El ESP32 solo puede dar unos miliamperios y la Peltier necesita hasta 3 A. La Peltier admite como mucho 3,75 V: el firmware limita el PWM al 30 % de los 12 V.",
+      "donde": "En la franja de electrónica, a la derecha del ESP32, lo más cerca posible de la Peltier, cuyos cables suben por el lado derecho de la placa de aluminio.",
+      "alimentacion": "12 V directos de la entrada (VM) y masa común con el ESP32.",
+      "pines": [
+        "IN1, IN2 ← GPIO18, GPIO19",
+        "VM ← 12 V",
+        "OUT1, OUT2 → filtro LC → Peltier (rojo y negro)"
+      ]
+    },
+    {
+      "id": "Peltier",
+      "nombre": "Peltier TEC1-03104 con disipador y ventilador",
+      "x": 100,
+      "y": 38,
+      "color": "#9aa3ad",
+      "que_hace": "Una bomba de calor de estado sólido: al pasar corriente, una cara se enfría y la otra se calienta. La cara de abajo toca la placa de aluminio y la de arriba, el disipador, que el ventilador mantiene cerca de la temperatura ambiente.",
+      "por_que": "El índice de refracción de la muestra cambia con la temperatura (en el agua, unos 0,0001 por grado). Medir siempre a 20 °C evita depender de la corrección ATC; sin Peltier el M2 funciona igual, con ATC (±0,11 °Bx en lugar de ±0,10).",
+      "donde": "Encima de la placa, a la derecha del pocillo y con pasta térmica en las dos caras. El disipador va encima y el ventilador, sobre el disipador.",
+      "alimentacion": "Hasta ±3,6 V y 3 A desde el puente H; el ventilador, a 5 V.",
+      "pines": [
+        "Rojo y negro ← filtro LC del puente H",
+        "Ventilador: rojo a 5 V, negro a GND"
+      ],
+      "grupos": [
+        "Peltier",
+        "Disipador",
+        "Ventilador"
+      ]
+    },
+    {
+      "id": "NTC",
+      "grupo": "NTC",
+      "nombre": "NTC de 10 kΩ calibrada",
+      "x": 33,
+      "y": 5,
+      "color": "#3a3f47",
+      "que_hace": "Una resistencia que baja al subir la temperatura. Con una resistencia fija de 10 kΩ al 0,1 % forma un divisor de tensión que el ESP32 lee y convierte en temperatura. Es el termómetro de la medida y el sensor del PID.",
+      "por_que": "La corrección de temperatura y el control de la Peltier dependen de saber la temperatura de la placa con ±0,1 °C, y por eso se calibra en el punto de hielo y contra un termómetro clínico.",
+      "donde": "Metida en el taladro lateral de la placa con pasta térmica, con la punta a 2 mm del pocillo. El cable baja por el lado derecho de la placa hasta la placa de conexiones.",
+      "alimentacion": "3,3 V del ESP32 a través de la resistencia de 10 kΩ.",
+      "pines": [
+        "Un extremo a 3,3 V a través de 10 kΩ (en la placa de conexiones); el punto medio a GPIO34; el otro extremo a GND"
+      ]
+    },
+    {
+      "id": "Laser",
+      "grupo": "Laser",
+      "nombre": "Módulo láser de 650 nm",
+      "x": 0,
+      "y": 5,
+      "color": "#c0392b",
+      "que_hace": "La fuente de luz. La varilla de vidrio abre su haz en abanico para iluminar la cara de medida con muchos ángulos a la vez.",
+      "por_que": "Es barato y brillante. Su pega es el moteado, el grano de la luz coherente, que el motor de vibración promedia.",
+      "donde": "A la izquierda, sobre su taco inclinado según la plantilla.",
+      "alimentacion": "5 V y unos 30 mA, conmutados por un transistor de la placa de conexiones.",
+      "pines": [
+        "Rojo ← 5 V",
+        "Negro → drenador del transistor Q1 (GPIO23)"
+      ]
+    },
+    {
+      "id": "Vibracion",
+      "grupo": "MotorVibracion",
+      "nombre": "Motor de vibración",
+      "x": 0,
+      "y": 38,
+      "color": "#b08d57",
+      "que_hace": "Un motorcito de móvil con un contrapeso descentrado. Pegado bajo el taco de la varilla, la hace temblar unas micras.",
+      "por_que": "El moteado del láser es un patrón de granos fijo que engaña al buscador del borde. Si cambia entre lectura y lectura, se promedia: sin el motor, la incertidumbre se multiplica por siete. Cuesta 1–2 €.",
+      "donde": "Debajo del taco de la varilla, pegado con epoxi.",
+      "alimentacion": "3 V: 5 V a través de una resistencia de 47 Ω, conmutados por el transistor Q2, con un diodo en paralelo.",
+      "pines": [
+        "Rojo ← 5 V a través de 47 Ω",
+        "Negro → transistor Q2 (GPIO22)"
+      ]
+    },
+    {
+      "id": "Conexiones",
+      "grupo": "PlacaConexiones",
+      "nombre": "Placa de conexiones (baquelita perforada)",
+      "x": 33,
+      "y": 70,
+      "color": "#c9a46a",
+      "que_hace": "Una placa de puntos donde van las piezas pequeñas: la resistencia de 10 kΩ de la NTC, dos transistores MOSFET (Q1 para el láser y Q2 para el motor), el diodo del motor y las bornas donde llegan los cables. Reparte también 5 V y GND.",
+      "por_que": "Los pines del ESP32 no pueden alimentar el láser ni el motor directamente; los transistores hacen de interruptor. Juntar aquí las piezas pequeñas deja el cableado ordenado.",
+      "donde": "A la izquierda del ESP32, en la franja de electrónica.",
+      "alimentacion": "5 V y GND del regulador; 3,3 V del ESP32 para la NTC.",
+      "pines": [
+        "Bornas: 5V, GND, 3V3, NTC, LASER, MOTOR",
+        "Q1 y Q2: AO3400 o 2N7000 (puerta a GPIO23 / GPIO22 con 220 Ω)"
+      ]
+    },
+    {
+      "id": "Regulador",
+      "grupo": "Regulador5V",
+      "nombre": "Regulador de 5 V (MP1584)",
+      "x": 0,
+      "y": 70,
+      "color": "#2a6db5",
+      "que_hace": "Convierte los 12 V de la entrada en 5 V para el ESP32, el sensor, el láser, el ventilador y el motor, con un rendimiento de alrededor del 90 %.",
+      "por_que": "Solo la Peltier usa los 12 V; todo lo demás va a 5 V. Hay que ajustar su potenciómetro a 5,0 V antes de conectar nada.",
+      "donde": "En el extremo izquierdo de la franja de electrónica, junto al conector de entrada.",
+      "alimentacion": "12 V de entrada.",
+      "pines": [
+        "IN+ / IN− ← conector DC de 12 V",
+        "OUT+ / OUT− → bornas 5V / GND de la placa de conexiones"
+      ]
+    },
+    {
+      "id": "Entrada",
+      "grupo": "Entrada12V",
+      "nombre": "Entrada de 12 V (adaptador de enchufe)",
+      "x": 0,
+      "y": 100,
+      "color": "#555b63",
+      "que_hace": "El conector donde se enchufa el adaptador de 12 V y 2–3 A.",
+      "por_que": "La Peltier consume hasta 10 W y el USB del ordenador no llega. Sin Peltier, basta con el USB y esta entrada sobra.",
+      "donde": "En el canto inferior izquierdo del panel.",
+      "alimentacion": "—",
+      "pines": [
+        "+12 V (centro) y GND"
+      ]
+    }
+  ],
+  "conexiones": [
+    {
+      "de": "Entrada",
+      "a": "Regulador",
+      "senal": "12 V",
+      "color": "#d62728",
+      "tipo": "alimentacion",
+      "explicacion": "Entrada de 12 V al regulador."
+    },
+    {
+      "de": "Entrada",
+      "a": "PuenteH",
+      "senal": "12 V",
+      "color": "#d62728",
+      "tipo": "alimentacion",
+      "explicacion": "Los 12 V van directos al puente H, que es el que alimenta la Peltier."
+    },
+    {
+      "de": "Regulador",
+      "a": "Conexiones",
+      "senal": "5 V",
+      "color": "#ff7f0e",
+      "tipo": "alimentacion",
+      "explicacion": "5 V a la placa de conexiones, que los reparte al ESP32, el sensor, el láser, el motor y el ventilador."
+    },
+    {
+      "de": "Conexiones",
+      "a": "ESP32",
+      "senal": "5 V, GND y 3,3 V",
+      "color": "#ff7f0e",
+      "tipo": "alimentacion",
+      "explicacion": "Alimenta el ESP32 por su pin 5V. El ESP32 devuelve 3,3 V para el divisor de la NTC."
+    },
+    {
+      "de": "Conexiones",
+      "a": "Sensor",
+      "senal": "5 V y GND",
+      "color": "#ff7f0e",
+      "tipo": "alimentacion",
+      "explicacion": "Alimentación del sensor y de su amplificador."
+    },
+    {
+      "de": "ESP32",
+      "a": "Sensor",
+      "senal": "fM, SH, ICG",
+      "color": "#ffd700",
+      "tipo": "senal",
+      "explicacion": "Los tres relojes del sensor: fM (2 MHz) marca el ritmo, SH termina cada exposición e ICG inicia la lectura de los 3648 píxeles."
+    },
+    {
+      "de": "Sensor",
+      "a": "ESP32",
+      "senal": "OS (perfil)",
+      "color": "#1f77b4",
+      "tipo": "analogica",
+      "explicacion": "La salida analógica del sensor, amplificada: el ADC del ESP32 lee un valor por píxel."
+    },
+    {
+      "de": "NTC",
+      "a": "Conexiones",
+      "senal": "NTC",
+      "color": "#7f7f7f",
+      "tipo": "analogica",
+      "explicacion": "Los dos hilos de la NTC llegan a la placa de conexiones, donde forman el divisor con la resistencia de 10 kΩ."
+    },
+    {
+      "de": "Conexiones",
+      "a": "ESP32",
+      "senal": "tensión de la NTC",
+      "color": "#7f7f7f",
+      "tipo": "analogica",
+      "explicacion": "El punto medio del divisor va a GPIO34: el ESP32 lo convierte en temperatura con la curva de calibración."
+    },
+    {
+      "de": "ESP32",
+      "a": "PuenteH",
+      "senal": "PWM IN1 / IN2",
+      "color": "#ffd700",
+      "tipo": "senal",
+      "explicacion": "El PID decide el sentido (IN1 o IN2) y la fracción de tiempo encendido (PWM a 20 kHz, como mucho el 30 %)."
+    },
+    {
+      "de": "PuenteH",
+      "a": "Peltier",
+      "senal": "corriente de la Peltier",
+      "color": "#d62728",
+      "tipo": "potencia",
+      "explicacion": "Hasta 3 A, filtrados por la bobina y el condensador. El sentido decide si la placa se enfría o se calienta."
+    },
+    {
+      "de": "Conexiones",
+      "a": "Peltier",
+      "senal": "5 V del ventilador",
+      "color": "#ff7f0e",
+      "tipo": "alimentacion",
+      "explicacion": "El ventilador del disipador va siempre encendido."
+    },
+    {
+      "de": "ESP32",
+      "a": "Conexiones",
+      "senal": "LASER, MOTOR",
+      "color": "#ffd700",
+      "tipo": "senal",
+      "explicacion": "Dos salidas que encienden los transistores Q1 (láser) y Q2 (motor de vibración)."
+    },
+    {
+      "de": "Conexiones",
+      "a": "Laser",
+      "senal": "láser (5 V conmutados)",
+      "color": "#ff7f0e",
+      "tipo": "alimentacion",
+      "explicacion": "El láser se enciende solo mientras se mide."
+    },
+    {
+      "de": "Conexiones",
+      "a": "Vibracion",
+      "senal": "motor (3 V conmutados)",
+      "color": "#ff7f0e",
+      "tipo": "alimentacion",
+      "explicacion": "El motor vibra mientras se acumulan las 16 lecturas."
+    },
+    {
+      "de": "ESP32",
+      "a": "PC",
+      "senal": "USB (perfiles y órdenes)",
+      "color": "#9467bd",
+      "tipo": "datos",
+      "explicacion": "El ESP32 envía cada perfil promediado y la temperatura; el ordenador manda la consigna y cuándo medir."
+    }
+  ],
+  "externos": [
+    {
+      "id": "PC",
+      "nombre": "Ordenador con el programa O_RTMk",
+      "x": 60,
+      "y": 100,
+      "color": "#555b63",
+      "que_hace": "Recibe los perfiles, busca el borde con el motor del proyecto, aplica la calibración y muestra el resultado.",
+      "por_que": "El cálculo fino (modelo del borde, calibración e incertidumbre) es mucho más cómodo en el ordenador que en el microcontrolador.",
+      "donde": "Fuera del panel, unido por el cable USB.",
+      "alimentacion": "—",
+      "pines": []
+    }
+  ]
+}

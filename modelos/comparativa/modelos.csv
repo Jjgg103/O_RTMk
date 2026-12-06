@@ -1,5 +1,5 @@
 modelo,variante,nombre,coste_min,coste_max,coste_tipico,U_brix_k2,nota,dominante,brix_max,horas_min,horas_max
 M1_minimo,,M1 — mínimo,24,44,34,1.5,,lectura a ojo de la regla,85,3,5
-M2_intermedio,con_peltier,M2 completo (detector + Peltier),112,215,164,0.1,consigna 20 °C; peor caso con 28 °C de ambiente,"dispersión supuesta de la muestra (650 → 589 nm), ruido del detector y gradiente térmico",78,10,20
-M2_intermedio,sin_peltier,M2 sin Peltier (detector + NTC calibrada),94,177,136,0.11,medida a la temperatura ambiente (22–28 °C) con ATC; depende más del modelo térmico de la muestra,"dispersión supuesta de la muestra (650 → 589 nm), ruido del detector y gradiente térmico",78,10,20
+M2_intermedio,con_peltier,M2 completo (detector + Peltier),117,223,170,0.1,consigna 20 °C; peor caso con 28 °C de ambiente,"dispersión supuesta de la muestra (650 → 589 nm), ruido del detector y gradiente térmico",78,10,20
+M2_intermedio,sin_peltier,M2 sin Peltier (detector + NTC calibrada),99,185,142,0.11,medida a la temperatura ambiente (22–28 °C) con ATC; depende más del modelo térmico de la muestra,"dispersión supuesta de la muestra (650 → 589 nm), ruido del detector y gradiente térmico",78,10,20
 M3_completo,,M3 — completo,328,941,634,0.02,,"repartido: longitud de onda del filtro, ruido del sensor, calibración y temperatura (5–7·10⁻⁶ cada uno)",95,20,40

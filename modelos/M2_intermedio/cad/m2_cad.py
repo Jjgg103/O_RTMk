@@ -13,8 +13,10 @@
 #   · la placa se mantiene a temperatura constante con un módulo Peltier de 20×20 mm (calienta y
 #     enfría) y un disipador con ventilador, gobernados por un PID que lee una NTC calibrada metida
 #     en un taladro lateral de la placa.
-# La electrónica (microcontrolador, puente H del Peltier, fuente de 12 V) se dibuja como cajas en el
-# panel para tener las dimensiones; no interviene en las cuentas.
+# La electrónica (ESP32, placa del sensor, puente H, regulador, placa de conexiones, entrada de 12 V)
+# se dibuja con sus piezas reconocibles (PCB, chips, conectores, bornas) y los cables tendidos entre
+# los pines según ../electronica.json; no interviene en las cuentas. Cada placa es un «grupo» de
+# piezas (propiedad OrtmkGrupo) y cada cable se llama Cable_NN, con NN el número de la conexión.
 #
 # Coordenadas: X horizontal, Z vertical, plano de incidencia y = 0; la cara de medida del prisma
 # está en Z = 0 (el prisma cuelga por debajo, con el vértice hacia abajo).
@@ -24,13 +26,14 @@ import math
 import os
 
 import FreeCAD as App
-import Part  # noqa: F401  (registra los tipos Part::*)
+import Part
 
 try:
     HERE = os.path.dirname(os.path.abspath(__file__))
 except NameError:
     HERE = App.getUserMacroDir(True)
 PARAMS = os.environ.get("ORTMK_PARAMETROS", os.path.join(HERE, "parametros_m2.json"))
+ELECTRONICA = os.path.join(HERE, "..", "electronica.json")
 OUT = os.environ.get("ORTMK_FCSTD", os.path.join(HERE, "M2_intermedio.FCStd"))
 
 SELLMEIER = {
@@ -132,6 +135,7 @@ COLORES = {
     "termometro": ("#3a3f47", 1.0), "varilla": ("#9ff0d0", 0.55), "laser": ("#c0392b", 1.0),
     "detector": ("#2b2b2b", 1.0), "peltier": ("#eef0f2", 1.0), "disipador": ("#8c96a3", 1.0),
     "electronica": ("#1f7a4a", 1.0), "soporte": ("#c8a06a", 1.0), "panel": ("#e2c79b", 1.0),
+    "mejilla": ("#c3c9d2", 1.0), "cable": ("#d62728", 1.0),
 }
 
 
@@ -140,10 +144,13 @@ def prop(obj, kind, name, value, doc="O_RTMk"):
     setattr(obj, name, value)
 
 
-def tag(obj, rol, material="", descripcion=""):
+def tag(obj, rol, material="", descripcion="", grupo="", color=None):
+    """grupo: componente al que pertenece la pieza (varias piezas forman una placa); por defecto, la propia pieza."""
     prop(obj, "App::PropertyString", "OrtmkRol", rol, "papel de la pieza para el motor")
     prop(obj, "App::PropertyString", "OrtmkMaterial", material, "material (catálogo del motor)")
-    color, alfa = COLORES.get(rol, ("#cccccc", 1.0))
+    prop(obj, "App::PropertyString", "OrtmkGrupo", grupo or obj.Label, "componente al que pertenece")
+    c0, alfa = COLORES.get(rol, ("#cccccc", 1.0))
+    color = color or c0
     prop(obj, "App::PropertyString", "OrtmkColor", color, "color para la interfaz")
     prop(obj, "App::PropertyFloat", "OrtmkAlfa", alfa, "opacidad (0–1) para la interfaz")
     prop(obj, "App::PropertyString", "OrtmkDescripcion", descripcion, "qué es y cómo se fabrica")
@@ -164,6 +171,248 @@ def box(doc, name, x0, y0, z0, lx, ly, lz):
     b.Placement = App.Placement(App.Vector(x0, y0, z0), App.Rotation())
     return b
 
+
+# ---------------------------------------------------------------------------------------------------
+# Electrónica: placas con sus piezas y cables entre pines (ver ../electronica.json).
+# El panel es el plano XZ en y = yp; las placas van paralelas a él sobre separadores y los cables
+# corren por encima de las placas en la franja de electrónica y pegados al panel en la zona óptica.
+
+C_PCB_NEGRA, C_PCB_AZUL, C_PCB_MORADA, C_BAQUELITA = "#1b1f24", "#2a6db5", "#5b2c83", "#c9a46a"
+C_METAL, C_NEGRO, C_BORNA, C_LATON = "#c9ccd1", "#141414", "#2f7fd0", "#b08d57"
+
+
+def solido(doc, nombre, shape, grupo, desc, color, rol="electronica", material="FR4", alfa=1.0):
+    ob = doc.addObject("Part::Feature", nombre)
+    ob.Shape = shape
+    tag(ob, rol, material, desc, grupo=grupo, color=color)
+    ob.OrtmkAlfa = alfa
+    return ob
+
+
+def caja(x, y, z, lx, ly, lz):
+    return Part.makeBox(lx, ly, lz, App.Vector(x, y, z))
+
+
+def cilindro(r, h, base, eje):
+    return Part.makeCylinder(r, h, App.Vector(*base), App.Vector(*eje))
+
+
+def tubo(pts, r):
+    """Cable: un cilindro por tramo (sin esferas en los codos, que a esta escala no se ven y multiplican la malla)."""
+    piezas = []
+    for a, b in zip(pts, pts[1:]):
+        va, vb = App.Vector(*a), App.Vector(*b)
+        dv = vb - va
+        if dv.Length < 1e-6:
+            continue
+        piezas.append(Part.makeCylinder(r, dv.Length, va, dv))
+    return Part.makeCompound(piezas)
+
+
+class Placa:
+    """PCB paralela al panel: esquina inferior izquierda (x0, z0), tamaño w × h, a «s» mm del panel sobre
+    cuatro separadores de latón. Las piezas se ponen encima con coordenadas de la placa."""
+
+    def __init__(self, doc, yp, grupo, nombre, x0, z0, w, h, s, color, desc, grosor=1.6, separadores=True):
+        self.doc, self.grupo, self.x0, self.z0, self.w, self.h = doc, grupo, x0, z0, w, h
+        self.y0 = yp + s
+        self.top = self.y0 + grosor
+        solido(doc, grupo + "_PCB", caja(x0, self.y0, z0, w, grosor, h), grupo, desc, color)
+        if separadores:
+            seps = [cilindro(1.6, s, (x0 + dx, yp, z0 + dz), (0, 1, 0))
+                    for dx in (2.5, w - 2.5) for dz in (2.5, h - 2.5)]
+            solido(doc, grupo + "_Separadores", seps[0].multiFuse(seps[1:]), grupo,
+                   "Separadores de latón M3 de %.0f mm: separan la placa del panel" % s, C_LATON, material="")
+
+    def pieza(self, nombre, u, v, lu, lv, alto, color, desc, base=None, forma=None):
+        y = self.top if base is None else base
+        sh = forma if forma is not None else caja(self.x0 + u, y, self.z0 + v, lu, alto, lv)
+        return solido(self.doc, self.grupo + "_" + nombre, sh, self.grupo, desc, color)
+
+    def p(self, u, v, alto=0.0):
+        """Punto sobre la placa (para los cables)."""
+        return (self.x0 + u, self.top + alto, self.z0 + v)
+
+
+def electronica(doc, P, L, G):
+    yp, x0, x1, z0 = G["yp"], G["x0"], G["x1"], G["z0"]
+    E = json.load(open(ELECTRONICA, encoding="utf-8"))
+    comp = {c["id"]: c for c in E["componentes"]}
+
+    def d(cid, texto):
+        return comp[cid]["nombre"] + ": " + texto
+
+    A = {}  # anclajes de los cables: (x, y, z)
+
+    # --- Entrada de 12 V: conector DC en el canto inferior izquierdo y el cable del adaptador.
+    xj, zj = x0 + 4, z0
+    jack = caja(xj, yp, zj, 9, 11, 14).cut(cilindro(3.0, 9, (xj + 4.5, yp + 5.5, zj), (0, 0, 1)))
+    solido(doc, "Entrada12V_Conector", jack, "Entrada12V", d("Entrada", "conector hembra de 5,5 × 2,1 mm atornillado al panel"),
+           C_NEGRO, material="")
+    solido(doc, "Entrada12V_CableAdaptador", cilindro(1.8, 18, (xj + 4.5, yp + 5.5, zj - 18), (0, 0, 1)), "Entrada12V",
+           d("Entrada", "cable del adaptador de enchufe (12 V, 2–3 A)"), C_NEGRO, rol="cable", material="")
+    A["Entrada"] = (xj + 4.5, yp + 11.6, zj + 10)
+
+    # --- Regulador de 5 V (MP1584, 22 × 17 mm).
+    rg = Placa(doc, yp, "Regulador5V", "Regulador5V", x0 + 14, z0 + 17, 22, 17, 4, C_PCB_AZUL,
+               d("Regulador", "placa del regulador conmutado (12 V → 5 V)"))
+    rg.pieza("Bobina", 7.5, 5, 7, 7, 4.2, "#2a2a2a", d("Regulador", "bobina de 22 µH del convertidor"))
+    rg.pieza("Chip", 3, 11, 3, 2, 1.0, C_NEGRO, d("Regulador", "chip MP1584"))
+    rg.pieza("Potenciometro", 16, 11, 3.5, 3.5, 3.2, "#3c7dd9", d("Regulador", "potenciómetro: ajustar la salida a 5,0 V antes de conectar nada"))
+    A["Regulador.in"] = rg.p(1.5, 8.5, 0.6)
+    A["Regulador.out"] = rg.p(20.5, 8.5, 0.6)
+
+    # --- Placa de conexiones (baquelita perforada, 36 × 28 mm).
+    cx = x0 + 42
+    pc = Placa(doc, yp, "PlacaConexiones", "PlacaConexiones", cx, z0 + 7, 36, 28, 5, C_BAQUELITA,
+               d("Conexiones", "baquelita perforada con las piezas pequeñas"))
+    pc.pieza("Bornas", 3, 20.5, 30, 7.5, 10, C_BORNA, d("Conexiones", "bornas de tornillo: 5V, GND, 3V3, NTC, LASER, MOTOR (de izquierda a derecha)"))
+    pc.pieza("Resistencia", 0, 0, 0, 0, 0, "#d8c39a", d("Conexiones", "resistencia de 10 kΩ al 0,1 %: divisor de la NTC"),
+             forma=cilindro(1.2, 6.5, (cx + 4, pc.top + 1.2, z0 + 7 + 12), (1, 0, 0)))
+    pc.pieza("Q1", 15, 9, 4.5, 3.6, 4.5, C_NEGRO, d("Conexiones", "transistor MOSFET Q1 (2N7000): enciende el láser"))
+    pc.pieza("Q2", 22, 9, 4.5, 3.6, 4.5, C_NEGRO, d("Conexiones", "transistor MOSFET Q2 (2N7000): enciende el motor de vibración"))
+    pc.pieza("Diodo", 0, 0, 0, 0, 0, "#202020", d("Conexiones", "diodo 1N4148 en paralelo con el motor (protege a Q2)"),
+             forma=cilindro(1.0, 4.5, (cx + 29, pc.top + 1.0, z0 + 7 + 6), (1, 0, 0)))
+    pc.pieza("Resistencia47", 0, 0, 0, 0, 0, "#d8c39a", d("Conexiones", "resistencia de 47 Ω: baja los 5 V a unos 3 V para el motor"),
+             forma=cilindro(1.0, 5.0, (cx + 4, pc.top + 1.0, z0 + 7 + 5), (1, 0, 0)))
+    for i, k in enumerate(("5V", "GND", "3V3", "NTC", "LASER", "MOTOR")):
+        A["Conexiones." + k] = pc.p(5.5 + 5 * i, 24.25, 10.6)
+
+    # --- ESP32 DevKitC (55 × 28 mm, PCB negra).
+    ex = x0 + 84
+    es = Placa(doc, yp, "ESP32", "ESP32", ex, z0 + 7, 55, 28, 5, C_PCB_NEGRA,
+               d("ESP32", "placa de desarrollo con regulador de 3,3 V, USB y dos filas de 19 pines"))
+    es.pieza("Modulo", 29.5, 5, 25.5, 18, 0.8, "#1f2d4a", d("ESP32", "módulo WROOM-32: procesador de doble núcleo a 240 MHz, memoria y antena Wi-Fi"))
+    es.pieza("Blindaje", 30, 5.5, 17, 17, 2.4, C_METAL, d("ESP32", "blindaje metálico del procesador"), base=es.top + 0.8)
+    es.pieza("USB", -1.5, 10, 6, 8, 3.0, C_METAL, d("ESP32", "conector micro USB: alimentación y comunicación con el ordenador"))
+    es.pieza("BotonEN", 0.4, 4.0, 3, 3, 1.5, "#d0d0d0", d("ESP32", "botón EN (reinicio)"))
+    es.pieza("BotonBOOT", 0.4, 21.0, 3, 3, 1.5, "#d0d0d0", d("ESP32", "botón BOOT (para cargar el firmware)"))
+    es.pieza("PinesArriba", 3.5, 25, 48.3, 2.5, 8.5, C_NEGRO, d("ESP32", "fila superior de pines con conectores Dupont: 5V, GND, 3V3, GPIO25/26/27 (relojes del sensor), GPIO36 (perfil) y GPIO34 (NTC)"))
+    es.pieza("PinesAbajo", 3.5, 0.5, 48.3, 2.5, 8.5, C_NEGRO, d("ESP32", "fila inferior de pines: GPIO18/19 (puente H), GPIO23 (láser) y GPIO22 (motor)"))
+    for k, uu in (("5V", 5), ("3V3", 8), ("fM", 20), ("OS", 31), ("NTC", 35)):
+        A["ESP32." + k] = es.p(uu, 26.25, 9.1)
+    for k, uu in (("PWM", 42), ("LASER", 12)):
+        A["ESP32." + k] = es.p(uu, 1.75, 9.1)
+    A["ESP32.USB"] = (ex - 1.5, es.top + 1.5, z0 + 7 + 14)
+
+    # --- Puente H: módulo DRV8871 y filtro LC sobre baquelita (37 × 26 mm).
+    hx = x0 + 147
+    hb = Placa(doc, yp, "PuenteH", "PuenteH", hx, z0 + 7, 37, 26, 5, C_BAQUELITA,
+               d("PuenteH", "baquelita con el módulo DRV8871 y el filtro LC de la salida"))
+    yb = hb.top + 2.5
+    hb.pieza("Zocalos", 2, 2, 25, 20, 2.5, C_NEGRO, d("PuenteH", "tiras de pines que sujetan el módulo"))
+    hb.pieza("Modulo", 2, 2, 25, 20, 1.6, C_PCB_MORADA, d("PuenteH", "módulo DRV8871: dos pares de transistores que invierten la corriente (hasta 3,6 A)"), base=yb)
+    hb.pieza("Chip", 12, 12, 5, 4, 1.2, C_NEGRO, d("PuenteH", "chip DRV8871"), base=yb + 1.6)
+    hb.pieza("BornaPotencia", 3, 2.5, 10, 7.5, 10, C_BORNA, d("PuenteH", "borna de entrada: 12 V (VM) y GND"), base=yb + 1.6)
+    hb.pieza("BornaSalida", 15, 2.5, 10, 7.5, 10, C_BORNA, d("PuenteH", "borna de salida OUT1/OUT2 hacia el filtro"), base=yb + 1.6)
+    hb.pieza("PinesIN", 6, 19.5, 12.7, 2.5, 8.5, C_NEGRO, d("PuenteH", "pines IN1 e IN2 (PWM del ESP32) y GND"), base=yb + 1.6)
+    hb.pieza("Bobina", 0, 0, 0, 0, 0, "#2a2a2a", d("PuenteH", "bobina de 47 µH del filtro LC: alisa el PWM"),
+             forma=cilindro(4.5, 5.5, (hx + 32, hb.top, z0 + 7 + 19), (0, 1, 0)))
+    hb.pieza("Condensador", 0, 0, 0, 0, 0, "#1d3f8f", d("PuenteH", "condensador de 470 µF del filtro LC"),
+             forma=cilindro(3.15, 11.0, (hx + 32, hb.top, z0 + 7 + 7), (0, 1, 0)))
+    A["PuenteH.VM"] = hb.p(8, 6.25, 2.5 + 1.6 + 10.6)
+    A["PuenteH.IN"] = hb.p(12, 20.75, 2.5 + 1.6 + 9.1)
+    A["PuenteH.OUT"] = hb.p(32, 19, 6.1)
+
+    # --- Placa del sensor: amplificador y conector en la cara trasera (la que no mira al prisma).
+    o, u, zl, sgn, th = G["o"], G["u"], G["zl"], G["sgn"], G["th"]
+    Ls = L["sensor_len"]
+    rot = rot_y_for(u)
+
+    def capa(nombre, a0, la, y0, wy, p0, grosor, color, desc):
+        start = App.Vector(o[0] + u[0] * a0, y0, o[1] + u[1] * a0) + zl * (sgn * p0)
+        base = start if sgn > 0 else start - zl * grosor
+        sh = Part.makeBox(la, wy, grosor)
+        sh.Placement = App.Placement(base, rot)
+        return solido(doc, nombre, sh, "PlacaSensor", d("Sensor", desc), color)
+
+    fondo = th + 0.3 + 1.6
+    e_lo, e_hi = -11.0, Ls + 11.0
+    lo_end = e_lo if (o[1] + u[1] * e_lo) < (o[1] + u[1] * e_hi) else e_hi - 10.0
+    capa("PlacaSensor_Conector", lo_end + 2, 8, -7.0, 6.0, fondo, 8.5, C_NEGRO, "conector de 6 pines: 5V, GND, fM, SH, ICG y OS")
+    mid = Ls / 2 + (8 if lo_end > 0 else -8)
+    capa("PlacaSensor_Amplificador", mid - 3, 6, 2.0, 5.0, fondo, 1.5, C_NEGRO, "amplificador operacional: adapta la salida OS al ADC")
+    capa("PlacaSensor_Transistores", mid + 5, 6, 2.0, 5.0, fondo, 1.2, C_NEGRO, "inversores 74HC04: adaptan los relojes de 3,3 V al sensor")
+    ac = lo_end + 6
+    pa = App.Vector(o[0] + u[0] * ac, 0, o[1] + u[1] * ac) + zl * (sgn * (fondo + 9.1))
+    A["Sensor"] = (pa.x, -4.0, pa.z)
+
+    # --- Ventilador sobre el disipador.
+    xs, ld, hv = G["xp"] + G["lp"] / 2 - G["ld"] / 2, G["ld"], P.get("alto_ventilador", 7.0)
+    zv = G["e"] + G["ep"] + G["hd"]
+    marco = caja(xs, -ld / 2, zv, ld, ld, hv).cut(cilindro(ld / 2 - 1.2, hv, (xs + ld / 2, 0, zv), (0, 0, 1)))
+    solido(doc, "Ventilador_Marco", marco, "Ventilador", d("Peltier", "ventilador de 25 mm a 5 V: siempre encendido"), "#202226", material="")
+    solido(doc, "Ventilador_Rotor", cilindro(5.0, hv - 1, (xs + ld / 2, 0, zv + 0.5), (0, 0, 1)), "Ventilador",
+           d("Peltier", "rotor del ventilador"), "#3a3d42", material="")
+    A["Ventilador"] = (xs + ld + 0.7, -6.0, zv + hv / 2)
+
+    # --- Motor de vibración, pegado bajo el taco de la varilla.
+    rc = G["rod"]
+    zm = rc[1] - 3 - 2.0
+    solido(doc, "MotorVibracion_Cuerpo", cilindro(2.0, 8.0, (rc[0] - 8, -16.0, zm), (1, 0, 0)), "MotorVibracion",
+           d("Vibracion", "motor de 3 V con contrapeso descentrado, pegado con epoxi bajo el taco de la varilla"), C_METAL, material="")
+    solido(doc, "MotorVibracion_Contrapeso", cilindro(1.6, 2.0, (rc[0] + 0.3, -16.0, zm), (1, 0, 0)), "MotorVibracion",
+           d("Vibracion", "contrapeso descentrado"), C_LATON, material="")
+    A["Vibracion"] = (rc[0] - 8.7, -16.0, zm)
+
+    # --- Cables.
+    ylo = lambda k: yp + 0.9 + 1.25 * (k % 3)     # pegados al panel (zona óptica)
+    yhi = lambda k: yp + 23.0 + 0.9 * k           # por encima de las placas (franja de electrónica)
+    zc = lambda k: z0 + 52.0 + 0.95 * k           # canal horizontal entre la electrónica y la óptica
+    bk = G["back"]
+    bu = L["beam"]
+    laser_fin = (bk[0] - bu[0] * 0.7, 0.0, bk[1] - bu[1] * 0.7)
+
+    def franja(a, b, k):
+        return [a, (a[0], yhi(k), a[2]), (a[0], yhi(k), zc(k)), (b[0], yhi(k), zc(k)), (b[0], yhi(k), b[2]), b]
+
+    def arriba(a, xr, cola, k):
+        """De un pin de la franja a la zona óptica: sube sobre las placas, va al canal, baja al panel,
+        corre hasta x = xr y sigue la cola (lista de puntos) hasta el destino."""
+        y0 = ylo(k)
+        return [a, (a[0], yhi(k), a[2]), (a[0], yhi(k), zc(k)), (a[0], y0, zc(k)), (xr, y0, zc(k))] + \
+            [(xr, y0, cola[0][2])] + cola
+
+    def sensor(k, dy):
+        sx, sy, sz = A["Sensor"]
+        xr = 67.0 + 1.5 * (k % 3)
+        return [(xr, ylo(k), sz), (xr, sy + dy, sz), (sx, sy + dy, sz)]
+
+    ntc_cola = [(44.0, ylo(7), G["e"] / 2), (44.0, 0.0, G["e"] / 2), (G["tip_x"] + P["longitud_sonda"] + 0.7, 0.0, G["e"] / 2)]
+    zpel = G["e"] + G["ep"] / 2
+    pel_cola = [(46.0, ylo(10), zpel), (46.0, -5.0, zpel), (G["xp"] + G["lp"] + 0.7, -5.0, zpel)]
+    ven = A["Ventilador"]
+    ven_cola = [(48.0, ylo(11), ven[2]), (48.0, ven[1], ven[2]), ven]
+    las_cola = [(laser_fin[0], ylo(13), laser_fin[2]), laser_fin]
+    mot = A["Vibracion"]
+    mot_cola = [(mot[0] - 2.0, ylo(14), mot[2]), (mot[0] - 2.0, mot[1], mot[2]), mot]
+    usb = A["ESP32.USB"]
+
+    rutas = {
+        1: franja(A["Entrada"], A["Regulador.in"], 0),
+        2: franja(A["Entrada"], A["PuenteH.VM"], 1),
+        3: franja(A["Regulador.out"], A["Conexiones.5V"], 2),
+        4: franja(A["Conexiones.GND"], A["ESP32.5V"], 3),
+        5: arriba(A["Conexiones.3V3"], 67.0 + 1.5 * (4 % 3), sensor(4, 1.4), 4),
+        6: arriba(A["ESP32.fM"], 67.0 + 1.5 * (5 % 3), sensor(5, 0.0), 5),
+        7: arriba(A["ESP32.OS"], 67.0 + 1.5 * (6 % 3), sensor(6, -1.4), 6),
+        8: arriba(A["Conexiones.NTC"], 44.0, ntc_cola, 7),
+        9: franja(A["Conexiones.NTC"], A["ESP32.NTC"], 8),
+        10: franja(A["ESP32.PWM"], A["PuenteH.IN"], 9),
+        11: arriba(A["PuenteH.OUT"], 46.0, pel_cola, 10),
+        12: arriba(A["Conexiones.5V"], 48.0, ven_cola, 11),
+        13: franja(A["ESP32.LASER"], A["Conexiones.LASER"], 12),
+        14: arriba(A["Conexiones.LASER"], laser_fin[0], las_cola, 13),
+        15: arriba(A["Conexiones.MOTOR"], mot[0] - 2.0, mot_cola, 14),
+        16: [usb, (usb[0] - 3.5, usb[1], usb[2]), (usb[0] - 3.5, usb[1], z0 - 16.0)],
+    }
+    for i, cx_ in enumerate(E["conexiones"], start=1):
+        pts = rutas[i]
+        r = 0.9 if cx_["tipo"] in ("potencia", "datos") else 0.6
+        de = comp.get(cx_["de"], {}).get("nombre", cx_["de"])
+        a_ = comp.get(cx_["a"], {}).get("nombre", "el ordenador" if cx_["a"] == "PC" else cx_["a"])
+        solido(doc, "Cable_%02d" % i, tubo(pts, r), "Cables", "Cable %d — %s: de %s a %s. %s" % (i, cx_["senal"], de, a_, cx_["explicacion"]),
+               cx_["color"], rol="cable", material="")
 
 def build(P):
     doc = App.newDocument("M2_intermedio")
@@ -330,7 +579,7 @@ def build(P):
     # Panel de montaje y soportes.
     esp = P["espesor_panel"]
     pts = [L["aperture"], back, o, (o[0] + u[0] * L["sensor_len"], o[1] + u[1] * L["sensor_len"]),
-           (-P["ancho_placa"] / 2, 0), (P["ancho_placa"] / 2, e + ep + hd)]
+           (-P["ancho_placa"] / 2, 0), (P["ancho_placa"] / 2, e + ep + hd + P.get("alto_ventilador", 7.0))]
     x0 = math.floor(min(p[0] for p in pts) - 20)
     x1 = math.ceil(max(p[0] for p in pts) + 25)
     z0 = math.floor(min(p[1] for p in pts) - 70)  # deja sitio a la electrónica debajo
@@ -343,8 +592,24 @@ def build(P):
         tag(t, "soporte", "madera_MDF", desc)
         return t
 
-    taco("TacoPrisma", -3, 3, -12, -4, -P["prof_prisma"] / 2,
-         "Taco de 6×8 mm: separa el prisma del panel; se pega a la cara triangular trasera (no óptica)")
+    em = P.get("espesor_mejilla", 3.0)
+    taco("TacoPrisma", -3, 3, -12, -4, -P["prof_prisma"] / 2 - em,
+         "Taco de 6×8 mm: separa el prisma (con su mejilla trasera) del panel; se pega a la mejilla")
+
+    # Mejillas: chapas de aluminio con la forma de las caras triangulares del prisma (no ópticas), con
+    # una pestaña que se atornilla bajo la placa. Hacen que el prisma siga la temperatura de la placa.
+    a = P["lado_prisma"]
+    hgt = a * math.sqrt(3) / 2
+    for nombre, y0, desc in (("MejillaDelantera", P["prof_prisma"] / 2, "delantera"), ("MejillaTrasera", -P["prof_prisma"] / 2 - em, "trasera")):
+        tri = Part.makePolygon([App.Vector(-a / 2, y0, 0), App.Vector(a / 2, y0, 0), App.Vector(0, y0, -hgt), App.Vector(-a / 2, y0, 0)])
+        wm = P.get("ancho_mejilla", 16.0)  # deja libres los tacos de la varilla y del prisma
+        sol = Part.Face(tri).extrude(App.Vector(0, em, 0)).common(Part.makeBox(wm, em, hgt, App.Vector(-wm / 2, y0, -hgt)))
+        ya, yb2 = (y0, P["prof_placa"] / 2) if y0 > 0 else (-P["prof_placa"] / 2, y0 + em)
+        sol = sol.fuse(Part.makeBox(wm, yb2 - ya, 3.0, App.Vector(-wm / 2, ya, -3.0))).removeSplitter()
+        m = doc.addObject("Part::Feature", nombre)
+        m.Shape = sol
+        tag(m, "mejilla", "aluminio", "Mejilla %s: chapa de aluminio de %.0f mm recortada de la cara triangular del prisma y una pestaña"
+            " que se atornilla (2 × M2,5) bajo la placa; pasta térmica contra el prisma" % (desc, em), grupo="Mejillas")
     rc = L["rod"]
     taco("TacoVarilla", rc[0] - 3, rc[0] + 3, rc[1] - 3, rc[1] + 3, -P["prof_prisma"] / 2,
          "Taco de 6×6 mm donde se pega el extremo trasero de la varilla")
@@ -356,15 +621,8 @@ def build(P):
     sl.Placement = App.Placement(App.Vector(start[0], y_panel, start[1]), rot_y_for(bu))
     tag(sl, "soporte", "madera_MDF", "Taco de 30×12 mm inclinado como el haz: el módulo láser se apoya delante y se sujeta con dos bridas")
 
-    # Electrónica bajo el prisma, en el panel (cajas con el tamaño real de los módulos).
-    yb = y_panel
-    ez = z0 + 8
-    esp32 = box(doc, "Microcontrolador", x0 + 10, yb, ez, 52.0, 6.0, 28.0)
-    tag(esp32, "electronica", "FR4", "Placa ESP32 (o STM32 «Blue Pill»): lee el sensor y la NTC, ejecuta el PID y envía el perfil por USB/Wi-Fi")
-    hb = box(doc, "PuenteH", x0 + 70, yb, ez, 40.0, 12.0, 30.0)
-    tag(hb, "electronica", "FR4", "Puente H para la Peltier (p. ej. módulo DRV8871/BTS7960, PWM a 20 kHz con filtro LC): invierte la corriente para enfriar")
-    psu = box(doc, "Fuente12V", x0 + 118, yb, ez, 60.0, 30.0, 35.0)
-    tag(psu, "electronica", "", "Fuente de 12 V y 3 A (adaptador de enchufe) con regulador de 5 V para láser, sensor y ventilador")
+    electronica(doc, P, L, dict(yp=y_panel, x0=x0, x1=x1, z0=z0, back=back, o=o, u=u, zl=zl, sgn=sgn, th=th,
+                                tip_x=tip_x, e=e, ep=ep, hd=hd, xp=xp, lp=lp, ld=ld, rod=L["rod"]))
 
     for name in ("PlacaBruta", "Pozo", "Taladro", "PlacaConPozo"):
         ob = doc.getObject(name)
@@ -382,19 +640,30 @@ def build(P):
     return doc
 
 
+def fallo(msg):
+    App.Console.PrintError(msg + "\n")
+    print(msg, flush=True)
+    raise SystemExit(msg)
+
+
 def main():
     with open(PARAMS, encoding="utf-8") as f:
         P = json.load(f)
     doc = build(P)
     bad = [ob.Name for ob in doc.Objects if hasattr(ob, "Shape") and ob.TypeId.startswith("Part::") and (ob.Shape.isNull() or not ob.Shape.isValid())]
     if bad:
-        raise SystemExit("M2: piezas no válidas: %s" % bad)
+        fallo("M2: piezas no válidas: %s" % bad)
     roles = [ob for ob in doc.Objects if getattr(ob, "OrtmkRol", "")]
+    libres = {"cable", "electronica"}
     for i, a in enumerate(roles):
         for b in roles[i + 1:]:
+            if a.OrtmkRol == "cable" and b.OrtmkRol in libres or b.OrtmkRol == "cable" and a.OrtmkRol in libres:
+                continue
+            if not a.Shape.BoundBox.intersect(b.Shape.BoundBox):
+                continue
             v = a.Shape.common(b.Shape).Volume
             if v > 1e-3:
-                raise SystemExit("M2: %s y %s se solapan (%.3f mm³)" % (a.Label, b.Label, v))
+                fallo("M2: %s y %s se solapan (%.3f mm³)" % (a.Label, b.Label, v))
     doc.saveAs(OUT)
     if App.GuiUp:
         import ImportGui

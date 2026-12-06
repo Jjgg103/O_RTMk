@@ -25,8 +25,8 @@ Sin la Peltier, midiendo a la temperatura ambiente con ATC, queda en ±0,11 °Bx
 
 | Versión | Coste estimado |
 |---|---|
-| Completa (detector + Peltier) | 112–215 € (típico 164 €) |
-| Sin Peltier | 94–177 € (típico 136 €) |
+| Completa (detector + Peltier) | 117–223 € (típico 170 €) |
+| Sin Peltier | 99–185 € (típico 142 €) |
 
 ## Archivos
 
@@ -48,5 +48,13 @@ $B termico --diseno $D --escenario modelos/M2_intermedio/escenario_m2.json [--si
 ```
 
 Documento: `docs/m2_intermedio.pdf` (figuras con `docs/figuras/generar_figuras_m2.py`, que también
-escribe la tabla de materiales del PDF desde `costes.json`). El M2 es un estudio de coste: no tiene
-guía de montaje, plantillas ni firmware.
+escribe las tablas de materiales, electrónica y cables desde `costes.json` y `electronica.json`).
+
+- `electronica.json`: qué hace cada placa, dónde va, sus pines y los 16 cables. Lo leen el CAD
+  (que construye las placas con sus piezas y los cables con su recorrido) y la interfaz (pestaña
+  Electrónica: diagrama de bloques y 3D con la placa o el cable resaltados).
+- `montaje.json`: guía de montaje en 18 pasos (pestaña Montaje de la interfaz).
+- `fabricacion/plantillas_m2.pdf` (`generar_plantillas_m2.py`): panel 1:1 con placas y cables,
+  taladrado de la placa y de las mejillas, tabla de cableado.
+
+Es un estudio de coste: no tiene firmware.

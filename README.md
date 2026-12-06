@@ -16,8 +16,9 @@ medida, nD20 compensado (ATC) y °Brix (ICUMSA).
 | `cad/`    | Macro de FreeCAD que construye el conjunto óptico (prisma, lente, sensor, LED, rayos) a partir de la geometría que exporta el motor; `O_RTMk.FCStd` y `O_RTMk.step` | FreeCAD 1.1 |
 | `docs/`   | `modelo_fisico.pdf` (fundamentos y verificación), `guia_tecnica.pdf` (uso, formatos, CAD, arquitectura), `figuras/` | pdfLaTeX |
 | `modelos/M1_minimo/` | Modelo casero mínimo: CAD paramétrico, `diseno.json`, documentación | FreeCAD 1.1, pdfLaTeX |
-| `modelos/M2_intermedio/` | Modelo intermedio (sensor de línea + Peltier): CAD, `diseno.json`, escenario térmico | FreeCAD 1.1 |
-| `modelos/comun/` | Exportador CAD → `diseno.json`, común a los modelos | FreeCAD 1.1 |
+| `modelos/M2_intermedio/` | Modelo intermedio (sensor de línea + Peltier): CAD con la electrónica y los cables, `diseno.json`, `electronica.json`, montaje, plantillas, escenario térmico, PDF | FreeCAD 1.1, pdfLaTeX |
+| `modelos/M3_completo/` | Instrumento de referencia: CAD (óptica de `ortmk geometria`, montura termostatada, electrónica), `electronica.json`, costes | FreeCAD 1.1 |
+| `modelos/comun/` | Exportador CAD → `diseno.json` y utilidades de CAD (`cad_comun.py`), comunes a los modelos | FreeCAD 1.1 |
 | `modelos/*/costes.json`, `modelos/comparativa_costes.py` | Lista de materiales con precios de cada modelo y comparativa de coste y prestaciones | Python 3 |
 | `interfaz/` | Interfaz gráfica que toma el diseño del CAD y muestra lo que calcula el motor (óptica, calor, medida) | .NET 8, Avalonia 11 |
 
@@ -26,8 +27,8 @@ medida, nD20 compensado (ATC) y °Brix (ICUMSA).
 | Modelo | Qué es | Estado |
 |---|---|---|
 | **M1 — mínimo** (24–44 €, ±1,5 °Bx) | Puntero láser 650 nm + varilla de vidrio (abanico) + prisma N-BK7 + muestra en un pocillo de una placa de aluminio + regla en una pantalla. Sin control de temperatura: termómetro de sonda ±1 °C y ATC | hecho |
-| **M2 — intermedio** (94–215 €, ±0,10 °Bx) | La óptica del M1 con un sensor de línea TCD1304 en lugar de la regla, NTC calibrada y, en la versión completa, Peltier + PID | CAD, motor y costes |
-| M3 — completo (328–941 €, ±0,02 °Bx) | El diseño de referencia descrito arriba (TCD1304, LED 589 nm, N-SF11, termostatado) | motor y costes |
+| **M2 — intermedio** (99–223 €, ±0,10 °Bx) | La óptica del M1 con un sensor de línea TCD1304 en lugar de la regla, NTC calibrada y, en la versión completa, Peltier + PID | CAD, motor, electrónica, montaje, plantillas, costes y PDF |
+| M3 — completo (328–941 €, ±0,02 °Bx) | El diseño de referencia descrito arriba (TCD1304, LED 589 nm, N-SF11, termostatado) | CAD, electrónica, motor (incertidumbre) y costes |
 
 Los modelos son, por ahora, un **estudio de coste**: cuánto cuesta fabricar cada uno y qué se gana.
 `python3 modelos/comparativa_costes.py --md --csv` suma las listas de materiales y escribe
@@ -36,8 +37,8 @@ Los modelos son, por ahora, un **estudio de coste**: cuánto cuesta fabricar cad
 | Modelo | Coste (€) | Típico (€) | U(k=2) °Bx | Montaje (h) |
 |---|---|---|---|---|
 | M1 — mínimo | 24–44 | 34 | ±1,50 | 3–5 |
-| M2 completo (detector + Peltier) | 112–215 | 164 | ±0,10 | 10–20 |
-| M2 sin Peltier (detector + NTC calibrada) | 94–177 | 136 | ±0,11 | 10–20 |
+| M2 completo (detector + Peltier) | 117–223 | 170 | ±0,10 | 10–20 |
+| M2 sin Peltier (detector + NTC calibrada) | 99–185 | 142 | ±0,11 | 10–20 |
 | M3 — completo | 328–941 | 634 | ±0,02 | 20–40 |
 
 Son precios estimados (2026-12, con IVA y sin envío) de tiendas online y catálogos, no presupuestos
