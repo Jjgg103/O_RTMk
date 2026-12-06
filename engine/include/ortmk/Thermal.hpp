@@ -61,6 +61,19 @@ struct ThermalScenario {
     std::map<std::string, double> contact_resistance;   // "base|prisma" → m²K/W
     std::map<std::string, std::string> material_override;  // rol → material
     std::vector<HeatSource> sources;
+    // Mejillas: piezas metálicas que abrazan las caras ±y de una pieza («prisma») y están unidas a otra
+    // («base»). Esas caras dejan de perder calor al aire y se acoplan con la temperatura media de la otra
+    // pieza; las mejillas pierden calor al aire con su propia área (a cargo de la pieza a la que van unidas).
+    std::map<std::string, std::string> clamps;      // rol abrazado → rol al que van unidas
+    double clamp_contact_m2K_W = 1e-4;              // pasta térmica entre mejilla y cara
+    double clamp_area_mm2 = 0;                      // área al aire de las mejillas (0 ⇒ 4 × área de la sección)
+    double clamp_emissivity = 0.8;                  // aluminio anodizado
+    // Puentes 3D: si una pieza aparece en la sección partida en varias regiones (placa con el pocillo
+    // pasante), en 3D el material rodea el hueco y las une. Se acoplan sus temperaturas medias con
+    // G = k·h·(Y − g)/(π·g/2): h solape en z, Y extensión en y de la pieza, g hueco entre regiones.
+    bool bridges_3d = true;
+    bool control = true;          // si el diseño tiene control (Peltier/resistencia), activar su PID
+    double control_from_s = 0.0;  // el PID arranca en este instante
     std::string thermometer_location = "cad";  // "cad" (posición del CAD) o "muestra"
     double thermometer_offset_C = 0.0;
 
@@ -101,6 +114,11 @@ struct ThermalResult {
     double t_brix_ok = -1;          // a partir de aquí |error| < 0,1 °Bx de forma permanente
     double contact_zone_x0 = 0, contact_zone_x1 = 0;
     double laser_W_into_sample = 0;
+    // Control: potencia del actuador (W, > 0 hacia la placa) y su resumen.
+    std::vector<double> control_W, control_elec_W;       // calor hacia la placa y potencia eléctrica
+    double control_peak_W = 0, control_mean_last_W = 0;   // máximo |P| y media en el último 20 %
+    double control_elec_peak_W = 0;
+    double T_contact_spread_last = 0;                      // máx − mín de T contacto en el último 20 %
     ThermalScenario scenario;
     json::Value toJson(bool include_snapshots = true) const;
 };

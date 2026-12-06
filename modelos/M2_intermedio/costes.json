@@ -1,0 +1,257 @@
+{
+  "modelo": "M2_intermedio",
+  "nombre": "M2 — intermedio",
+  "resumen": "Óptica del M1 con un sensor de línea TCD1304 en lugar de la pantalla, NTC calibrada y, en la versión completa, placa estabilizada con Peltier + PID.",
+  "moneda": "EUR",
+  "fecha_precios": "2026-12",
+  "variantes": {
+    "con_peltier": {
+      "nombre": "M2 completo (detector + Peltier)",
+      "U_brix_k2": 0.1,
+      "nota": "consigna 20 °C; peor caso con 28 °C de ambiente"
+    },
+    "sin_peltier": {
+      "nombre": "M2 sin Peltier (detector + NTC calibrada)",
+      "U_brix_k2": 0.11,
+      "nota": "medida a la temperatura ambiente (22–28 °C) con ATC; depende más del modelo térmico de la muestra"
+    }
+  },
+  "prestaciones": {
+    "U_brix_k2": 0.1,
+    "rango_n": [
+      1.3233,
+      1.4841
+    ],
+    "rango_brix": [
+      0,
+      78
+    ],
+    "dominante": "dispersión supuesta de la muestra (650 → 589 nm), ruido del detector y gradiente térmico",
+    "origen": "ortmk incertidumbre --diseno modelos/M2_intermedio/diseno.json --muestra sacarosa:20 --T 20 --gradiente 0.7"
+  },
+  "horas_montaje": [
+    10,
+    20
+  ],
+  "partidas": [
+    {
+      "grupo": "Óptica",
+      "pieza": "Módulo láser",
+      "especificacion": "650 nm, 1 mW (clase 2), Ø 12 mm, 5 V",
+      "cantidad": 1,
+      "precio_min": 2,
+      "precio_max": 5,
+      "proveedor": "tienda online genérica"
+    },
+    {
+      "grupo": "Óptica",
+      "pieza": "Prisma equilátero",
+      "especificacion": "BK7, 25 mm de lado y 25 mm de largo",
+      "cantidad": 1,
+      "precio_min": 8,
+      "precio_max": 15,
+      "proveedor": "tienda online genérica (de catálogo óptico: 80–120 €)"
+    },
+    {
+      "grupo": "Óptica",
+      "pieza": "Varilla de vidrio",
+      "especificacion": "Ø 4 mm",
+      "cantidad": 1,
+      "precio_min": 1,
+      "precio_max": 1,
+      "proveedor": "material de laboratorio"
+    },
+    {
+      "grupo": "Óptica",
+      "pieza": "Motor de vibración",
+      "especificacion": "motor de móvil de 3 V con su resistencia; mueve la varilla para promediar el moteado",
+      "cantidad": 1,
+      "precio_min": 1,
+      "precio_max": 2,
+      "proveedor": "tienda de electrónica"
+    },
+    {
+      "grupo": "Detección",
+      "pieza": "Sensor de línea TCD1304DG",
+      "especificacion": "3648 píxeles de 8×200 µm (chip suelto)",
+      "cantidad": 1,
+      "precio_min": 35,
+      "precio_max": 60,
+      "proveedor": "LCSC / DigiKey (módulo USB montado: 110–150 €)"
+    },
+    {
+      "grupo": "Detección",
+      "pieza": "PCB del driver del sensor",
+      "especificacion": "placa fabricada (5 uds.) + amplificador, transistores, pasivos",
+      "cantidad": 1,
+      "precio_min": 10,
+      "precio_max": 18,
+      "proveedor": "fabricante de PCB + tienda de componentes"
+    },
+    {
+      "grupo": "Electrónica",
+      "pieza": "Microcontrolador",
+      "especificacion": "STM32F401 «Black Pill» o ESP32 (ADC de 12 bits, USB)",
+      "cantidad": 1,
+      "precio_min": 4,
+      "precio_max": 10,
+      "proveedor": "tienda online genérica"
+    },
+    {
+      "grupo": "Temperatura",
+      "pieza": "NTC 10 kΩ 1 % en vaina",
+      "especificacion": "vaina inox Ø 2 mm + resistencia de precisión 0,1 %",
+      "cantidad": 1,
+      "precio_min": 2,
+      "precio_max": 4,
+      "proveedor": "tienda de electrónica"
+    },
+    {
+      "grupo": "Temperatura",
+      "pieza": "Referencia para calibrar la NTC",
+      "especificacion": "punto de hielo + termómetro clínico digital (±0,1 °C)",
+      "cantidad": 1,
+      "precio_min": 8,
+      "precio_max": 15,
+      "proveedor": "farmacia"
+    },
+    {
+      "grupo": "Temperatura",
+      "pieza": "Módulo Peltier",
+      "especificacion": "20×20×3,6 mm (TEC1-03104, 3,75 V / 4 A, ~7 W)",
+      "cantidad": 1,
+      "precio_min": 3,
+      "precio_max": 8,
+      "proveedor": "tienda online genérica",
+      "solo_variante": "con_peltier"
+    },
+    {
+      "grupo": "Temperatura",
+      "pieza": "Disipador + ventilador",
+      "especificacion": "aletas 25×25×15 mm + ventilador 25 mm 5 V",
+      "cantidad": 1,
+      "precio_min": 4,
+      "precio_max": 8,
+      "proveedor": "tienda online genérica",
+      "solo_variante": "con_peltier"
+    },
+    {
+      "grupo": "Temperatura",
+      "pieza": "Puente H de la Peltier",
+      "especificacion": "DRV8871 o similar, PWM a 20 kHz + filtro LC",
+      "cantidad": 1,
+      "precio_min": 3,
+      "precio_max": 8,
+      "proveedor": "tienda online genérica",
+      "solo_variante": "con_peltier"
+    },
+    {
+      "grupo": "Temperatura",
+      "pieza": "Mejillas del prisma",
+      "especificacion": "2 chapas de aluminio de 3 mm atornilladas a la placa",
+      "cantidad": 2,
+      "precio_min": 1.5,
+      "precio_max": 3,
+      "proveedor": "recorte de chapa",
+      "solo_variante": "con_peltier"
+    },
+    {
+      "grupo": "Temperatura",
+      "pieza": "Pasta térmica",
+      "especificacion": "jeringa de 2–4 g",
+      "cantidad": 1,
+      "precio_min": 2,
+      "precio_max": 5,
+      "proveedor": "tienda de informática"
+    },
+    {
+      "grupo": "Mecánica",
+      "pieza": "Placa base",
+      "especificacion": "aluminio 80×40×6 mm con pocillo Ø 18 y taladro Ø 2,2 (anodizado o pintado opcional)",
+      "cantidad": 1,
+      "precio_min": 4,
+      "precio_max": 10,
+      "proveedor": "recorte de chapa / ferretería"
+    },
+    {
+      "grupo": "Alimentación",
+      "pieza": "Fuente de alimentación",
+      "especificacion": "12 V 2–3 A (enchufe) + regulador de 5 V",
+      "cantidad": 1,
+      "precio_min": 7,
+      "precio_max": 12,
+      "proveedor": "tienda online genérica",
+      "solo_variante": "con_peltier"
+    },
+    {
+      "grupo": "Alimentación",
+      "pieza": "Cable USB",
+      "especificacion": "alimenta el sensor y el láser cuando no hay Peltier",
+      "cantidad": 1,
+      "precio_min": 2,
+      "precio_max": 4,
+      "proveedor": "tienda online genérica",
+      "solo_variante": "sin_peltier"
+    },
+    {
+      "grupo": "Mecánica",
+      "pieza": "Panel, tacos, tornillería, cables",
+      "especificacion": "DM, bridas, tornillos M3, cables Dupont, conectores",
+      "cantidad": 1,
+      "precio_min": 5,
+      "precio_max": 10,
+      "proveedor": "ferretería / tienda de electrónica"
+    },
+    {
+      "grupo": "Calibración",
+      "pieza": "Báscula de 0,01 g y azúcar",
+      "especificacion": "para preparar el patrón de sacarosa (segundo punto de calibración)",
+      "cantidad": 1,
+      "precio_min": 10,
+      "precio_max": 18,
+      "proveedor": "tienda online genérica"
+    }
+  ],
+  "no_incluido": "Herramientas (soldador, taladro, broca Ø 18), el ordenador que recibe los perfiles y las horas de programación del firmware.",
+  "sensibilidad": {
+    "_comentario": "U(k=2) en °Bx para sacarosa 20 °Bx con el motor (ortmk incertidumbre), quitando una cosa cada vez al M2 completo. ahorro_*: lo que se deja de gastar.",
+    "casos": [
+      {
+        "caso": "M2 completo (28 °C de ambiente)",
+        "U_brix_k2": 0.097,
+        "ahorro_min": 0,
+        "ahorro_max": 0
+      },
+      {
+        "caso": "M2 completo, ambiente a 22 °C",
+        "U_brix_k2": 0.086,
+        "ahorro_min": 0,
+        "ahorro_max": 0
+      },
+      {
+        "caso": "Sin Peltier (NTC calibrada, medida a 28 °C)",
+        "U_brix_k2": 0.115,
+        "ahorro_min": 18,
+        "ahorro_max": 38
+      },
+      {
+        "caso": "Sin mejillas en el prisma",
+        "U_brix_k2": 0.162,
+        "ahorro_min": 3,
+        "ahorro_max": 6
+      },
+      {
+        "caso": "Sin patrón de sacarosa (solo cero con agua)",
+        "U_brix_k2": 0.245,
+        "ahorro_min": 10,
+        "ahorro_max": 18
+      },
+      {
+        "caso": "Sin motor de vibración (moteado fijo)",
+        "U_brix_k2": 0.699,
+        "ahorro_min": 1,
+        "ahorro_max": 2
+      }
+    ]
+  }
+}

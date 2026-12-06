@@ -36,7 +36,9 @@ struct LaserResult {
     double theta_c_deg = 0;
     double edge_s = 0;             // borde predicho en la regla (mm); NaN fuera de rango
     double edge_width_mm = 0;      // anchura 10–90 % de la transición en el perfil (incluye la subida de Fresnel)
-    double edge_blur_mm = 0;       // desenfoque geométrico del quiebre: σ de s para rayos de igual θ
+    double edge_blur_mm = 0;       // desenfoque del quiebre: geométrico (rayos de igual θ) + divergencia
+    double edge_div_mm = 0;        // parte debida a la divergencia del láser (σ, mm)
+    double profile_peak = 0;       // máximo del perfil antes de normalizar (por unidad de peso del haz)
     double dn_ds = 0;              // sensibilidad (por mm)
     double theta_min_deg = 0, theta_max_deg = 0;  // ángulos que cubre el abanico en la muestra
     double n_min = 0, n_max = 0;   // rango medible con la pantalla actual
@@ -74,6 +76,28 @@ private:
     const Map& mapping(double lambda_nm, double T_prism) const;
     std::vector<LaserRay> trace(const Sample* s, double T_sample, double lambda_nm, double T_prism, int n_rays) const;
 };
+
+// ---- detector de línea (M2) ---------------------------------------------------------------------
+// Monte Carlo de la medida con el sensor: referencia con el prisma seco, oscuridad y muestra, cada una
+// promediando «frames» lecturas con ruido de disparo, de lectura y cuantización; el moteado residual
+// se aplica a la muestra. El borde se localiza en el cociente por el máximo del gradiente (sub-píxel).
+struct DetectorResult {
+    bool ok = false;
+    std::string message;
+    double edge_true_px = 0;     // píxel del borde (ángulo crítico, rayos medios)
+    double edge_ideal_px = 0;    // lo que encuentra el método sin ruido
+    double edge_mean_px = 0, edge_std_px = 0;  // media y desviación típica con ruido
+    int trials = 0, failures = 0;
+    double dn_dpx = 0;           // sensibilidad
+    double signal_e = 0;         // electrones en la meseta clara de la muestra (por lectura)
+    double snr = 0;              // señal/ruido en la meseta, por lectura
+    double width_px = 0;         // anchura 10–90 % del borde en el cociente
+    std::vector<double> ratio_ideal, ratio_noisy;  // cociente por píxel (para dibujar)
+    json::Value toJson(bool profiles = false) const;
+};
+
+DetectorResult simulateDetector(const LaserRefractometer& lr, const Sample& s, double T_sample, double T_prism, int trials = 200,
+                                unsigned seed = 12345);
 
 // ---- lectura con regla -------------------------------------------------------------------------
 struct RulerReading {

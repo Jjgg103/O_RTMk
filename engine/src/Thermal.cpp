@@ -1,6 +1,7 @@
 #include "ortmk/Thermal.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <sstream>
 #include <stdexcept>
@@ -45,6 +46,9 @@ const std::vector<ThermalMaterial>& thermalCatalog() {
         {"acrilico", 0.19, 1190, 1470, 0.90},
         {"PLA", 0.13, 1240, 1800, 0.90},
         {"madera_MDF", 0.12, 750, 1700, 0.90},
+        // Módulo Peltier visto como un bloque: placas de alúmina + pastillas de Bi₂Te₃ con huecos de aire
+        // (conductancia pasiva de un módulo de 20×20×3,6 mm ≈ 0,1–0,15 W/K).
+        {"peltier_modulo", 1.2, 4000, 500, 0.90},
     };
     return c;
 }
@@ -121,6 +125,14 @@ ThermalScenario ThermalScenario::fromJson(const json::Value& v) {
                 throw std::runtime_error("fuente de calor: tipo desconocido «" + h.type + "» (temperatura, potencia, flujo)");
             s.sources.push_back(h);
         }
+    if (const auto* mj = v.find("mejillas"))
+        for (const auto& [k, x] : mj->members()) s.clamps[k] = x.asString();
+    s.clamp_contact_m2K_W = v.get("contacto_mejillas_m2K_W", s.clamp_contact_m2K_W);
+    s.clamp_area_mm2 = v.get("area_mejillas_mm2", s.clamp_area_mm2);
+    s.clamp_emissivity = v.get("emisividad_mejillas", s.clamp_emissivity);
+    s.bridges_3d = v.getBool("puentes_3d", s.bridges_3d);
+    s.control = v.getBool("control", s.control);
+    s.control_from_s = v.get("control_desde_s", s.control_from_s);
     s.thermometer_location = v.getString("termometro_en", s.thermometer_location);
     s.thermometer_offset_C = v.get("sesgo_termometro_C", s.thermometer_offset_C);
     if (!(s.dt_s > 0) || !(s.duration_s > 0) || !(s.dx_mm > 0)) throw std::runtime_error("escenario: paso, duración y malla deben ser > 0");
@@ -161,6 +173,16 @@ json::Value ThermalScenario::toJson() const {
         fs.push(f);
     }
     v["fuentes"] = fs;
+    if (!clamps.empty()) {
+        json::Value& mj = v["mejillas"];
+        for (const auto& [k, x] : clamps) mj[k] = x;
+        v["contacto_mejillas_m2K_W"] = clamp_contact_m2K_W;
+        v["area_mejillas_mm2"] = clamp_area_mm2;
+        v["emisividad_mejillas"] = clamp_emissivity;
+    }
+    v["puentes_3d"] = bridges_3d;
+    v["control"] = control;
+    v["control_desde_s"] = control_from_s;
     v["termometro_en"] = thermometer_location;
     v["sesgo_termometro_C"] = thermometer_offset_C;
     return v;
@@ -276,7 +298,7 @@ ThermalResult simulateThermal(const Design& d, const ThermalScenario& sc) {
                     if (k == 2 && isSample && sc.evaporation && !sc.lid) Aevap[c] += A;
                 }
             }
-            if (!isSample) {  // caras en ±y (aletas)
+            if (!isSample && !sc.clamps.count(parts[R.cell_part[c]]->role)) {  // caras en ±y (aletas)
                 Gconv[c] += sc.h_conv * 2 * hm * hm;
                 Grad[c] += hrad(c) * 2 * hm * hm;
             }
@@ -371,6 +393,111 @@ ThermalResult simulateThermal(const Design& d, const ThermalScenario& sc) {
         if (a.cells.empty()) throw std::runtime_error("fuente «" + s.label + "»: no afecta a ninguna celda");
         srcs.push_back(std::move(a));
     }
+
+    // Actuador del control. Resistencia: la potencia se reparte por toda la pieza. Peltier: el calor P
+    // entra (o sale) por la cara que toca la placa y −P + P_eléctrica por la que toca el disipador; la
+    // conducción pasiva entre caras la pone el propio material del módulo.
+    std::vector<int> ctrlCells, sinkCells;
+    const bool useControl = d.control.present && sc.control;
+    const bool peltier = d.control.actuator == "peltier";
+    if (useControl) {
+        const auto touches = [&](int c, const std::string& role) {
+            const int i = c % nx, j = c / nx;
+            const int nb[4] = {i + 1 < nx ? c + 1 : -1, i > 0 ? c - 1 : -1, j + 1 < nz ? c + nx : -1, j > 0 ? c - nx : -1};
+            for (int o : nb)
+                if (o >= 0 && R.cell_part[o] >= 0 && parts[R.cell_part[o]]->role == role) return true;
+            return false;
+        };
+        for (int c = 0; c < N; ++c) {
+            if (R.cell_part[c] < 0 || parts[R.cell_part[c]]->role != d.control.role) continue;
+            if (!peltier || touches(c, d.control.plate_role)) ctrlCells.push_back(c);
+            if (peltier && touches(c, d.control.sink_role)) sinkCells.push_back(c);
+        }
+        if (ctrlCells.empty())
+            throw std::runtime_error("control: la pieza «" + d.control.role + "» no existe o no toca la placa («" + d.control.plate_role + "»)");
+        if (peltier && sinkCells.empty())
+            throw std::runtime_error("control: la Peltier no toca el disipador («" + d.control.sink_role + "»)");
+    }
+    double ctrlCtot = 0, sinkCtot = 0;
+    for (int c : ctrlCells) ctrlCtot += C[c];
+    for (int c : sinkCells) sinkCtot += C[c];
+    double integ = 0, prevErr = 0, ctrlP = 0, ctrlElec = 0;
+    bool firstCtrl = true;
+
+    // Mejillas: conductancia de cada celda abrazada con la pieza a la que van unidas (pasta + medio
+    // espesor del vidrio: para una lámina calentada por las dos caras, la resistencia superficie–media es d/(6k)).
+    struct Clamp {
+        std::vector<int> cells, refCells;
+        std::vector<double> G;
+        double Gair = 0;  // pérdida al aire de las mejillas (W/K)
+    };
+    std::vector<Clamp> clampSet;
+    for (const auto& [held, ref] : sc.clamps) {
+        Clamp cl;
+        int heldPart = -1;
+        for (int c = 0; c < N; ++c) {
+            if (R.cell_part[c] < 0) continue;
+            const std::string& rr = parts[R.cell_part[c]]->role;
+            if (rr == held) {
+                heldPart = R.cell_part[c];
+                const auto& pi = R.parts[R.cell_part[c]];
+                const double hEff = 1.0 / (sc.clamp_contact_m2K_W + pi.depth_mm * 1e-3 / (6 * pi.props.k));
+                cl.cells.push_back(c);
+                cl.G.push_back(hEff * 2 * hm * hm);
+            } else if (rr == ref) {
+                cl.refCells.push_back(c);
+            }
+        }
+        if (cl.cells.empty() || cl.refCells.empty())
+            throw std::runtime_error("mejillas: faltan piezas con rol «" + held + "» o «" + ref + "»");
+        const double area = (sc.clamp_area_mm2 > 0 ? sc.clamp_area_mm2 : 4 * R.parts[heldPart].area_mm2) * 1e-6;
+        const double hr = 4 * kSigma * sc.clamp_emissivity * std::pow(TaK, 3);
+        cl.Gair = (sc.h_conv + hr) * area;
+        clampSet.push_back(std::move(cl));
+    }
+
+    // Puentes 3D entre regiones separadas de una misma pieza.
+    struct Bridge {
+        std::vector<int> a, b;
+        double G = 0;
+    };
+    std::vector<Bridge> bridges;
+    if (sc.bridges_3d)
+        for (int p = 0; p < P; ++p) {
+            const auto& polys = parts[p]->polygons;
+            if (polys.size() < 2) continue;
+            std::vector<std::vector<int>> reg(polys.size());
+            for (int c = 0; c < N; ++c) {
+                if (R.cell_part[c] != p) continue;
+                const Vec2 q{R.x0 + ((c % nx) + 0.5) * h, R.z0 + ((c / nx) + 0.5) * h};
+                for (std::size_t r = 0; r < polys.size(); ++r)
+                    if (pointInPolygon(polys[r], q)) {
+                        reg[r].push_back(c);
+                        break;
+                    }
+            }
+            const auto bbox = [](const Polygon& poly) {
+                double x0 = 1e300, x1 = -1e300, z0 = 1e300, z1 = -1e300;
+                for (const auto& v : poly) {
+                    x0 = std::min(x0, v.x);
+                    x1 = std::max(x1, v.x);
+                    z0 = std::min(z0, v.y);
+                    z1 = std::max(z1, v.y);
+                }
+                return std::array<double, 4>{x0, x1, z0, z1};
+            };
+            const double Y = parts[p]->extent_y_mm;
+            for (std::size_t r = 0; r < polys.size(); ++r)
+                for (std::size_t t = r + 1; t < polys.size(); ++t) {
+                    if (reg[r].empty() || reg[t].empty()) continue;
+                    const auto A = bbox(polys[r]), B = bbox(polys[t]);
+                    const double hz = std::min(A[3], B[3]) - std::max(A[2], B[2]);
+                    const double g = std::max(A[0], B[0]) - std::min(A[1], B[1]);
+                    if (!(hz > 0) || !(g > 0) || !(Y > g)) continue;
+                    Bridge br{reg[r], reg[t], R.parts[p].props.k * (hz * 1e-3) * ((Y - g) * 1e-3) / (kPi * 0.5 * g * 1e-3)};
+                    bridges.push_back(std::move(br));
+                }
+        }
 
     // Pares de piezas en contacto (para los flujos).
     std::map<std::pair<int, int>, int> flowIndex;
@@ -484,6 +611,10 @@ ThermalResult simulateThermal(const Design& d, const ThermalScenario& sc) {
 
     std::vector<double> zeroN(N, 0.0);
     record(0.0, T, zeroN, zeroN, zeroN, 0.0);
+    if (useControl) {
+        R.control_W.push_back(0.0);
+        R.control_elec_W.push_back(0.0);
+    }
     R.snapshot_t.push_back(0.0);
     R.snapshots.emplace_back(T.begin(), T.end());
 
@@ -507,6 +638,58 @@ ThermalResult simulateThermal(const Design& d, const ThermalScenario& sc) {
             } else {
                 for (std::size_t k = 0; k < a.cells.size(); ++k) srcW[a.cells[k]] += s.value * a.area[k];
             }
+        }
+        if (useControl) {
+            ctrlP = 0;
+            if (t > sc.control_from_s) {
+                // PID sobre la lectura del termómetro (con su retardo), integral con anti-saturación.
+                const double err = d.control.setpoint_C - reading;
+                const double deriv = firstCtrl ? 0.0 : (err - prevErr) / dt;
+                firstCtrl = false;
+                prevErr = err;
+                const double unsat = d.control.kp * err + d.control.ki * (integ + err * dt) + d.control.kd * deriv;
+                ctrlP = std::clamp(unsat, d.control.p_min_W, d.control.p_max_W);
+                if (unsat == ctrlP || (unsat > ctrlP && err < 0) || (unsat < ctrlP && err > 0)) integ += err * dt;
+            }
+            for (int c : ctrlCells) srcW[c] += ctrlP * C[c] / ctrlCtot;
+            if (peltier) {
+                const double elec = std::fabs(ctrlP) / std::max(1e-3, d.control.cop);
+                ctrlElec = elec;
+                for (int c : sinkCells) srcW[c] += (-ctrlP + elec) * C[c] / sinkCtot;
+            } else {
+                ctrlElec = std::max(0.0, ctrlP);
+            }
+        }
+        // Puentes 3D (explícito).
+        for (const auto& br : bridges) {
+            double Ta_ = 0, Ca = 0, Tb = 0, Cb = 0;
+            for (int c : br.a) {
+                Ta_ += C[c] * T[c];
+                Ca += C[c];
+            }
+            for (int c : br.b) {
+                Tb += C[c] * T[c];
+                Cb += C[c];
+            }
+            const double q = br.G * (Tb / Cb - Ta_ / Ca);  // de b hacia a
+            for (int c : br.a) srcW[c] += q * C[c] / Ca;
+            for (int c : br.b) srcW[c] -= q * C[c] / Cb;
+        }
+        // Mejillas (explícito, con las temperaturas del paso anterior).
+        for (const auto& cl : clampSet) {
+            double Tref = 0, Cref = 0;
+            for (int c : cl.refCells) {
+                Tref += C[c] * T[c];
+                Cref += C[c];
+            }
+            Tref /= Cref;
+            double out = cl.Gair * (Tref - Ta);
+            for (std::size_t k = 0; k < cl.cells.size(); ++k) {
+                const double q = cl.G[k] * (Tref - T[cl.cells[k]]);
+                srcW[cl.cells[k]] += q;
+                out += q;
+            }
+            for (int c : cl.refCells) srcW[c] -= out * C[c] / Cref;
         }
         if (laserHeat > 0 && !contact.empty())
             for (int c : contact) srcW[c] += laserHeat / contact.size();
@@ -629,6 +812,10 @@ ThermalResult simulateThermal(const Design& d, const ThermalScenario& sc) {
             double E = 0;
             for (int c = 0; c < N; ++c) E += C[c] * T[c];
             record(t, T, evapW, srcW, inj, (E - E0) - cumulativeIn);
+            if (useControl) {
+                R.control_W.push_back(ctrlP);
+                R.control_elec_W.push_back(ctrlElec);
+            }
         }
         if (step % snapEvery == 0 || step == steps) {
             if (R.snapshot_t.empty() || R.snapshot_t.back() < t - 1e-9) {
@@ -647,6 +834,22 @@ ThermalResult simulateThermal(const Design& d, const ThermalScenario& sc) {
             break;
         }
         if (k == 0) R.t_brix_ok = 0;
+    }
+    // Resumen del control y de la estabilidad en el último 20 % de la simulación.
+    {
+        const std::size_t k0 = static_cast<std::size_t>(0.8 * R.t.size());
+        double mn = 1e300, mx = -1e300, sumP = 0;
+        for (std::size_t k = 0; k < R.control_W.size(); ++k) {
+            R.control_peak_W = std::max(R.control_peak_W, std::fabs(R.control_W[k]));
+            R.control_elec_peak_W = std::max(R.control_elec_peak_W, R.control_elec_W[k]);
+        }
+        for (std::size_t k = k0; k < R.t.size(); ++k) {
+            mn = std::min(mn, R.T_contact[k]);
+            mx = std::max(mx, R.T_contact[k]);
+            if (k < R.control_W.size()) sumP += R.control_W[k];
+        }
+        R.T_contact_spread_last = R.t.size() > k0 ? mx - mn : 0.0;
+        R.control_mean_last_W = R.t.size() > k0 ? sumP / static_cast<double>(R.t.size() - k0) : 0.0;
     }
     return R;
 }
@@ -716,6 +919,15 @@ json::Value ThermalResult::toJson(bool include_snapshots) const {
     m["t_error_brix_menor_0_1_s"] = t_brix_ok;
     m["zona_contacto_mm"] = Value::array(std::vector<double>{contact_zone_x0, contact_zone_x1});
     m["laser_W_en_muestra"] = laser_W_into_sample;
+    if (!control_W.empty()) {
+        Value& c = v["control"];
+        c["potencia_W"] = Value::array(control_W);
+        c["potencia_max_W"] = control_peak_W;
+        c["potencia_electrica_W"] = Value::array(control_elec_W);
+        c["potencia_electrica_max_W"] = control_elec_peak_W;
+        c["potencia_media_final_W"] = control_mean_last_W;
+        c["oscilacion_T_contacto_final_C"] = T_contact_spread_last;
+    }
     if (include_snapshots) {
         Value& sn = v["instantaneas"];
         sn["t_s"] = Value::array(snapshot_t);

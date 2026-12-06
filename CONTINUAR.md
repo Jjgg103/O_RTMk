@@ -1,32 +1,55 @@
 # Cómo continuar en la siguiente sesión
 
-Estado al 2026-12-05. Último commit: `0ba17b8` («M1 mínimo: CAD en color, interfaz 3D con temas y guía de montaje»).
+Estado al 2026-12-06. Último commit: `2b5dd86`. Lo de esta sesión (M2, costes, motor) está **sin commit**.
 No se ha hecho **push**: el repositorio solo existe en local, y el usuario no lo ha pedido todavía.
+
+## Qué quiere el usuario
+
+Los modelos **no se van a fabricar todavía**. La idea es saber **cuánto cuesta fabricar cada uno** y
+qué precisión da. Hay que priorizar la lista de materiales con precios y la incertidumbre esperada
+sobre los detalles de taller (guías de montaje, plantillas).
 
 ## Dónde estamos
 
-O_RTMk es un refractómetro de ángulo crítico casero. El plan son tres modelos de presupuesto creciente:
+| Modelo | Coste estimado | U(k=2) | Estado |
+|---|---|---|---|
+| **M1 mínimo** | 24–44 € | ±1,5 °Bx | Terminado: CAD, motor, interfaz, montaje y documentación |
+| **M2 intermedio** | completo 112–215 €; sin Peltier 94–177 € | ±0,10 / ±0,11 °Bx | CAD, motor (detector + PID), escenario térmico y costes. Sin PDF, montaje ni interfaz |
+| **M3 completo** | 328–941 € | ±0,03 °Bx (estimación) | Motor del diseño de referencia y costes. Falta su presupuesto de incertidumbre completo |
 
-| Modelo | Idea | Estado |
-|---|---|---|
-| **M1 mínimo** (25–45 €) | Láser 650 nm + varilla de vidrio (abanico) + prisma N-BK7 + muestra en el pocillo de una placa de aluminio + regla en una pantalla. Termómetro de ±1 °C, sin control de temperatura. | **Terminado**: CAD, motor, interfaz, montaje y documentación |
-| **M2 intermedio** | Detector en vez del ojo y temperatura estabilizada | **Siguiente**: pendiente de las respuestas del usuario (abajo) |
-| **M3** | Por definir (gama alta) | — |
+Panel publicado con la comparativa (privado, del usuario): https://claude.ai/artifact/U2VHMpMW5uh3mdmaT2p8NA
+Se alimenta de `modelos/comparativa/*.csv`, que se suben como archivos: si cambian los costes,
+hay que volver a generarlos y subirlos.
 
-Resultados del M1:
-- Incertidumbre de ±1,5 °Bx (k = 2). El término dominante es la lectura a ojo de la regla.
-- Con sacarosa al 20 % el borde cae a 25,14 mm en la regla.
-- El rango medible va de n = 1,2956 a 1,4912.
-- Con una muestra recién sacada de la nevera, el error baja de 0,1 °Bx a los 104 s.
+Elecciones del usuario para el M2: presupuesto de 80–150 €, sensor de línea y Peltier. Ya tiene
+Raspberry Pi, Arduino/ESP32 y una webcam, pero los costes se calculan **desde cero**, sin descontarlos.
+
+Resultados del M2:
+- El sensor va a 45,8 mm del prisma y cubre n = 1,3233–1,4841 (0–78 °Bx).
+- Ruido del borde: ±0,6 px, con moteado del 3 % y granos de 3 px que cambian en cada lectura gracias
+  al motor de vibración.
+- Sin el motor de vibración, el moteado fijo da ±0,70 °Bx. Sin el patrón de sacarosa, ±0,25 °Bx.
+  Sin las mejillas, ±0,16 °Bx.
+- Peltier: con 28 °C de ambiente y consigna de 20 °C, la cara de medida queda 0,7 °C por encima de
+  la NTC; con 22 °C de ambiente, 0,03 °C. La potencia eléctrica máxima es de 10 W.
+- La Peltier aporta poco con sacarosa, porque la ATC del agua funciona bien. Gana importancia con
+  muestras de dn/dT desconocido.
 
 ## Estructura
 
 ```
-engine/        Motor en C++20 (CMake presets). CLI: ortmk optica|regla|incertidumbre|termico|materiales
+engine/        Motor en C++20 (CMake presets). CLI: ortmk optica|regla|detector|incertidumbre|termico|materiales
   include/ortmk/Design.hpp       diseno.json (exportado del CAD) → estructuras
   include/ortmk/LaserOptics.hpp  trazado del abanico, perfil en la regla, incertidumbre (GUM)
   include/ortmk/Thermal.hpp      térmico transitorio 2D (volúmenes finitos, Euler implícito, Cholesky en banda)
-  tests/test_main.cpp            26 pruebas (ctest: 3 ejecutables)
+  include/ortmk/Design.hpp       también DetectorSpec (sensor de línea) y ControlSpec (Peltier/resistencia + PID)
+  LaserOptics: simulateDetector (Monte Carlo del borde en dos pasadas, moteado fijo o variable)
+  Thermal: PID con Peltier de dos caras (COP), mejillas («mejillas»), puentes 3D entre regiones separadas
+  tests/test_main.cpp            31 pruebas (ctest: 4)
+modelos/comun/exportar_diseno.py exportador común (detector, peltier, disipador); el del M1 lo llama
+modelos/M2_intermedio/   parametros_m2.json, m2_cad.py, diseno.json, escenario_m2.json, costes.json, README.md
+modelos/M3_completo/costes.json
+modelos/comparativa_costes.py  costes.json → comparativa_costes.{json,md} y comparativa/*.csv (--md --csv)
 modelos/M1_minimo/
   cad/parametros_m1.json   cotas
   cad/m1_cad.py            construye M1_minimo.FCStd y M1_minimo.step (colores, roles, materiales)
@@ -52,6 +75,9 @@ cd engine && cmake --preset release && cmake --build --preset release && ctest -
 # CAD: con colores hace falta la GUI de FreeCAD (vale una pantalla virtual); freecadcmd construye sin colores
 DISPLAY=:0 freecad modelos/M1_minimo/cad/m1_cad.py
 freecadcmd modelos/M1_minimo/cad/exportar_diseno.py        # → modelos/M1_minimo/diseno.json
+freecadcmd modelos/M2_intermedio/cad/m2_cad.py
+ORTMK_FCSTD=modelos/M2_intermedio/cad/M2_intermedio.FCStd freecadcmd modelos/comun/exportar_diseno.py
+python3 modelos/comparativa_costes.py --md --csv
 
 # Documentación
 python3 modelos/M1_minimo/docs/figuras/generar_figuras_m1.py
@@ -77,27 +103,24 @@ cd interfaz && dotnet build ORTMk.sln -c Release && dotnet run --project ORTMk.A
 - Vista 3D: quedan pequeños dientes de sierra en el borde de la pantalla y en el soporte del láser. Vienen de ordenar por profundidad cara a cara (algoritmo del pintor). Si molestan, la solución es un z-buffer o dibujar las piezas ordenadas.
 - El modelo térmico no incluye el panel ni los tacos de MDF (se tratan como aislantes; está documentado).
 
-## Siguiente paso: M2
+## Siguientes pasos posibles
 
-Propuesta presentada al usuario (presupuesto de unos 80–150 €):
-1. **Detector en lugar del ojo.** Una cámara USB o de Raspberry Pi, o un sensor de línea, lee el perfil. El motor localiza el borde por ajuste del perfil. Objetivo: alrededor de ±0,2–0,3 °Bx.
-2. **Temperatura estabilizada.** Una Peltier o una resistencia en la placa, con una sonda NTC o PT100 calibrada y control PID. El modelo térmico ya admite fuentes de tipo `potencia`, `temperatura` y `flujo`.
-3. **Opcional:** un LED de 589 nm con filtro, para medir directamente nD.
+- M3: presupuesto de incertidumbre completo en el motor (ahora es una estimación) y, si interesa,
+  un CAD en `modelos/M3_completo/` con el patrón de los otros.
+- M2: PDF con figuras como el del M1, y el selector de modelo en la interfaz.
+- Precios: son estimaciones de tiendas online y catálogos (2026-12). Si el usuario quiere más
+  precisión, pedir presupuestos reales del prisma N-SF11 a medida y del mecanizado del M3, que son
+  las partidas más inciertas.
 
-**Preguntas abiertas** (hay que hacérselas al usuario antes de empezar):
-- presupuesto;
-- cámara o sensor de línea;
-- Peltier o solo resistencia;
-- qué componentes tiene ya (Raspberry Pi, Arduino o ESP32, webcam).
+## Trucos de esta sesión
 
-Plan una vez respondidas: crear `modelos/M2_*` siguiendo el patrón del M1:
-- `parametros`, `cad.py` (con colores y descripciones) y exportador;
-- `montaje.json` y plantillas;
-- documentación con figuras.
-
-En el motor y la interfaz:
-- añadir al motor el modelo del detector (píxeles, ruido, ajuste del borde) y el lazo PID térmico;
-- añadir a la interfaz el selector de modelo.
+- **Artefactos del corte 2D.** Una pieza partida por un hueco pasante (la placa con el pocillo) no
+  tiene conexión en la sección: por eso están los puentes 3D, que vienen activados por defecto. Al
+  activarlos, el tiempo del M1 pasó de 104 s a 110 s. La vaina de la NTC no debe pasar por debajo
+  de la Peltier.
+- **El borde con láser no es un escalón.** La reflectancia de Fresnel sube a lo largo de unos 100 px
+  antes de θc. Un solo máximo del gradiente se confunde con el moteado; de ahí las dos pasadas.
+- **En zsh `for x in "a b"` no parte palabras.** Para barridos de parámetros, mejor un bucle en Python.
 
 Convenciones:
 - Todo en español.

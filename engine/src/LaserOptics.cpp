@@ -2,10 +2,15 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
+#include <functional>
 #include <limits>
+#include <random>
 #include <stdexcept>
 
+#include "ortmk/Analysis.hpp"
 #include "ortmk/Optics.hpp"
+#include "ortmk/Simulator.hpp"
 
 namespace ortmk {
 
@@ -32,12 +37,12 @@ json::Value pt(Vec2 v) {
     return a;
 }
 
-struct Edge {
+struct Side {
     Vec2 a, b, normal;  // normal exterior unitaria
 };
 
-std::vector<Edge> edgesOf(const Polygon& poly) {
-    std::vector<Edge> e;
+std::vector<Side> edgesOf(const Polygon& poly) {
+    std::vector<Side> e;
     const double sign = polygonArea(poly) > 0 ? 1.0 : -1.0;  // antihorario ⇒ normal = (e.y, −e.x)
     for (std::size_t i = 0; i < poly.size(); ++i) {
         const Vec2 a = poly[i], b = poly[(i + 1) % poly.size()];
@@ -160,7 +165,7 @@ std::vector<LaserRay> LaserRefractometer::trace(const Sample* sample, double T_s
 
         // Entrada en el prisma.
         double tb = kInf;
-        const Edge* eb = nullptr;
+        const Side* eb = nullptr;
         for (const auto& e : edges) {
             const double th = hit(p, d, e.a, e.b);
             if (th < tb && e.normal.dot(d) < 0) {
@@ -190,7 +195,7 @@ std::vector<LaserRay> LaserRefractometer::trace(const Sample* sample, double T_s
         bool sampleHit = false, dryHit = false, done = false;
         for (int it = 0; it < 10 && !done; ++it) {
             double tm = kInf;
-            const Edge* em = nullptr;
+            const Side* em = nullptr;
             for (const auto& e : edges) {
                 const double th = hit(p, d, e.a, e.b);
                 if (th < tm && e.normal.dot(d) > 0) {
@@ -377,6 +382,7 @@ LaserResult LaserRefractometer::simulate(const Sample& s, double T_sample, doubl
         c = c * (1.0 / static_cast<double>(prism_->polygons.front().size()));
         const double L = std::sqrt((q - c).dot(q - c));
         const double div = L * d_.laser.divergence_mrad * 1e-3 / 4.0;
+        res.edge_div_mm = div;
         res.edge_blur_mm = std::sqrt(geo * geo + div * div);
     }
     if (std::isfinite(res.edge_s)) {
@@ -390,7 +396,8 @@ LaserResult LaserRefractometer::simulate(const Sample& s, double T_sample, doubl
     double wsum = 0, into = 0;
     res.hit_x_min = kInf;
     res.hit_x_max = -kInf;
-    const double bin = 0.25;
+    // Con detector, el perfil se calcula a medio píxel; con regla basta con 0,25 mm.
+    const double bin = d_.detector.present ? 0.5 * d_.detector.pitch_mm() : 0.25;
     const int nb = std::max(1, static_cast<int>(std::ceil(d_.screen.length_mm / bin)));
     std::vector<std::pair<double, double>> hits;  // (s, potencia)
     for (const auto& r : rays) {
@@ -426,6 +433,7 @@ LaserResult LaserRefractometer::simulate(const Sample& s, double T_sample, doubl
     }
     double mx = 0;
     for (double v : Is) mx = std::max(mx, v);
+    res.profile_peak = wsum > 0 ? mx / wsum : 0.0;
     for (int b = 0; b < nb; ++b) {
         res.profile.s.push_back((b + 0.5) * bin);
         res.profile.intensity.push_back(mx > 0 ? Is[b] / mx : 0.0);
@@ -495,6 +503,186 @@ json::Value LaserResult::toJson() const {
     p["s_mm"] = json::Value::array(profile.s);
     p["intensidad"] = json::Value::array(profile.intensity);
     return v;
+}
+
+// ---- detector de línea -------------------------------------------------------------------------
+json::Value DetectorResult::toJson(bool profiles) const {
+    json::Value v = json::Value::object();
+    v["ok"] = ok;
+    if (!message.empty()) v["mensaje"] = message;
+    v["borde_verdadero_px"] = edge_true_px;
+    v["borde_sin_ruido_px"] = edge_ideal_px;
+    v["borde_medio_px"] = edge_mean_px;
+    v["sigma_borde_px"] = edge_std_px;
+    v["ensayos"] = trials;
+    v["fallos"] = failures;
+    v["dn_dpx"] = dn_dpx;
+    v["senal_e"] = signal_e;
+    v["snr_lectura"] = snr;
+    v["anchura_borde_px"] = width_px;
+    if (profiles) {
+        v["cociente_ideal"] = json::Value::array(ratio_ideal);
+        v["cociente_ruido"] = json::Value::array(ratio_noisy);
+    }
+    return v;
+}
+
+DetectorResult simulateDetector(const LaserRefractometer& lr, const Sample& s, double T_sample, double T_prism, int trials, unsigned seed) {
+    const Design& d = lr.design();
+    if (!d.detector.present) throw std::runtime_error("detector: el diseño no tiene detector");
+    const DetectorSpec& q = d.detector;
+    DetectorResult R;
+    const int N = q.pixels;
+    const double pitch = q.pitch_mm();
+    const double lnm = d.laser.wavelength_nm;
+    const int nRays = 60001;
+    const LaserResult rs = lr.simulate(s, T_sample, T_prism, nRays, 0);
+    const LaserResult ra = lr.simulate(AirSample{}, T_sample, T_prism, nRays, 0);
+    if (!std::isfinite(rs.edge_s)) {
+        R.message = "la muestra queda fuera del sensor";
+        return R;
+    }
+    const double ns = rs.n_sample;
+    const bool inc = lr.screenForIndex(ns + 1e-3, lnm, T_prism) > lr.screenForIndex(ns - 1e-3, lnm, T_prism);
+    R.edge_true_px = rs.edge_s / pitch - 0.5;
+    {
+        const double a = lr.indexForScreen(rs.edge_s - 5 * pitch, lnm, T_prism), b = lr.indexForScreen(rs.edge_s + 5 * pitch, lnm, T_prism);
+        R.dn_dpx = (b - a) / 10.0;
+    }
+    // Perfiles por píxel (media de los dos medios píxeles), absolutos.
+    const auto perPixel = [&](const LaserResult& r) {
+        std::vector<double> e(N, 0.0);
+        const auto& I = r.profile.intensity;
+        for (int k = 0; k < N; ++k) {
+            double acc = 0;
+            int cnt = 0;
+            for (int b = 2 * k; b <= 2 * k + 1; ++b)
+                if (b < static_cast<int>(I.size())) {
+                    acc += I[b];
+                    ++cnt;
+                }
+            e[k] = cnt ? acc / cnt * r.profile_peak : 0.0;
+        }
+        return e;
+    };
+    std::vector<double> es = perPixel(rs), ea = perPixel(ra);
+    const double sigmaPx = std::sqrt(q.blur_px * q.blur_px + std::pow(rs.edge_div_mm / pitch, 2));
+    es = gaussianBlur(es, sigmaPx);
+    ea = gaussianBlur(ea, sigmaPx);
+    double peak = 0;
+    for (double v : ea) peak = std::max(peak, v);
+    if (!(peak > 0)) {
+        R.message = "la referencia no llega al sensor";
+        return R;
+    }
+    const double scale = q.peak_fraction * q.full_well_e / peak;
+    for (double& v : es) v *= scale;
+    for (double& v : ea) v *= scale;
+
+    const double maxAdu = std::pow(2.0, q.adc_bits) - 1.0;
+    const double gain = q.full_well_e / maxAdu;
+    std::mt19937_64 rng(seed);
+    std::normal_distribution<double> gauss(0.0, 1.0);
+    const int frames = std::max(1, q.frames);
+    // Lectura promediada (ADU) de un perfil de electrones medio; «mottle» genera el moteado de cada lectura.
+    std::vector<double> mot;
+    const auto acquire = [&](const std::vector<double>& e, bool noise, const std::function<void(std::vector<double>&)>& mottle) {
+        std::vector<double> out(N, 0.0);
+        for (int f = 0; f < (noise ? frames : 1); ++f) {
+            if (mottle) mottle(mot);
+            for (int k = 0; k < N; ++k) {
+                double x = (mottle ? e[k] * mot[k] : e[k]) + q.dark_e;
+                if (noise) x += std::sqrt(std::max(x, 0.0)) * gauss(rng) + q.read_noise_e * gauss(rng);
+                x = std::min(x, q.full_well_e);
+                const double adu = noise ? std::round(x / gain) : x / gain;
+                out[k] += std::clamp(adu, 0.0, maxAdu);
+            }
+        }
+        for (double& v : out) v /= (noise ? frames : 1);
+        return out;
+    };
+    const auto speckle = [&]() {
+        std::vector<double> g(N);
+        for (double& v : g) v = gauss(rng);
+        g = gaussianBlur(g, std::max(0.5, 0.5 * q.speckle_grain_px));
+        double m2 = 0;
+        for (double v : g) m2 += v * v;
+        const double norm = std::sqrt(m2 / N);
+        for (double& v : g) v = 1.0 + q.speckle_contrast * (norm > 0 ? v / norm : 0.0);
+        return g;
+    };
+    const auto locateEdge = [&](const std::vector<double>& sample, const std::vector<double>& ref, const std::vector<double>& dark,
+                                std::vector<double>* ratioOut, double* width) -> double {
+        Profile ps{sample}, pr{ref}, pd{dark};
+        if (!inc) {
+            std::reverse(ps.adu.begin(), ps.adu.end());
+            std::reverse(pr.adu.begin(), pr.adu.end());
+            std::reverse(pd.adu.begin(), pd.adu.end());
+        }
+        const Ratio ratio = normalizeProfile(ps, pr, pd, 0.05);
+        // Dos pasadas: una gruesa (σ grande) sitúa el borde sin que un grano de moteado lo confunda; la fina
+        // busca el quiebre de Fresnel (pendiente infinita en θc) con poco suavizado en una ventana alrededor.
+        const Edge coarse = findEdgeGradient(ratio, std::max(15.0, 3.0 * q.speckle_grain_px));
+        Edge e = coarse;
+        if (coarse.ok) {
+            Ratio win = ratio;
+            const int W = 80;
+            for (int k = 0; k < N; ++k)
+                if (std::fabs(k - coarse.pixel) > W) win.valid[k] = 0;
+            e = findEdgeGradient(win, std::max(1.5, 0.5 * q.speckle_grain_px));
+        }
+        if (ratioOut) {
+            *ratioOut = ratio.r;
+            if (!inc) std::reverse(ratioOut->begin(), ratioOut->end());
+        }
+        if (width) *width = e.width_px;
+        if (!e.ok) return kNaN;
+        return inc ? e.pixel : (N - 1) - e.pixel;
+    };
+    const std::vector<double> zero(N, 0.0);
+    {
+        const auto S = acquire(es, false, {}), A = acquire(ea, false, {}), D = acquire(zero, false, {});
+        R.edge_ideal_px = locateEdge(S, A, D, &R.ratio_ideal, &R.width_px);
+    }
+    // Señal en la meseta clara de la muestra (a 3 anchuras del borde).
+    {
+        const int off = static_cast<int>(std::max(20.0, 3 * R.width_px));
+        const int k = std::clamp(static_cast<int>(R.edge_true_px) + (inc ? off : -off), 0, N - 1);
+        R.signal_e = es[k];
+        const double noise = std::sqrt(es[k] + q.dark_e + q.read_noise_e * q.read_noise_e + gain * gain / 12.0);
+        R.snr = noise > 0 ? es[k] / noise : 0.0;
+    }
+    std::vector<double> edges;
+    for (int t = 0; t < trials; ++t) {
+        // Moteado: fijo durante la medida, o nuevo en cada lectura si la varilla vibra.
+        std::function<void(std::vector<double>&)> mottle;
+        if (q.speckle_contrast > 0) {
+            if (q.speckle_varies) {
+                mottle = [&](std::vector<double>& g) { g = speckle(); };
+            } else {
+                const auto fixedPattern = speckle();
+                mottle = [fixedPattern](std::vector<double>& g) { g = fixedPattern; };
+            }
+        }
+        const auto S = acquire(es, true, mottle), A = acquire(ea, true, {}), D = acquire(zero, true, {});
+        const double p = locateEdge(S, A, D, t == 0 ? &R.ratio_noisy : nullptr, nullptr);
+        if (std::isfinite(p) && std::fabs(p - R.edge_ideal_px) < 0.25 * N) edges.push_back(p);
+        else ++R.failures;
+    }
+    R.trials = trials;
+    if (edges.size() < 2) {
+        R.message = "el borde no se encuentra con ruido";
+        return R;
+    }
+    double m = 0;
+    for (double v : edges) m += v;
+    m /= edges.size();
+    double v2 = 0;
+    for (double v : edges) v2 += (v - m) * (v - m);
+    R.edge_mean_px = m;
+    R.edge_std_px = std::sqrt(v2 / (edges.size() - 1));
+    R.ok = std::isfinite(R.edge_ideal_px);
+    return R;
 }
 
 // ---- regla ------------------------------------------------------------------------------------
@@ -571,11 +759,34 @@ UncertaintyBudget uncertaintyBudget(const LaserRefractometer& lr, const Sample& 
     const double res = d.screen.resolution_mm;
     const auto add = [&](const std::string& n, double u, const std::string& note) { b.items.push_back({n, std::fabs(u), note}); };
 
-    add("lectura de la regla (muestra)", dnds * res / sq12, "división de " + std::to_string(res).substr(0, 4) + " mm, rectangular");
-    add("lectura de la regla (cero con agua)", dnds * res / sq12, "misma regla");
-    const double blur = std::isfinite(sim.edge_blur_mm) ? sim.edge_blur_mm : 0.5;
-    add("nitidez del borde (geometría + divergencia)", dnds * blur, "σ del quiebre en la pantalla");
-    add("juicio visual del quiebre", dnds * d.screen.judgement_mm / sq3, "±" + std::to_string(d.screen.judgement_mm).substr(0, 4) + " mm, rectangular");
+    const auto num = [](double x, int dec) {
+        char buf[32];
+        std::snprintf(buf, sizeof buf, "%.*f", dec, x);
+        return std::string(buf);
+    };
+    if (d.detector.present) {
+        // Sensor de línea: Monte Carlo de la muestra y del cero con agua.
+        const DetectorResult ds = simulateDetector(lr, s, T, T, 200, 12345);
+        const WaterSample water;
+        const DetectorResult dw = simulateDetector(lr, water, T, T, 200, 54321);
+        if (!ds.ok || !dw.ok) throw std::runtime_error("incertidumbre: el detector no encuentra el borde (" + ds.message + dw.message + ")");
+        const double dnp = std::fabs(ds.dn_dpx);
+        add("ruido del detector y moteado (muestra)", dnp * ds.edge_std_px,
+            "σ = " + num(ds.edge_std_px, 2) + " px, " + std::to_string(d.detector.frames) + " lecturas promediadas");
+        add("ruido del detector y moteado (cero con agua)", std::fabs(dw.dn_dpx) * dw.edge_std_px, "σ = " + num(dw.edge_std_px, 2) + " px");
+        // El método localiza el máximo del gradiente, que no coincide con el ángulo crítico; el cero con agua
+        // corrige la parte común y queda la diferencia entre muestra y agua.
+        const double biasS = ds.edge_ideal_px - ds.edge_true_px, biasW = dw.edge_ideal_px - dw.edge_true_px;
+        add("sesgo del método de borde (muestra − agua)", dnp * (biasS - biasW) / sq3,
+            "sesgos " + num(biasS, 2) + " y " + num(biasW, 2) + " px, rectangular");
+        add("paso de píxel (cuantización de la posición)", dnp * 0.02, "interpolación sub-píxel: ±0,02 px");
+    } else {
+        add("lectura de la regla (muestra)", dnds * res / sq12, "división de " + std::to_string(res).substr(0, 4) + " mm, rectangular");
+        add("lectura de la regla (cero con agua)", dnds * res / sq12, "misma regla");
+        const double blur = std::isfinite(sim.edge_blur_mm) ? sim.edge_blur_mm : 0.5;
+        add("nitidez del borde (geometría + divergencia)", dnds * blur, "σ del quiebre en la pantalla");
+        add("juicio visual del quiebre", dnds * d.screen.judgement_mm / sq3, "±" + std::to_string(d.screen.judgement_mm).substr(0, 4) + " mm, rectangular");
+    }
 
     const double dT = 0.05;
     const double dnw = (waterIndex(kSodiumD_um, T + dT) - waterIndex(kSodiumD_um, T - dT)) / (2 * dT);
@@ -611,13 +822,16 @@ UncertaintyBudget uncertaintyBudget(const LaserRefractometer& lr, const Sample& 
         const double sys = r0.nD20 - b.n;
         const double dispW = std::fabs(waterIndex(kSodiumD_um, T) - waterIndex(lum, T));
         if (std::fabs(sys) < 1e-9)
-            add("dispersión de la muestra (650 → 589 nm con la del agua)", 0.20 * dispW / sq3, "modelo con la dispersión del agua: ±20 % a priori");
+            add("dispersión de la muestra (λ láser → 589 nm con la del agua)", d.dispersion_prior * dispW / sq3,
+                "modelo con la dispersión del agua: ±" + num(100 * d.dispersion_prior, 0) + " % a priori");
         else
-            add("dispersión de la muestra (650 → 589 nm con la del agua)", sys / sq3, "sistemático del modelo");
+            add("dispersión de la muestra (λ láser → 589 nm con la del agua)", sys / sq3, "sistemático del modelo");
     }
-    // Temperatura del prisma distinta de la de la muestra (3 °C).
+    // Temperatura del prisma distinta de la de la muestra (3 °C sin control; con la placa controlada,
+    // la del diseño).
     {
-        const double Tp = T + 3.0;
+        const double dTp = d.control.present ? d.control.prism_offset_C : 3.0;
+        const double Tp = T + dTp;
         const double sw = lr.screenForIndex(waterIndex(lum, T), lnm, Tp);
         const double ss = lr.screenForIndex(s.index(lum, T).real(), lnm, Tp);
         RulerCalibration cal;
@@ -628,7 +842,7 @@ UncertaintyBudget uncertaintyBudget(const LaserRefractometer& lr, const Sample& 
         cal0.has_water = true;
         cal0.water = {lr.screenForIndex(waterIndex(lum, T), lnm, T), T};
         const RulerResult r0 = interpretRuler(lr, {sim.edge_s, T}, cal0);
-        add("temperatura del prisma (±3 °C)", (rr.nD20 - r0.nD20) / sq3, "dn/dT del vidrio");
+        add("temperatura del prisma (±" + num(dTp, 1) + " °C)", (rr.nD20 - r0.nD20) / sq3, "dn/dT del vidrio");
     }
     double s2 = 0;
     for (const auto& i : b.items) s2 += i.u_n * i.u_n;

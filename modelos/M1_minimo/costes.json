@@ -1,0 +1,23 @@
+{
+  "modelo": "M1_minimo",
+  "nombre": "M1 — mínimo",
+  "resumen": "Puntero láser + varilla + prisma N-BK7 + regla en una pantalla, lectura a ojo; termómetro de sonda ±1 °C sin control.",
+  "moneda": "EUR",
+  "fecha_precios": "2026-12",
+  "prestaciones": {
+    "U_brix_k2": 1.5, "rango_n": [1.2956, 1.4912], "rango_brix": [0, 85],
+    "dominante": "lectura a ojo de la regla",
+    "origen": "ortmk incertidumbre --diseno modelos/M1_minimo/diseno.json --muestra sacarosa:20 --T 22"
+  },
+  "horas_montaje": [3, 5],
+  "partidas": [
+    {"grupo": "Óptica", "pieza": "Puntero láser rojo", "especificacion": "650 nm, ≤ 5 mW (clase 3R o inferior), haz Ø 2 mm", "cantidad": 1, "precio_min": 5, "precio_max": 8, "proveedor": "tienda online genérica"},
+    {"grupo": "Óptica", "pieza": "Prisma equilátero", "especificacion": "BK7, 25 mm de lado y 25 mm de largo", "cantidad": 1, "precio_min": 8, "precio_max": 15, "proveedor": "tienda online genérica (un prisma de catálogo óptico cuesta 80–120 €)"},
+    {"grupo": "Óptica", "pieza": "Varilla de vidrio", "especificacion": "Ø 4 mm (varilla de agitar o pipeta)", "cantidad": 1, "precio_min": 1, "precio_max": 1, "proveedor": "material de laboratorio"},
+    {"grupo": "Mecánica", "pieza": "Placa base", "especificacion": "aluminio 60×40×6 mm con pocillo Ø 18 y taladro Ø 3,2", "cantidad": 1, "precio_min": 3, "precio_max": 6, "proveedor": "recorte de chapa / ferretería"},
+    {"grupo": "Temperatura", "pieza": "Termómetro digital de sonda", "especificacion": "sonda inox Ø 3 mm, ±1 °C, 0,1 °C", "cantidad": 1, "precio_min": 4, "precio_max": 8, "proveedor": "termómetro de cocina"},
+    {"grupo": "Lectura", "pieza": "Pantalla con regla", "especificacion": "cartulina blanca mate con regla milimetrada impresa", "cantidad": 1, "precio_min": 0.5, "precio_max": 1, "proveedor": "impresión propia"},
+    {"grupo": "Mecánica", "pieza": "Panel, tacos y sujeciones", "especificacion": "contrachapado/DM, bridas, pegamento, plastilina", "cantidad": 1, "precio_min": 2, "precio_max": 5, "proveedor": "ferretería"}
+  ],
+  "no_incluido": "Herramientas (taladro, broca Ø 18 o fresa, sierra) y la impresora."
+}

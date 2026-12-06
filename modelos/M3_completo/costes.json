@@ -1,0 +1,27 @@
+{
+  "modelo": "M3_completo",
+  "nombre": "M3 — completo",
+  "resumen": "Diseño de referencia: prisma N-SF11 a medida, LED + filtro interferencial a 589,3 nm, lente f ≈ 64 mm, sensor TCD1304, montura de aluminio termostatada con Peltier y Pt100.",
+  "moneda": "EUR",
+  "fecha_precios": "2026-12",
+  "prestaciones": {
+    "U_brix_k2": 0.03, "rango_n": [1.30, 1.54], "rango_brix": [0, 95],
+    "dominante": "calibración con patrones y temperatura (estimación)",
+    "origen": "estimación: repetibilidad del motor (ortmk repetibilidad: σ = 5·10⁻⁶ con el ajuste de modelo) + calibración ~2·10⁻⁵ + Pt100 ±0,05 °C; el presupuesto completo del M3 aún no está hecho en el motor"
+  },
+  "horas_montaje": [20, 40],
+  "partidas": [
+    {"grupo": "Óptica", "pieza": "Prisma N-SF11 a medida", "especificacion": "trapecio β = 53°, cara de medida 20 mm, alto 8 mm, largo 10 mm, pulido λ/4", "cantidad": 1, "precio_min": 150, "precio_max": 350, "proveedor": "taller óptico (pieza única)"},
+    {"grupo": "Óptica", "pieza": "LED ámbar", "especificacion": "590 nm, alto brillo, 5 mm", "cantidad": 1, "precio_min": 1, "precio_max": 3, "proveedor": "tienda de electrónica"},
+    {"grupo": "Óptica", "pieza": "Filtro interferencial", "especificacion": "589 nm, FWHM 10 nm, Ø 12,5 mm", "cantidad": 1, "precio_min": 30, "precio_max": 110, "proveedor": "Edmund Optics (~75–105 €) o proveedor asiático"},
+    {"grupo": "Óptica", "pieza": "Lente", "especificacion": "f ≈ 64 mm, Ø 12,7 mm (acromática o plano-convexa)", "cantidad": 1, "precio_min": 8, "precio_max": 45, "proveedor": "tienda online genérica / catálogo óptico"},
+    {"grupo": "Detección", "pieza": "Sensor de línea TCD1304DG + driver", "especificacion": "chip suelto + PCB propia", "cantidad": 1, "precio_min": 45, "precio_max": 78, "proveedor": "LCSC / DigiKey + fabricante de PCB (módulo USB: 110–150 €)"},
+    {"grupo": "Electrónica", "pieza": "Microcontrolador", "especificacion": "STM32F4 (USB, ADC de 12 bits)", "cantidad": 1, "precio_min": 5, "precio_max": 15, "proveedor": "tienda online genérica"},
+    {"grupo": "Temperatura", "pieza": "Pt100 clase 1/3 DIN + MAX31865", "especificacion": "sensor de lámina + convertidor de 15 bits", "cantidad": 1, "precio_min": 12, "precio_max": 30, "proveedor": "tienda de electrónica"},
+    {"grupo": "Temperatura", "pieza": "Peltier, disipador, ventilador y puente H", "especificacion": "como el M2, con algo más de potencia", "cantidad": 1, "precio_min": 12, "precio_max": 30, "proveedor": "tienda online genérica"},
+    {"grupo": "Mecánica", "pieza": "Montura termostatada y tubos ópticos", "especificacion": "aluminio mecanizado (CNC por encargo) o impresión 3D + bloque de aluminio", "cantidad": 1, "precio_min": 40, "precio_max": 200, "proveedor": "servicio de mecanizado / impresión 3D"},
+    {"grupo": "Alimentación", "pieza": "Fuente y cableado", "especificacion": "12 V 3 A + regulador, conectores", "cantidad": 1, "precio_min": 10, "precio_max": 20, "proveedor": "tienda online genérica"},
+    {"grupo": "Calibración", "pieza": "Patrones de calibración", "especificacion": "agua destilada, sacarosa pesada y un líquido de índice alto (aceite de inmersión)", "cantidad": 1, "precio_min": 15, "precio_max": 60, "proveedor": "laboratorio / tienda online"}
+  ],
+  "no_incluido": "Herramientas, el ordenador y las horas de diseño y programación."
+}

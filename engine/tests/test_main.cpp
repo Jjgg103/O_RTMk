@@ -566,6 +566,122 @@ TEST(termico_m1_muestra_fria_se_calienta) {
     CHECK(std::fabs(r.brix_est[L] - 12.0) < 0.1);
 }
 
+// ---- M2: sensor de línea, PID con Peltier, puentes 3D y mejillas -----------------------------------
+namespace {
+const std::string kM2 = std::string(ORTMK_SOURCE_DIR) + "/../modelos/M2_intermedio/diseno.json";
+}
+
+TEST(m2_diseno_detector_y_control_ida_y_vuelta) {
+    const Design d = Design::load(kM2);
+    CHECK(d.detector.present && d.control.present);
+    CHECK(d.detector.pixels == 3648);
+    CHECK_ABS(d.screen.length_mm, 3648 * 0.008, 1e-6);  // la línea activa hace de pantalla
+    const Design e = Design::fromJson(json::parse(json::dump(d.toJson())));
+    CHECK(e.detector.present && e.detector.frames == d.detector.frames && e.detector.speckle_varies == d.detector.speckle_varies);
+    CHECK(e.control.actuator == "peltier");
+    CHECK_ABS(e.control.p_min_W, d.control.p_min_W, 1e-12);
+    CHECK_ABS(e.dispersion_prior, d.dispersion_prior, 1e-12);
+}
+
+TEST(m2_detector_encuentra_el_borde_con_ruido) {
+    const LaserRefractometer lr(Design::load(kM2));
+    for (const char* spec : {"agua", "sacarosa:40"}) {
+        const SamplePtr s = makeSample(spec);
+        const DetectorResult r = simulateDetector(lr, *s, 20, 20, 40, 7);
+        CHECK(r.ok);
+        CHECK(r.failures == 0);
+        CHECK(std::fabs(r.edge_ideal_px - r.edge_true_px) < 5);  // sesgo del método: unos pocos píxeles
+        CHECK(r.edge_std_px < 2.0);
+        CHECK(std::fabs(r.dn_dpx) * r.edge_std_px < 1e-4);
+    }
+    // Sin moteado y sin ruido de lectura, el ruido de disparo solo deja décimas de píxel.
+    Design d = Design::load(kM2);
+    d.detector.speckle_contrast = 0;
+    const DetectorResult q = simulateDetector(LaserRefractometer(d), *makeSample("sacarosa:20"), 20, 20, 40, 3);
+    CHECK(q.ok && q.edge_std_px < 0.3);
+}
+
+TEST(m2_incertidumbre_mucho_menor_que_m1) {
+    const UncertaintyBudget b2 = uncertaintyBudget(LaserRefractometer(Design::load(kM2)), *makeSample("sacarosa:20"), 20, 0.7);
+    const UncertaintyBudget b1 = uncertaintyBudget(LaserRefractometer(Design::load(kM1)), *makeSample("sacarosa:20"), 22, 0.5);
+    CHECK(b2.U_brix < 0.3);
+    CHECK(b1.U_brix > 5 * b2.U_brix);
+}
+
+TEST(m2_pid_peltier_lleva_la_placa_a_la_consigna) {
+    ThermalScenario sc;
+    sc.T_ambient = 26;
+    sc.T_sample0 = 26;
+    sc.duration_s = 900;
+    sc.dt_s = 1.0;
+    sc.dx_mm = 0.6;
+    sc.snapshots = 2;
+    sc.sample = "agua";
+    sc.clamps["prisma"] = "base";
+    // Pasta térmica en las uniones de la Peltier (sin ella la cara caliente no evacua el calor).
+    sc.contact_resistance["base|peltier"] = 2e-5;
+    sc.contact_resistance["peltier|disipador"] = 2e-5;
+    sc.contact_resistance["base|termometro"] = 2e-5;
+    HeatSource sink;
+    sink.type = "temperatura";
+    sink.role = "disipador";
+    sink.value = 28;
+    sc.sources.push_back(sink);
+    const Design d = Design::load(kM2);
+    const ThermalResult r = simulateThermal(d, sc);
+    const std::size_t L = r.t.size() - 1;
+    CHECK(!r.control_W.empty());
+    CHECK_ABS(r.T_reading[L], d.control.setpoint_C, 0.1);  // el PID lleva la NTC a la consigna
+    CHECK(r.T_contact[L] < 21.5);                          // y la cara de medida la sigue de cerca
+    CHECK(r.control_mean_last_W < 0);                       // enfriando: el ambiente está más caliente
+    CHECK(r.control_peak_W <= std::max(d.control.p_max_W, -d.control.p_min_W) + 1e-9);
+    CHECK(std::fabs(r.balance_J[L]) < 1e-4);
+}
+
+TEST(puentes_3d_unen_las_mitades_de_la_placa) {
+    // Placa partida por un hueco de 18 mm con una mitad caliente: con el puente se igualan.
+    Design d;
+    DesignPart b = rect("base", "aluminio", -30, 0, 30, 6, 40);
+    b.polygons = {{{-30, 0}, {-9, 0}, {-9, 6}, {-30, 6}}, {{9, 0}, {30, 0}, {30, 6}, {9, 6}}};
+    b.extent_y_mm = 40;
+    d.parts.push_back(b);
+    d.parts.push_back(rect("muestra", "agua", -9, 0, 9, 4, 14));
+    d.laser.origin = {-80, -40};
+    d.laser.direction = {1, 0};
+    d.screen.origin = {80, -40};
+    d.screen.direction = {0, 1};
+    ThermalScenario sc;
+    sc.T_ambient = 20;
+    sc.duration_s = 300;
+    sc.dt_s = 1;
+    sc.dx_mm = 0.5;
+    sc.snapshots = 2;
+    sc.evaporation = false;
+    HeatSource hot;
+    hot.type = "potencia";
+    hot.role = "base";
+    hot.has_region = true;
+    hot.x0 = 9;
+    hot.x1 = 30;
+    hot.z0 = 0;
+    hot.z1 = 6;
+    hot.value = 1.0;
+    sc.sources.push_back(hot);
+    const auto spread = [&](bool bridges) {
+        sc.bridges_3d = bridges;
+        const ThermalResult r = simulateThermal(d, sc);
+        const auto& T = r.snapshots.back();
+        const auto at = [&](double x, double z) {
+            const int i = static_cast<int>((x - r.x0) / r.dx), j = static_cast<int>((z - r.z0) / r.dx);
+            return T[j * r.nx + i];
+        };
+        return at(20, 3) - at(-20, 3);
+    };
+    const double without = spread(false), with = spread(true);
+    CHECK(without > 3.0);
+    CHECK(with < 0.5 * without);
+}
+
 int main() {
     int failed = 0;
     for (const auto& t : registry()) {

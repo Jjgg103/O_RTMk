@@ -55,11 +55,13 @@ Modelos caseros definidos en el CAD (--diseno diseno.json, exportado de FreeCAD)
                  [--rayos 4001] [--dibujar 41]
   regla          Lectura de la regla → n, nD20, °Brix.  --posicion s_mm --T T
                  [--agua s_mm --T-agua T]  [--patron S --posicion-patron s_mm --T-patron T]
+  detector       Sensor de línea (M2): Monte Carlo del borde.  --muestra S [--T 20] [--Tp T]
+                 [--ensayos 200] [--semilla 12345] [--perfiles]
   incertidumbre  Presupuesto de incertidumbre.  --muestra S [--T 22] [--gradiente 0.5]
   termico        Simulación térmica transitoria.  [--escenario e.json] [--muestra S]
                  [--T-amb 22] [--T-muestra 8] [--HR 0.5] [--duracion 600] [--paso 0.5]
                  [--malla 0.4] [--placa aluminio] [--pasta] [--tapa] [--termometro-en muestra]
-                 [--absorcion 0] [--sin-instantaneas] [--salida r.json]
+                 [--absorcion 0] [--sin-control] [--sin-mejillas] [--consigna 20] [--sin-instantaneas] [--salida r.json]
   materiales     Catálogo de materiales térmicos (JSON).
 
 Opciones comunes:
@@ -649,8 +651,38 @@ int cmdUncertainty(const Args& a) {
     return 0;
 }
 
+int cmdDetector(const Args& a) {
+    const LaserRefractometer lr(loadDesign(a));
+    const SamplePtr s = makeSample(a.str("muestra", "agua"));
+    const double T = a.num("T", 20.0);
+    const DetectorResult r = simulateDetector(lr, *s, T, a.num("Tp", T), static_cast<int>(a.num("ensayos", 200)),
+                                              static_cast<unsigned>(a.num("semilla", 12345)));
+    if (a.has("json")) {
+        std::cout << json::dump(r.toJson(a.has("perfiles"))) << "\n";
+        return 0;
+    }
+    const auto& q = lr.design().detector;
+    std::cout << "Detector " << q.model << " (" << q.pixels << " px de " << fmt("%.1f", q.pitch_um) << " µm, " << q.frames
+              << " lecturas): " << s->describe() << " a " << fmt("%.1f", T) << " °C\n";
+    if (!r.ok) {
+        std::cout << "  " << r.message << "\n";
+        return 2;
+    }
+    std::cout << "  borde (ángulo crítico)  " << fmt("%.2f", r.edge_true_px) << " px\n"
+              << "  borde sin ruido         " << fmt("%.2f", r.edge_ideal_px) << " px   (sesgo del método " << fmt("%+.2f", r.edge_ideal_px - r.edge_true_px)
+              << " px)\n"
+              << "  con ruido               " << fmt("%.2f", r.edge_mean_px) << " ± " << fmt("%.3f", r.edge_std_px) << " px   (" << r.trials
+              << " ensayos, " << r.failures << " fallos)\n"
+              << "  anchura del borde       " << fmt("%.0f", r.width_px) << " px (10–90 %)\n"
+              << "  sensibilidad            " << fmt("%.2e", r.dn_dpx) << " por píxel   → σ(n) = " << fmt("%.1e", std::fabs(r.dn_dpx) * r.edge_std_px)
+              << "\n"
+              << "  señal en la meseta      " << fmt("%.0f", r.signal_e) << " e⁻   SNR por lectura " << fmt("%.0f", r.snr) << "\n";
+    return 0;
+}
+
 int cmdThermal(const Args& a) {
-    const Design d = loadDesign(a);
+    Design d = loadDesign(a);
+    if (a.has("consigna")) d.control.setpoint_C = a.num("consigna", 20);
     ThermalScenario sc = a.has("escenario") ? ThermalScenario::fromJson(json::parseFile(a.str("escenario"))) : ThermalScenario{};
     if (!a.has("escenario")) {
         sc.T_sample0 = 8.0;  // por defecto: muestra recién sacada de la nevera
@@ -673,6 +705,8 @@ int cmdThermal(const Args& a) {
         sc.contact_resistance["base|termometro"] = 1e-5;
     }
     if (a.has("termometro-en")) sc.thermometer_location = a.str("termometro-en");
+    if (a.has("sin-control")) sc.control = false;
+    if (a.has("sin-mejillas")) sc.clamps.clear();
     const ThermalResult r = simulateThermal(d, sc);
     const json::Value v = r.toJson(!a.has("sin-instantaneas"));
     if (a.has("salida")) writeText(a.str("salida"), json::dump(v, 0) + "\n");
@@ -696,6 +730,10 @@ int cmdThermal(const Args& a) {
               << "  °Brix real " << fmt("%.2f", r.brix_true) << "   estimado al final " << fmt("%.2f", r.brix_est[L]) << "   error < 0,1 °Bx desde t = "
               << (r.t_brix_ok >= 0 ? fmt("%.0f", r.t_brix_ok) + " s" : std::string("nunca")) << "\n"
               << "  balance de energía: " << fmt("%.2e", r.balance_J[L]) << " J\n";
+    if (!r.control_W.empty())
+        std::cout << "  control (" << d.control.actuator << ", consigna " << fmt("%.1f", d.control.setpoint_C) << " °C): pico "
+                  << fmt("%.2f", r.control_peak_W) << " W (eléctrica " << fmt("%.1f", r.control_elec_peak_W) << " W), media final " << fmt("%+.2f", r.control_mean_last_W) << " W, oscilación final de T contacto "
+                  << fmt("%.3f", r.T_contact_spread_last) << " °C\n";
     if (a.has("salida")) std::cout << "  resultado completo en " << a.str("salida") << "\n";
     return 0;
 }
@@ -728,6 +766,7 @@ int main(int argc, char** argv) {
         if (a.command == "optica" || a.command == "óptica") return cmdOptics(a);
         if (a.command == "regla") return cmdRuler(a);
         if (a.command == "incertidumbre") return cmdUncertainty(a);
+        if (a.command == "detector") return cmdDetector(a);
         if (a.command == "termico" || a.command == "térmico") return cmdThermal(a);
         if (a.command == "materiales") return cmdMaterials();
         const Instrument in = a.has("config") ? loadInstrument(a.str("config")) : defaultInstrument();

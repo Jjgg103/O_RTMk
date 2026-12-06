@@ -92,6 +92,7 @@ Design Design::fromJson(const json::Value& v) {
         p.role = pj.getString("rol", "");
         p.material = pj.getString("material", "");
         p.depth_mm = pj.get("profundidad_mm", p.depth_mm);
+        p.extent_y_mm = pj.get("extension_y_mm", p.depth_mm);
         for (const auto& polyj : pj.at("poligonos").items()) {
             Polygon poly;
             for (const auto& q : polyj.items()) poly.push_back(vec(q));
@@ -130,6 +131,41 @@ Design Design::fromJson(const json::Value& v) {
         d.thermometer.resolution_C = t->get("resolucion_C", d.thermometer.resolution_C);
         d.thermometer.tau_s = t->get("tau_s", d.thermometer.tau_s);
     }
+    if (const auto* x = v.find("detector")) {
+        DetectorSpec& q = d.detector;
+        q.present = true;
+        q.model = x->getString("modelo", q.model);
+        q.pixels = static_cast<int>(x->get("pixeles", static_cast<double>(q.pixels)));
+        q.pitch_um = x->get("paso_um", q.pitch_um);
+        q.full_well_e = x->get("pozo_e", q.full_well_e);
+        q.read_noise_e = x->get("ruido_lectura_e", q.read_noise_e);
+        q.dark_e = x->get("oscuridad_e", q.dark_e);
+        q.adc_bits = static_cast<int>(x->get("bits_adc", static_cast<double>(q.adc_bits)));
+        q.peak_fraction = x->get("fraccion_pico", q.peak_fraction);
+        q.speckle_contrast = x->get("moteado_contraste", q.speckle_contrast);
+        q.speckle_grain_px = x->get("moteado_grano_px", q.speckle_grain_px);
+        q.frames = static_cast<int>(x->get("lecturas_promediadas", static_cast<double>(q.frames)));
+        q.speckle_varies = x->getBool("moteado_variable", q.speckle_varies);
+        q.blur_px = x->get("desenfoque_px", q.blur_px);
+        if (q.pixels < 16 || !(q.pitch_um > 0)) throw std::runtime_error("diseño: detector con píxeles o paso no válidos");
+    }
+    if (const auto* x = v.find("control")) {
+        ControlSpec& c = d.control;
+        c.present = true;
+        c.actuator = x->getString("actuador", c.actuator);
+        c.role = x->getString("rol", c.role);
+        c.plate_role = x->getString("rol_placa", c.plate_role);
+        c.sink_role = x->getString("rol_disipador", c.sink_role);
+        c.cop = x->get("cop", c.cop);
+        c.setpoint_C = x->get("consigna_C", c.setpoint_C);
+        c.p_max_W = x->get("p_max_W", c.p_max_W);
+        c.p_min_W = x->get("p_min_W", c.actuator == "peltier" ? c.p_min_W : 0.0);
+        c.kp = x->get("kp_W_K", c.kp);
+        c.ki = x->get("ki_W_Ks", c.ki);
+        c.kd = x->get("kd_Ws_K", c.kd);
+        c.prism_offset_C = x->get("desfase_prisma_C", c.prism_offset_C);
+    }
+    d.dispersion_prior = v.get("prior_dispersion", d.dispersion_prior);
     return d;
 }
 
@@ -146,6 +182,7 @@ json::Value Design::toJson() const {
         pj["rol"] = p.role;
         pj["material"] = p.material;
         pj["profundidad_mm"] = p.depth_mm;
+        pj["extension_y_mm"] = p.extent_y_mm;
         json::Value polys = json::Value::array();
         for (const auto& poly : p.polygons) {
             json::Value a = json::Value::array();
@@ -184,6 +221,38 @@ json::Value Design::toJson() const {
         t["resolucion_C"] = thermometer.resolution_C;
         t["tau_s"] = thermometer.tau_s;
     }
+    if (detector.present) {
+        json::Value& x = v["detector"];
+        x["modelo"] = detector.model;
+        x["pixeles"] = detector.pixels;
+        x["paso_um"] = detector.pitch_um;
+        x["pozo_e"] = detector.full_well_e;
+        x["ruido_lectura_e"] = detector.read_noise_e;
+        x["oscuridad_e"] = detector.dark_e;
+        x["bits_adc"] = detector.adc_bits;
+        x["fraccion_pico"] = detector.peak_fraction;
+        x["moteado_contraste"] = detector.speckle_contrast;
+        x["moteado_grano_px"] = detector.speckle_grain_px;
+        x["lecturas_promediadas"] = detector.frames;
+        x["moteado_variable"] = detector.speckle_varies;
+        x["desenfoque_px"] = detector.blur_px;
+    }
+    if (control.present) {
+        json::Value& x = v["control"];
+        x["actuador"] = control.actuator;
+        x["rol"] = control.role;
+        x["rol_placa"] = control.plate_role;
+        x["rol_disipador"] = control.sink_role;
+        x["cop"] = control.cop;
+        x["consigna_C"] = control.setpoint_C;
+        x["p_max_W"] = control.p_max_W;
+        x["p_min_W"] = control.p_min_W;
+        x["kp_W_K"] = control.kp;
+        x["ki_W_Ks"] = control.ki;
+        x["kd_Ws_K"] = control.kd;
+        x["desfase_prisma_C"] = control.prism_offset_C;
+    }
+    v["prior_dispersion"] = dispersion_prior;
     if (!parameters.isNull()) v["parametros"] = parameters;
     return v;
 }

@@ -48,17 +48,17 @@
     "difusividad_mm2_s": 4.05
    }
   ],
-  "t_ok_s": 103.5,
-  "T_contacto_final": 21.102,
+  "t_ok_s": 109.5,
+  "T_contacto_final": 21.092,
   "T_termometro_final": 21.5,
-  "balance_J": 8.60442028738e-09
+  "balance_J": 8.61522053697e-09
  },
  "variantes_t_ok": {
-  "aluminio": 104,
+  "aluminio": 110,
   "acrílico": 86,
-  "aluminio + pasta": 96,
+  "aluminio + pasta": 106,
   "termómetro en la muestra": 52,
-  "con tapa": 102
+  "con tapa": 108
  },
  "incertidumbre": {
   "n": 1.36384,
@@ -105,12 +105,12 @@
     "nota": "±10.0 nm"
    },
    {
-    "fuente": "dispersión de la muestra (650 → 589 nm con la del agua)",
+    "fuente": "dispersión de la muestra (λ láser → 589 nm con la del agua)",
     "u_n": 0.000193795030099,
     "nota": "modelo con la dispersión del agua: ±20 % a priori"
    },
    {
-    "fuente": "temperatura del prisma (±3 °C)",
+    "fuente": "temperatura del prisma (±3.0 °C)",
     "u_n": 1.10656918684e-07,
     "nota": "dn/dT del vidrio"
    }
