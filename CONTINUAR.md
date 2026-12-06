@@ -1,8 +1,15 @@
 # Cómo continuar en la siguiente sesión
 
-Estado al 2026-12-06 (segunda sesión): vista 3D en OpenGL, sensor del M3 sobre su CAD, dn/dT del
-N-SF11 de Schott, coste comprando desde Colombia, solicitud de presupuesto y detalles de la interfaz.
-Todo en commits locales (sin push). Remoto: https://github.com/Jjgg103/O_RTMk (privado), rama `main` con seguimiento de `origin/main`.
+Estado al 2026-12-06, al final de la segunda sesión. Todo está en commits y subido a GitHub
+(último: `81f1a86`). Remoto: https://github.com/Jjgg103/O_RTMk (privado), rama `main` con seguimiento
+de `origin/main`.
+
+Hecho en la segunda sesión:
+- Vista 3D en la tarjeta gráfica (OpenGL), con el dibujo antiguo como reserva (`70c1c79`).
+- Simulación del sensor del M3 sobre la óptica de su CAD (`1f31e13`).
+- dn/dT del N-SF11 de Schott, coste comprando desde Colombia, solicitud de presupuesto del prisma y la
+  montura, y detalles de la interfaz: barra superior, textos de sensor en el M2, diagrama (`cc9453d`).
+- Pestaña Óptica del M3 y pestaña Comparar con refractómetros comerciales en los tres modelos (`81f1a86`).
 
 ## Qué quiere el usuario
 
@@ -40,6 +47,9 @@ Los tres modelos tienen pestañas en la interfaz (selector «Modelo» arriba a l
   desventaja, sin color = igual (tolerancias por criterio en el JSON; `Modelos/Comparacion.cs`). Los
   valores comerciales son típicos de catálogo y los precios, aproximados. Tiempos por medida de los
   modelos: `ortmk termico … --json` → medida.t_error_brix_menor_0_1_s (M1 99 s, M2 70 s, M3 27 s).
+  Los valores de los modelos están escritos a mano en el JSON: si cambian costes, U, rango o tiempos,
+  hay que actualizarlos allí. Frente al manual estándar: M1 3 verdes / 7 rojas / 4 iguales; M3 8 / 4 / 2.
+  El M2 se compara con su versión completa (con Peltier); la variante sin Peltier solo aparece en el texto.
 
 Panel publicado con la comparativa de costes (privado, del usuario):
 https://claude.ai/artifact/U2VHMpMW5uh3mdmaT2p8NA (slug `dadbeac1-f9f2-4ee3-b346-bfe8c10dcdaf`).
@@ -73,6 +83,11 @@ motor de vibración ±0,70 °Bx; sin patrón de sacarosa ±0,25; sin mejillas ±
 método modelo ±0,023 px, σ(n) = 1,8·10⁻⁶, sin sesgo, 20,000 ± 0,001 °Bx; gradiente sesgo −4,1 px y
 σ(n) = 1,1·10⁻⁵; umbral −11,4 px y 1,4·10⁻⁵. Señal junto al borde ~70.000 e⁻, SNR 261 por lectura.
 
+**M3, óptica** (`ortmk optica --diseno modelos/M3_completo/diseno.json`, sacarosa:20): borde en el píxel
+976 (7,8 mm del sensor), 7,9·10⁻⁵ de índice por píxel (≈ 0,057 °Bx), transición 10–90 % de 44 px, el
+sensor cubre θ = 46,1–60,3° (n = 1,285–1,551), el 20 % de la luz pasa a la muestra. El LED, la lente y el
+sensor se dibujan con la colocación de `computeLayout`, no con las piezas del CAD.
+
 **M3:** n = 1,30–1,54 (píxeles 182–3465). Incertidumbre repartida: calibración, ruido, termómetro,
 gradiente y filtro aportan 5–7·10⁻⁶ cada uno (u = 1,36·10⁻⁵). El método de borde «modelo» es el
 único sin error sistemático (7·10⁻⁶ frente a 3·10⁻⁴ del gradiente).
@@ -90,9 +105,13 @@ engine/                        Motor C++20 (CMake presets). 36 pruebas en tests/
   include/ortmk/Thermal.hpp      térmico 2D: PID, Peltier física, disipador, electrónica, mejillas, puentes 3D
   include/ortmk/InstrumentBudget.hpp  presupuesto de incertidumbre del M3 y simulateInstrumentDetector (sensor)
   include/ortmk/Sample.hpp       catálogo de muestras (tablas + propiedades térmicas)
-  apps/ortmk_cli.cpp             CLI `ortmk` (ver `ortmk ayuda`)
+  apps/ortmk_cli.cpp             CLI `ortmk` (ver `ortmk ayuda`). Con un diseño de instrumento (M3),
+                                 optica, detector e incertidumbre van a cmdOpticsInstrument,
+                                 cmdDetectorInstrument y el presupuesto del instrumento
 modelos/
   tipo_cambio.json               EUR → COP
+  importacion_colombia.json      supuestos del coste comprando desde Colombia
+  comparacion_refractometros.json  pestaña Comparar: criterios, refractómetros comerciales y valores de cada modelo
   comparativa_costes.py          costes.json → comparativa_costes.{json,md}, comparativa/*.csv
   comun/                         exportar_diseno.py, cad_comun.py (placas, cables, choques), figuras3d.py
   M1_minimo/                     cad/, diseno.json, montaje.json, fabricacion/, docs/m1_minimo.pdf
@@ -103,7 +122,8 @@ modelos/
 interfaz/                      .NET 8 + Avalonia 11.3. MainViewModel.cs (+ .M2.cs: electrónica, sensor,
                                costes, escenario del modelo), MainWindow.axaml, Servicios/Motor.cs
                                Vistas/Vista3D.cs (cámara, selección, superposición) + LienzoGL.cs (OpenGL)
-                               + Vista3D.Pintor.cs (reserva sin OpenGL)
+                               + Vista3D.Pintor.cs (reserva sin OpenGL); Vistas/Escena.cs (plano 2D de
+                               Óptica, también el LED, la lente y el sensor del M3); Modelos/Comparacion.cs
 docs/                          modelo_fisico.pdf y guia_tecnica.pdf (motor general, anteriores al M1)
 ```
 
@@ -138,12 +158,19 @@ DISPLAY=:0 interfaz/ORTMk.App/bin/Release/net8.0/ORTMk          # en la pantalla
 
 - **Precios reales:** enviar `modelos/M3_completo/fabricacion/solicitud_presupuesto.md` a talleres
   (prisma N-SF11 y montura) y poner las respuestas en `M3_completo/costes.json`. Referencia: un prisma
-  recto de catálogo de N-SF11 de 10 mm cuesta ~164 USD en Edmund.
+  recto de catálogo de N-SF11 de 10 mm cuesta ~164 USD en Edmund. Después, regenerar la comparativa y
+  actualizar el precio del M3 en `comparacion_refractometros.json`.
 - **Coste en Colombia:** sustituir los supuestos (envío, arancel 0–10 %) por cotizaciones de courier y la
   subpartida arancelaria real; confirmar el umbral de IVA vigente el día de la compra.
 - **Panel publicado:** subir el `modelos.csv` nuevo y añadir la columna «comprando desde Colombia».
+  Se podría añadir también la comparación con los refractómetros comerciales.
+- **Comparar:** precios de los comerciales con una fuente concreta (ahora son aproximados, sobre todo el
+  manual genérico de 15–40 €); quizá precios en Colombia (Mercado Libre) para compararlos con la columna
+  de Colombia; comparar también el M2 sin Peltier; llevar la tabla a los PDF de cada modelo.
 - **Óptica del M3 en FreeCAD:** si se mueve la óptica en el CAD, el motor no lo ve (usa «instrumento»,
   copiado de `geometria_m3.json`). Haría falta leerla de las piezas del CAD, como en el M1 y el M2.
+- **Interfaz, menores:** en Comparar, el texto de las filas con color sale gris y no negro (tema oscuro);
+  en la Óptica del M3 el abanico se pinta rojo (color del láser), aunque el LED es ámbar (589 nm).
 - **M1, menor:** el térmico no incluye el panel ni los tacos de DM.
 
 ## Trucos aprendidos
@@ -180,4 +207,5 @@ DISPLAY=:0 interfaz/ORTMk.App/bin/Release/net8.0/ORTMk          # en la pantalla
 
 - Todo en español.
 - Los commits terminan con `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- No hacer push sin que el usuario lo pida (el primero lo pidió el 2026-12-06).
+- No hacer push sin que el usuario lo pida (lo pidió el 2026-12-06, dos veces; cada push necesita su permiso).
+- Al terminar una sesión, el usuario pide actualizar este archivo para la siguiente.
