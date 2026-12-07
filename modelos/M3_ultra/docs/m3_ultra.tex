@@ -1,0 +1,280 @@
+% O_RTMk — Modelo M3 ultra: compacto, con la muestra encerrada y una FPGA.
+% Compilar con pdfLaTeX (dos veces):  pdflatex m3_ultra.tex
+% Antes: python3 modelos/M3_ultra/docs/figuras/generar_figuras_ultra.py   (~3 min)
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{babel}
+\babelprovide[import,main,hyphenrules=spanish nohyphenation]{spanish}
+
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage{listings}
+\usepackage{microtype}
+\usepackage[hyphens]{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{longtable}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\emergencystretch}{3em}
+\newcommand{\archivo}[1]{\texttt{\hyphenchar\font=`\-\relax #1}}
+\newcommand{\dd}{\mathrm{d}}
+\graphicspath{{figuras/}}
+\lstset{basicstyle=\ttfamily\small, columns=fullflexible, keepspaces=true, breaklines=true,
+  frame=single, framerule=0.3pt, rulecolor=\color{gray!60}, backgroundcolor=\color{gray!6},
+  extendedchars=true, inputencoding=utf8,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1 {°}{{\textdegree}}1
+           {→}{{$\to$}}1 {≈}{{$\approx$}}1 {–}{{--}}1 {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1}
+
+\title{\textbf{O\_RTMk — Modelo M3 ultra}\\[4pt]
+  \large Compacto y automatizado: muestra encerrada en una celda termostatada,\\
+  FPGA en protoboard y medida dirigida por una IA. Estudio de coste y de prestaciones}
+\author{Juan José García Gil\thanks{Desarrollado con la ayuda de Claude (Anthropic), un asistente
+  de inteligencia artificial, a través de Claude Code.}}
+\date{Diciembre de 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+% =====================================================================================
+\section{Qué es este documento}
+
+Como los demás modelos, el M3 ultra no se va a fabricar todavía: es un estudio de coste. Parte del
+M3 completo y responde a otra pregunta: ¿hasta dónde baja la incertidumbre si se quita lo que en el
+M3 todavía pesa (la temperatura de la muestra, el ancho del filtro, la presión) y se automatiza la
+medida? Para eso encoge la óptica, encierra la muestra en una celda de cilindros concéntricos con
+su propio control de temperatura, cambia el microcontrolador por una FPGA y deja que una IA (Claude,
+por API desde el PC) decida cuándo medir, repetir o purgar.
+
+Los precios son de catálogo y de tiendas online en diciembre de 2026, con IVA y sin envío:
+estimaciones, no presupuestos. La celda torneada y dorada y el prisma de 14~mm, que son piezas a
+medida, son las partidas más inciertas.
+
+\begin{table}[H]
+\centering\small
+\input{figuras/tabla_comparativa_ultra.tex}
+\caption{Coste y prestaciones de los modelos. $U(k=2)$: incertidumbre expandida de una medida de
+sacarosa al 20~\% (\archivo{ortmk incertidumbre}). Pesos colombianos: conversión directa a
+3.780~COP/€ (\archivo{modelos/tipo\_cambio.json}).}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{ultra_comparativa.pdf}
+\caption{Coste frente a incertidumbre (escalas logarítmicas). El ultra cuesta algo más del doble
+que el M3 completo y divide su incertidumbre por algo más de dos.}
+\end{figure}
+
+\paragraph{Coste por medida.} \input{figuras/texto_operacion_ultra.tex}
+
+% =====================================================================================
+\section{Qué cambia respecto al M3}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{p{2.8cm}XX}
+\toprule
+ & M3 — completo & M3 ultra \\
+\midrule
+Óptica & prisma N-SF11 de 20~mm, lente $f \approx 64$~mm, filtro de 10~nm & prisma N-SF11 de 14~mm, lente $f \approx 39$~mm a 10,5~mm, filtro de 3~nm ($\pm0{,}5$~nm) \\
+Sensor & TCD1304, ADC de 12 bits del STM32 & TCD1304 con ADC AD7980 de 16 bits, suma de lecturas en la FPGA \\
+Muestra & gota sobre el prisma, abierta & encerrada en una celda de cobre dorado (unos 0,23~mL), entra por un serpentín \\
+Temperatura & montura con Peltier y ventilador, Pt100 & Peltier sin ventilador (1,5~K bajo la consigna) + dos láseres de 808~nm para el ajuste fino; termistores con ADS1220 \\
+Presión & BME280 (aire de la sala) & MS5837 en la muestra encerrada, piezoeléctricos para los transitorios y BME280 \\
+Control & STM32 & FPGA Cmod A7-35T en protoboard, cargada con UFBR \\
+Medida & el usuario pulsa «medir» & el PC (y la IA) deciden, repiten, purgan y redactan el informe \\
+Tamaño & bastidor de sobremesa & caja de $107 \times 124 \times 137$~mm \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{ultra_3d_conjunto.pdf}
+\caption{El M3 ultra en el CAD (\archivo{modelos/M3\_ultra/cad/M3\_ultra.FCStd}, 110 piezas sin
+interferencias), sin la caja. La celda se construye por revolución de las mismas regiones que usa
+el motor (\archivo{celda.json}), y la óptica sale de \archivo{ortmk geometria}: CAD y simulación son
+el mismo instrumento.}
+\end{figure}
+
+% =====================================================================================
+\section{Lista de materiales}
+
+\input{figuras/tabla_partidas_ultra.tex}
+
+% =====================================================================================
+\section{Óptica}
+
+La óptica es la del M3 reducida. Con un prisma de 14~mm y una lente de $f \approx 39$~mm, el rango
+de $n = 1{,}30$ a $1{,}54$ ocupa algo más de la mitad del TCD1304 y el camino óptico se acorta lo
+bastante para caber en la caja. El filtro de 3~nm estrecha la luz del LED alrededor de 589,3~nm,
+así que la dispersión de la muestra (que no se conoce bien a priori) pesa menos que en el M3.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{ultra_geometria.pdf}
+\caption{Sección por el plano de incidencia (\archivo{cad/geometria\_ultra.json}): el ángulo
+crítico de cada índice cae en un píxel del sensor.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{ultra_perfil.pdf}
+\caption{Izquierda: cociente muestra/referencia junto al borde para sacarosa al 20~\% (una lectura
+simulada con ruido y el perfil ideal). Derecha: píxel del borde y error en $n$ de una sola lectura,
+sin calibrar, en todo el rango de la sacarosa. Las desviaciones de unos $10^{-5}$ son el ruido de una
+lectura; la medida real suma 16 lecturas y se calibra con patrones.}
+\end{figure}
+
+% =====================================================================================
+\section{La celda}
+
+La muestra queda encerrada entre dos cilindros: el interior, de cobre dorado, la toca y lleva la
+banda de los láseres y el termistor; el exterior, de aluminio, lo enfría la Peltier. Entre ambos
+hay nitrógeno seco, que aísla y evita que se condense agua. La muestra entra por un serpentín en el
+cilindro exterior, que la acerca a la temperatura de trabajo antes de que llegue al prisma.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{ultra_celda_regiones.pdf}
+\caption{Regiones de \archivo{celda.json} en la sección $r$--$z$, tal como las ve el modelo
+axisimétrico del motor (\archivo{ortmk celda}).}
+\end{figure}
+
+El control tiene dos lazos. La Peltier deja el cilindro exterior 1,5~K por debajo de la consigna;
+los láseres de 808~nm, que solo pueden calentar, suben la muestra hasta 20,000~°C. Así el lazo fino
+siempre tiene margen y no hay ventilador que mueva el aire junto a la óptica.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{ultra_celda.pdf}
+\caption{Simulación de la celda (28~°C de ambiente, muestra de nevera a 8~°C, un golpe en la mesa a
+los 400~s y una microburbuja a los 650~s): temperaturas, potencia de los dos lazos, presión de la
+muestra encerrada con la señal de los piezoeléctricos, y el error que tendría una medida en cada
+instante.}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\input{figuras/tabla_celda_ultra.tex}
+\caption{Resultados de \archivo{ortmk celda --celda modelos/M3\_ultra/celda.json}.}
+\end{table}
+
+Al calentarse, la muestra encerrada se dilata y su presión sube unos 17~hPa. El
+índice cambia con la presión ($\dd n/\dd P \approx 1{,}5\cdot10^{-5}$ por bar en el agua), así que el
+MS5837 la mide y la medida se corrige a 1~atm. Los piezoeléctricos no sirven para la presión
+estática (su carga se descarga en segundos), pero detectan golpes y burbujas que colapsan.
+
+% =====================================================================================
+\section{Electrónica}
+
+\input{figuras/resumen_electronica_ultra.tex}
+
+\input{figuras/tabla_electronica_ultra.tex}
+
+\subsection*{Cableado}
+
+\input{figuras/tabla_cables_ultra.tex}
+
+\subsection*{FPGA}
+
+El diseño de la FPGA está en un solo archivo (\archivo{fpga/ortmk\_ultra.vhd}): lee el TCD1304 y el
+AD7980 y suma las lecturas en BRAM; lee el ADS1220 de los termistores y, por I²C, el MS5837 y el
+BME280; cierra los dos PID (láser y Peltier); cuenta los eventos de los piezoeléctricos; mueve la
+bomba y las válvulas, y habla con el PC por UART a 1~Mbaud. El banco de pruebas en GHDL
+(\archivo{fpga/tb\_ortmk\_ultra.vhd}) pasa: identificación, escritura y lectura de registros, y la
+adquisición de dos lecturas con un AD7980 simulado. El bitstream, generado con UFBR y openXC7, ocupa
+el 4,4~\% de las LUT, 3 BRAM y 4 DSP, y cumple tiempos hasta 40,7~MHz (la placa va a 12~MHz).
+
+% =====================================================================================
+\section{Incertidumbre}
+
+\begin{table}[H]
+\centering\small
+\input{figuras/tabla_incertidumbre_ultra.tex}
+\caption{Presupuesto de incertidumbre para sacarosa al 20~\%, con la temperatura y la presión de la
+celda (\archivo{ortmk incertidumbre --config modelos/M3\_ultra/instrumento.json \ldots}).}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{ultra_incertidumbre.pdf}
+\caption{Contribuciones a $u(n)$. La temperatura ya casi no pesa; manda el índice asignado a los
+patrones.}
+\end{figure}
+
+Con la temperatura y la presión resueltas, lo que limita es cuánto se sabe el índice de los
+patrones con que se calibra ($5\cdot10^{-6}$ cada uno). Bajar de ahí exige patrones mejores, no un
+instrumento mejor.
+
+% =====================================================================================
+\section{Adquisición}
+
+El programa del PC (\archivo{pc/adquisicion\_ia.py}) habla con la FPGA, analiza cada perfil con el
+motor y deja que Claude dirija la medida: esperar a que la temperatura se asiente, repetir si la
+dispersión es grande, purgar y rellenar si aparece una burbuja, y redactar el informe. La IA solo usa
+herramientas que comprueban sus propios límites; no toca el hardware directamente. Sin IA
+(\archivo{--sin-ia}) sigue un protocolo fijo con las mismas herramientas.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{ultra_adquisicion.pdf}
+\caption{Adquisición simulada con el protocolo fijo (\archivo{--simulado sacarosa:20 --sin-ia}).
+Sin burbuja, tres medidas bastan. Con una burbuja a los 60~s, el contraste del borde baja de 0,42 a
+0,30 y la lectura se va casi 2~°Bx; el protocolo lo detecta, purga y rellena la celda, y las tres
+medidas siguientes vuelven a 20,00~°Bx.}
+\end{figure}
+
+El programa no se ha probado todavía contra la API real, solo con un cliente simulado; por eso el
+coste por medida es una estimación.
+
+% =====================================================================================
+\section{Montaje}
+
+\input{figuras/montaje_ultra.tex}
+
+% =====================================================================================
+\section{Cómo reproducir las cifras}
+
+\begin{lstlisting}
+B=engine/cmake-build-release/ortmk
+$B geometria --config modelos/M3_ultra/instrumento.json --salida modelos/M3_ultra/cad/geometria_ultra.json
+freecad modelos/M3_ultra/cad/ultra_cad.py                         # CAD (con colores)
+ORTMK_FCSTD=modelos/M3_ultra/cad/M3_ultra.FCStd freecadcmd modelos/comun/exportar_diseno.py
+$B celda --celda modelos/M3_ultra/celda.json                       # ~45 s
+$B incertidumbre --config modelos/M3_ultra/instrumento.json --muestra sacarosa:20 --lecturas 16 \
+   --termometro 0.01 --gradiente 0.007 --desfase-prisma 0.03 --tolerancia-nm 0.5 \
+   --barometro --celda-cerrada --sobrepresion 18 --sensor-presion 5 --u-patrones 5e-6
+python3 modelos/M3_ultra/pc/adquisicion_ia.py --simulado sacarosa:20 --sin-ia --evento-burbuja
+python3 modelos/comparativa_costes.py --md --csv
+python3 modelos/M3_ultra/docs/figuras/generar_figuras_ultra.py     # ~3 min
+\end{lstlisting}
+
+% =====================================================================================
+\section{Limitaciones}
+
+\begin{itemize}
+  \item Los precios son de catálogo, no presupuestos. La celda (cobre dorado, aluminio y PEEK
+    torneados) y el prisma de 14~mm pueden variar mucho según el taller.
+  \item El coste de la IA por medida es una estimación: el programa solo se ha probado con un
+    cliente simulado.
+  \item El modelo térmico de la celda es axisimétrico: los láseres, que entran por dos puntos, se
+    reparten como un anillo, y el prisma es un cilindro equivalente de $r = 7$~mm.
+  \item Los coeficientes de los PID de la FPGA y la conversión de los termistores (Steinhart--Hart)
+    son de partida; hay que ajustarlos con el hardware.
+  \item Los parámetros electrónicos del TCD1304 y del AD7980 son valores típicos de las hojas de
+    datos; no se ha medido ninguno.
+  \item La lente se modela ideal (sin aberraciones), con un desenfoque de un píxel.
+\end{itemize}
+
+\end{document}

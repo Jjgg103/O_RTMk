@@ -1,0 +1,52 @@
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{4.5cm}rrr}
+\toprule
+Pieza & Especificación & Ud. & € & COP \\
+\midrule
+\endhead
+\multicolumn{5}{l}{\textit{Óptica}}\\
+Prisma N-SF11 a medida & trapecio, cara de medida 14 mm, alto 5,6 mm, largo 8 mm, pulido $\lambda$/4 & 1 & 140--320 & 529.000--1.210.000 \\
+Filtro interferencial estrecho & 589,3 nm, FWHM 3 nm, \O{} 12,5 mm & 1 & 90--250 & 340.000--945.000 \\
+LED ámbar + difusor & 590 nm alto brillo, difusor esmerilado & 1 & 3--8 & 11.000--30.000 \\
+Lente acromática & f $\approx$ 39 mm, \O{} 12,7 mm & 1 & 10--60 & 38.000--227.000 \\
+Ventanas de zafiro con AR & \O{} 6 $\times$ 1 mm, AR de 580--830 nm, en el cilindro exterior: entrada y salida de luz y los dos láseres & 4 & 32--100 & 121.000--378.000 \\
+\multicolumn{5}{l}{\textit{Detección}}\\
+Sensor TCD1304 + AD7980 & 3648 píxeles, ADC de 16 bits y 1 MS/s en módulo para protoboard & 1 & 50--95 & 189.000--359.000 \\
+\multicolumn{5}{l}{\textit{Celda}}\\
+Cilindro interior de cobre dorado & \O{} 9 mm, tubo, brida y tapa, banda absorbente negra; 231 $\mu$L de muestra & 1 & 60--200 & 227.000--756.000 \\
+Cilindro exterior de aluminio & \O{} 22 $\times$ 21 mm, tapa fría, alojamientos de ventanas y láseres & 1 & 60--180 & 227.000--680.000 \\
+Aislante de aerogel & manta de aerogel 3 mm alrededor del cilindro exterior & 1 & 10--30 & 38.000--113.000 \\
+Llenado de nitrógeno seco & cartucho de N$_2$ y válvula de llenado; evita condensación en el hueco & 1 & 5--20 & 19.000--76.000 \\
+Soporte y juntas de PEEK & anillo aislante entre el prisma y el cilindro exterior & 1 & 5--15 & 19.000--57.000 \\
+\multicolumn{5}{l}{\textit{Fluídica}}\\
+Serpentín capilar de entrada & acero inoxidable \O{} 1 mm, enrollado en el cilindro exterior (NTU $\approx$ 5) & 1 & 10--30 & 38.000--113.000 \\
+Membrana de compensación & silicona/FKM, limita la sobrepresión al calentarse la muestra cerrada & 1 & 5--20 & 19.000--76.000 \\
+Microbomba peristáltica & 5 V, 1--5 mL/min & 1 & 10--25 & 38.000--94.000 \\
+Microválvulas solenoides & 5 V, normalmente cerradas, entrada y salida, sobre un colector de PEEK & 2 & 16--40 & 60.000--151.000 \\
+\multicolumn{5}{l}{\textit{Temperatura}}\\
+Diodos láser 808 nm & 200 mW, con colimador; calientan la banda absorbente & 2 & 20--60 & 76.000--227.000 \\
+Drivers de corriente para los láseres & corriente constante con entrada PWM & 2 & 10--30 & 38.000--113.000 \\
+Peltier pequeña & 15 $\times$ 15 mm con agujero central de \O{}4 para los capilares, 2 A, 3,8 V, $\Delta$Tmax 68 K & 1 & 4--10 & 15.000--38.000 \\
+Disipador pasivo de aletas & aluminio, R $\approx$ 6 K/W, sin ventilador & 1 & 3--8 & 11.000--30.000 \\
+Puente H DRV8874 & módulo para protoboard, Peltier en los dos sentidos & 1 & 11--15 & 42.000--57.000 \\
+Termistores NTC de precisión, calibrados & dos, interior y exterior; calibración a $\pm$0,01 °C contra termómetro de referencia & 1 & 30--150 & 113.000--567.000 \\
+ADC ADS1220 & 24 bits, lectura ratiométrica de los dos termistores & 1 & 8--20 & 30.000--76.000 \\
+\multicolumn{5}{l}{\textit{Presión}}\\
+Sensor de presión MS5837-02BA & piezorresistivo, 0--2 bar, presión estática de la muestra & 1 & 15--75 & 57.000--284.000 \\
+Discos piezoeléctricos + amplificador de carga & dos discos PZT de \O{}2,4 mm pegados a la brida, amplificador de carga y comparador de ventana & 1 & 5--15 & 19.000--57.000 \\
+Sensor ambiental BME280 & presión, temperatura y humedad del aire & 1 & 3--10 & 11.000--38.000 \\
+\multicolumn{5}{l}{\textit{Electrónica}}\\
+FPGA Digilent Cmod A7-35T & Artix-7 en DIP-48 para protoboard, USB con JTAG y UART; se carga con UFBR & 1 & 85--110 & 321.000--416.000 \\
+Protoboard + puentes rígidos + MB102 & dos medias protoboards de 400 puntos, puentes cortados a medida, fuente MB102 de 3,3/5 V & 1 & 8--20 & 30.000--76.000 \\
+Driver del LED & corriente constante conmutada por la FPGA & 1 & 2--5 & 8.000--19.000 \\
+ULN2003 & bomba y válvulas & 1 & 1--4 & 4.000--15.000 \\
+Cables planos FFC + conectores & dos: celda (16 vías) y sensor (12 vías), con su adaptador a la protoboard & 1 & 3--8 & 11.000--30.000 \\
+\multicolumn{5}{l}{\textit{Alimentación}}\\
+Fuente 5 V 2 A & consumo medio 1,7 W & 1 & 8--15 & 30.000--57.000 \\
+\multicolumn{5}{l}{\textit{Mecánica}}\\
+Caja compacta & impresa en PETG, 107 $\times$ 124 $\times$ 137 mm, con placa de aluminio de 3 mm como banco óptico & 1 & 20--70 & 76.000--265.000 \\
+\multicolumn{5}{l}{\textit{Calibración}}\\
+Patrones certificados & agua, sacarosa y aceite de índice certificado (u $\leq$ 5$\cdot$10$^{-6}$) & 1 & 60--200 & 227.000--756.000 \\
+\midrule
+\textbf{Total} & & & \textbf{802--2218} & \textbf{3.032.000--8.384.000} \\
+\bottomrule
+\end{longtable}

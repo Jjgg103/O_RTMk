@@ -147,7 +147,7 @@
       "montaje": {"v": 30, "texto": "20–40 h"}
     },
     "M3_ultra": {
-      "precio": {"v": 1477, "texto": "786–2168 € (típico 1477 €) + 0,05–0,25 € de IA por medida"},
+      "precio": {"v": 1510, "texto": "802–2218 € (típico 1510 €) + 0,05–0,25 € de IA por medida"},
       "incertidumbre": {"v": 0.008, "texto": "±0,008 °Bx (limitada por los patrones)"},
       "resolucion": {"v": 0.01, "texto": "0,01 °Bx (σ ≈ 0,001 °Bx con 16 lecturas)"},
       "rango": {"v": 95, "texto": "0–95 °Bx (n = 1,30–1,54)"},

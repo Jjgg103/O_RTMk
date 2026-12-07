@@ -227,7 +227,7 @@ with open(os.path.join(HERE, "tabla_comparativa_m3.tex"), "w", encoding="utf-8")
     f.write("\\begin{tabular}{@{}lrrrr@{}}\n\\toprule\nModelo & Coste (€) & Típico (€) & Típico (COP) & $U(k=2)$ (°Bx) \\\\\n\\midrule\n")
     for r in comp["modelos"]:
         f.write("%s & %d--%d & %d & %s & $\\pm %s$ \\\\\n" % (tex(r["nombre"]), r["coste_min"], r["coste_max"], r["coste_tipico"],
-                                                           "{:,}".format(r["coste_tipico_cop"]).replace(",", "."), coma(r["U_brix_k2"], "%.2f")))
+                                                           "{:,}".format(r["coste_tipico_cop"]).replace(",", "."), coma(r["U_brix_k2"], "%.3f" if r["U_brix_k2"] < 0.01 else "%.2f")))
     f.write("\\bottomrule\n\\end{tabular}\n")
 
 # 8) Lista de materiales (€ y COP).

@@ -1,7 +1,8 @@
 # Cómo continuar en la siguiente sesión
 
-Estado al 2026-12-06, al final de la cuarta sesión. Lo de la cuarta sesión **no está en un commit**
-(el usuario no lo ha pedido todavía); lo anterior está en commits y subido a GitHub. Remoto: https://github.com/Jjgg103/O_RTMk (privado), rama `main` con seguimiento
+Estado al 2026-12-07, al final de la cuarta sesión. La primera parte de la sesión está en el commit
+`f01a85f`, subido; la segunda (PDF del ultra, ventanas, Colombia, panel) está en un commit local que
+**no se ha subido** (cada push necesita permiso del usuario). Remoto: https://github.com/Jjgg103/O_RTMk (privado), rama `main` con seguimiento
 de `origin/main`.
 
 Hecho en la segunda sesión:
@@ -52,6 +53,21 @@ arregla los errores menores»):
     el sensor o el LED al instrumento y lo apunta en «optica_cad». Probado: sensor 0,5 mm en su fila →
     borde −62,5 px; 1 mm fuera de foco → borde de 44 a 53 px. Vale también para el M3 ultra.
 - CAD del M2, del M3 y del ultra reconstruidos; figuras y PDF del M2, del M3 y del artículo regenerados.
+- Segunda parte (el usuario pidió «haz el commit y el push y continúa los pendientes»):
+  - **PDF del M3 ultra** (`modelos/M3_ultra/docs/m3_ultra.pdf`, 16 págs.) con su generador
+    `docs/figuras/generar_figuras_ultra.py` (~3 min: celda, barrido y dos adquisiciones simuladas).
+  - **Solicitud de presupuesto del ultra** (`M3_ultra/fabricacion/solicitud_presupuesto.md`): prisma de
+    14 mm, ventanas de zafiro y celda torneada (cotas de `celda.json` y del CAD).
+  - Las ventanas de zafiro del ultra son 4 (luz y los dos láseres), no 2: el ultra pasa a 802–2.218 €
+    (típico 1.510 €).
+  - **Coste en Colombia por origen** (`importacion_colombia.json` → «origenes» y «pedidos»): el Decreto
+    1474 de 2025 (umbral de IVA de 50 USD) cayó (Auto 082 de 29-01-2026, Sentencia C-079 de 2026). Rige el
+    art. 428 j: sin IVA hasta 200 USD solo desde EE. UU. (TLC); China y la UE pagan IVA desde el primer
+    dólar. Envío: EE. UU. por casillero 8–20 USD (3–4 USD/lb), China 5–30, UE 15–40 (estos dos, supuestos).
+    Lo de AliExpress pasa a ser un pedido de China (antes contaba como local).
+  - **Panel publicado** al día: cinco modelos, columna «comprando desde Colombia» en las tarjetas,
+    gráfico con el M2 sin Peltier y el ultra, sin la columna de variantes. Nadie lo ha abierto desde el
+    cambio, así que su comprobación automática no ha corrido.
 
 Decisiones del ultra que tomé yo (el usuario dijo «cualquiera está bien»; ver memoria
 `elegir-por-defecto-sin-preguntar`): Cmod A7-35T; Peltier 1,5 K bajo la consigna + láser para el
@@ -79,12 +95,12 @@ transitorios); IA = Claude Opus 5.5 por API desde el PC. **UFBR** es la herramie
 | **M2 completo** | 130–245 € (491.000–926.000 COP) | 188 € | ±0,10 °Bx | Terminado: CAD (75 piezas, electrónica con cables), motor (detector + PID + térmico con electrónica), montaje (19 pasos), plantillas, PDF (12 págs.) |
 | **M2 sin Peltier** | 104–200 € (393.000–756.000 COP) | 152 € | ±0,11 °Bx | CAD (51 sólidos, comparte el script del M2), térmico (medida en 135 s), montaje (16 pasos), plantillas, costes; sin PDF |
 | **M3 completo** | 342–964 € (1.293.000–3.644.000 COP) | 653 € | ±0,02 °Bx | Terminado: CAD (77 piezas), sensor e incertidumbre sobre la óptica de su CAD, térmico con electrónica, montaje (17 pasos), PDF (14 págs.) |
-| **M3 ultra** | 786–2.168 € (2.971.000–8.195.000 COP) | 1.477 € | ±0,008 °Bx | Hecho sin PDF: celda (`ortmk celda`), FPGA (GHDL + bitstream), adquisición con IA (probada en simulado), CAD (110 piezas), electrónica, montaje (14 pasos), costes |
+| **M3 ultra** | 802–2.218 € (3.032.000–8.384.000 COP) | 1.510 € | ±0,008 °Bx | Hecho, con PDF (16 págs.): celda (`ortmk celda`), FPGA (GHDL + bitstream), adquisición con IA (probada en simulado), CAD (110 piezas), electrónica, montaje (14 pasos), costes |
 
-Comprando desde Colombia (`modelos/importacion_colombia.json`): M1 129.000–320.000, M2 602.000–1.226.000,
-M2 sin Peltier 480.000–1.058.000, M3 1.450.000–4.251.000 COP. Es un orden de magnitud: precio sin IVA
-europeo + 15–40 USD de envío por pedido + IVA 19 % (> 50 USD, Decreto 1474 de 2025) + arancel 0–10 %
-(> 200 USD, supuesto). Lo local (ferretería, tienda de electrónica, mecanizado), al precio convertido.
+Comprando desde Colombia (`modelos/importacion_colombia.json`): M1 146.000–320.000, M2 562.000–1.207.000,
+M2 sin Peltier 471.000–1.048.000, M3 1.265.000–4.136.000, ultra 2.968.000–9.160.000 COP. Es un orden de
+magnitud: precio sin IVA europeo + envío según el origen + IVA 19 % (EE. UU. solo > 200 USD; China y UE
+siempre) + arancel 0–10 % (> 200 USD, supuesto). Lo local (ferretería, tienda de electrónica, mecanizado), al precio convertido.
 
 Todos los modelos tienen pestañas en la interfaz (selector «Modelo» arriba a la izquierda):
 - M1, M2 y M2 sin Peltier: Diseño CAD, Montaje, Óptica, Térmico, Medida (+ Electrónica, Sensor y Costes en el M2).
@@ -102,13 +118,11 @@ Todos los modelos tienen pestañas en la interfaz (selector «Modelo» arriba a 
   El M2 sin Peltier tiene su propia entrada.
 
 Panel publicado con la comparativa de costes (privado, del usuario):
-https://claude.ai/artifact/U2VHMpMW5uh3mdmaT2p8NA (slug `dadbeac1-f9f2-4ee3-b346-bfe8c10dcdaf`).
-Se alimenta de `modelos/comparativa/*.csv`. Si cambian los costes: `python3 modelos/comparativa_costes.py
---md --csv`, subir los CSV con `upload_asset` y apuntar `datasets/<nombre>.source.url` al nuevo blob
-con `db_write` (merge). Versiones actuales: modelos v5, partidas v4, sensibilidad_m2 v2. **Pendiente:**
-`modelos.csv` tiene ahora las columnas `colombia_*_cop` y `pedidos_importados`; el panel no las muestra
-hasta que se suba el CSV nuevo y se añada la columna al panel. Además, `modelos.csv` tiene ahora una
-fila más (M2 sin Peltier) y ya no tiene la variante dentro del M2.
+https://claude.ai/artifact/U2VHMpMW5uh3mdmaT2p8NA (slug `dadbeac1-f9f2-4ee3-b346-bfe8c10dcdaf`, tipo «Data»).
+Su página está en `files/index.html` de su base de datos y se alimenta de `modelos/comparativa/*.csv`.
+Si cambian los costes: `python3 modelos/comparativa_costes.py --md --csv`, subir los CSV con
+`upload_asset` y apuntar `datasets/<nombre>.source.url` al nuevo blob con `db_write` («update» con
+`ifVersion` y `updated.at`). Versiones: modelos v8, partidas v6, sensibilidad_m2 v3, página v12.
 
 ## Resultados clave
 
@@ -207,6 +221,7 @@ python3 modelos/comparativa_costes.py --md --csv
 python3 modelos/M2_intermedio/docs/figuras/generar_figuras_m2.py      # luego pdflatex ×2 en docs/
 python3 modelos/M3_completo/docs/figuras/generar_figuras_m3.py        # ~1 min; luego pdflatex ×2
 python3 docs/articulo/figuras/generar_figuras_articulo.py             # ~45 s; luego pdflatex ×2 en docs/articulo/
+python3 modelos/M3_ultra/docs/figuras/generar_figuras_ultra.py        # ~3 min; luego pdflatex ×2 en M3_ultra/docs/
 python3 modelos/M2_intermedio/fabricacion/generar_plantillas_m2.py [modelos/M2_sin_peltier]
 DISPLAY=:77 freecad modelos/M2_sin_peltier/cad/m2sp_cad.py              # luego exportar con su FCStd
 
@@ -226,8 +241,7 @@ DISPLAY=:0 interfaz/ORTMk.App/bin/Release/net8.0/ORTMk          # en la pantalla
 
 - **M3 ultra:**
   - probar `pc/adquisicion_ia.py` contra la API real: hace falta `ant auth login` o `ANTHROPIC_API_KEY`, y así se mediría el coste real por medida, que ahora es una estimación;
-  - hacer el PDF y el generador de figuras, como en el M2 y el M3;
-  - preparar la solicitud de presupuesto de la celda torneada y del prisma de 14 mm;
+  - enviar `fabricacion/solicitud_presupuesto.md` a talleres (celda, prisma de 14 mm, ventanas);
   - ajustar los PID y la conversión de los termistores de la FPGA con el hardware.
 - **M3 ultra, FPGA:** la tarjeta propia `fpga/placa/` (pines DIP) existe porque el catálogo de LiteX
   no los trae. Mejoras posibles para UFBR: que `ufbr import` reconozca «## GPIO Pins» y los nombres
@@ -237,10 +251,10 @@ DISPLAY=:0 interfaz/ORTMk.App/bin/Release/net8.0/ORTMk          # en la pantalla
   (prisma N-SF11 y montura) y poner las respuestas en `M3_completo/costes.json`. Referencia: un prisma
   recto de catálogo de N-SF11 de 10 mm cuesta ~164 USD en Edmund. Después, regenerar la comparativa y
   actualizar el precio del M3 en `comparacion_refractometros.json`.
-- **Coste en Colombia:** sustituir los supuestos (envío, arancel 0–10 %) por cotizaciones de courier y la
-  subpartida arancelaria real; confirmar el umbral de IVA vigente el día de la compra.
-- **Panel publicado:** subir el `modelos.csv` nuevo y añadir la columna «comprando desde Colombia».
-  Se podría añadir también la comparación con los refractómetros comerciales.
+- **Coste en Colombia:** falta la tarifa de las subpartidas (9002.90 prismas, 9027 refractómetros; el arancel
+  0–10 % sigue siendo un supuesto), el envío real desde China y la UE (cotizar con LCSC y una tienda
+  europea) y confirmar si el acuerdo UE–Colombia exime de IVA los envíos pequeños.
+- **Panel publicado:** se podría añadir la comparación con los refractómetros comerciales.
 - **Comparar:** precios de los comerciales con una fuente concreta (ahora son aproximados, sobre todo el
   manual genérico de 15–40 €); quizá precios en Colombia (Mercado Libre) para compararlos con la columna
   de Colombia; llevar la tabla a los PDF de cada modelo.
@@ -267,6 +281,8 @@ DISPLAY=:0 interfaz/ORTMk.App/bin/Release/net8.0/ORTMk          # en la pantalla
   buscar el PID de la copia en `:77` y matar solo ese. Siempre en un comando aparte (si no, mata la shell).
 - **FreeCAD con GUI:** el script debe terminar con `os._exit(0)`. Las figuras 3D se hacen con
   matplotlib desde `solidos3d` (`modelos/comun/figuras3d.py`), no con capturas de FreeCAD.
+- **`ortmk medir`** hace siempre una sola lectura y no calibra (no admite `--lecturas`): su error en `n`
+  es de ~10⁻⁵. Para la repetibilidad de 16 lecturas, `repetibilidad` o `incertidumbre`.
 - **Exportar a otro sitio:** la variable es `ORTMK_DISENO` (no `ORTMK_SALIDA`); sin ella escribe en
   `<carpeta del CAD>/../diseno.json`.
 - **Un CAD con GUI que falla** deja FreeCAD abierto en :77 («Exception while processing file»): matar

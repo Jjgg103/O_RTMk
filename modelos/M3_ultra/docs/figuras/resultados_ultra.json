@@ -1,0 +1,321 @@
+{
+ "rayos": [
+  {
+   "n": 1.3,
+   "pixel": 820.299999998
+  },
+  {
+   "n": 1.42,
+   "pixel": 1749.88659055
+  },
+  {
+   "n": 1.54,
+   "pixel": 2826.7
+  }
+ ],
+ "optica": {
+  "focal_mm": 39.2420230385,
+  "prisma_mm": 14,
+  "sensor_mm": 29.184
+ },
+ "medida": {
+  "borde_px": 1306.69978633,
+  "n_20": 1.36382122434,
+  "brix": 19.9887254908,
+  "error": -1.84650491191e-05,
+  "dn_por_px": 0.0001295330033,
+  "contraste": 0.422499054625,
+  "anchura_borde_px": 32
+ },
+ "rango": [
+  {
+   "brix": 0,
+   "pixel": 1070.49192203,
+   "error_n_1e6": -0.61681266339
+  },
+  {
+   "brix": 10,
+   "pixel": 1183.83694203,
+   "error_n_1e6": 7.800626223410001
+  },
+  {
+   "brix": 20,
+   "pixel": 1306.69978633,
+   "error_n_1e6": -18.465049119099998
+  },
+  {
+   "brix": 30,
+   "pixel": 1441.30895644,
+   "error_n_1e6": 10.9718358925
+  },
+  {
+   "brix": 40,
+   "pixel": 1588.44776307,
+   "error_n_1e6": -2.01667367494
+  },
+  {
+   "brix": 50,
+   "pixel": 1750.55499843,
+   "error_n_1e6": -7.19547538153
+  },
+  {
+   "brix": 60,
+   "pixel": 1929.96891729,
+   "error_n_1e6": -2.0783548060299997
+  },
+  {
+   "brix": 70,
+   "pixel": 2129.54556945,
+   "error_n_1e6": 0.728135216566
+  },
+  {
+   "brix": 80,
+   "pixel": 2352.86505144,
+   "error_n_1e6": 0.72406510343
+  }
+ ],
+ "incertidumbre": {
+  "n": 1.36384,
+  "brix": 20,
+  "contribuciones": [
+   {
+    "fuente": "calibración con patrones (errores de fabricación)",
+    "u_n": 2.86981323982e-06,
+    "nota": "RMS de 12 instrumentos calibrados con 3 patrones"
+   },
+   {
+    "fuente": "índice asignado a los patrones",
+    "u_n": 5e-06,
+    "nota": "u = 5.0·10⁻⁶ por patrón (agua IAPWS y patrones certificados)"
+   },
+   {
+    "fuente": "ruido del sensor (repetibilidad)",
+    "u_n": 2.22345047867e-06,
+    "nota": "30 medidas de 16 lectura(s), método modelo"
+   },
+   {
+    "fuente": "exactitud del sensor de temperatura",
+    "u_n": 5.18974220911e-07,
+    "nota": "±0.01 °C, rectangular"
+   },
+   {
+    "fuente": "gradiente sensor–cara de medida",
+    "u_n": 3.63281954638e-07,
+    "nota": "±0.01 °C en la montura termostatada"
+   },
+   {
+    "fuente": "ATC: coeficiente térmico de la muestra ≠ agua",
+    "u_n": 0,
+    "nota": "se mide a 20 °C: no hay corrección"
+   },
+   {
+    "fuente": "temperatura del prisma (±0.03 °C)",
+    "u_n": 1.21578341546e-09,
+    "nota": "dn/dT del N-SF11 (catálogo) y geometría"
+   },
+   {
+    "fuente": "longitud de onda del filtro",
+    "u_n": 1.79142122087e-06,
+    "nota": "±0.5 nm; la calibración corrige la parte del agua; dispersión de la muestra ±20 % de la del agua a priori"
+   },
+   {
+    "fuente": "índice del aire (presión y temperatura de la sala)",
+    "u_n": 1.81958966327e-08,
+    "nota": "corregido con el sensor ambiental (±0.12 hPa, ±0.5 °C); c_aire = 0.068 (refracción en la cara de salida del prisma)"
+   },
+   {
+    "fuente": "presión de la muestra en la celda cerrada",
+    "u_n": 4.46177413043e-08,
+    "nota": "medida y corregida a 1 atm: sensor ±5.0 hPa; dn/dP = 1.55·10⁻⁵ por bar (κ = 3.81·10⁻¹⁰ /Pa)"
+   }
+  ],
+  "u_n": 6.46470272985e-06,
+  "U_n_k2": 1.29294054597e-05,
+  "u_brix": 0.00388139642571,
+  "U_brix_k2": 0.00776279285142
+ },
+ "celda": {
+  "gradiente_contacto_termistor_C": -0.00658294015025,
+  "estabilidad_contacto_mK": 0.0215449149086,
+  "desfase_prisma_C": -0.0223347099925,
+  "laser_medio_W": 0.0246453576435,
+  "laser_saturado_frac": 0,
+  "peltier_electrica_media_W": 0.0625632451133,
+  "peltier_saturada_frac": 0,
+  "disipador_C": 29.5400147057,
+  "consumo_total_W": 1.73836478633,
+  "presion_media_hPa": 1030.60428032,
+  "presion_std_hPa": 0.00107895932188,
+  "dn_dT": -8.98889718437e-05,
+  "dn_dP_por_bar": 1.54560540699e-05,
+  "t_lista_s": 26.75,
+  "error_final_brix": 0.00038655740609,
+  "G_gas_W_K": 0.0148869847219,
+  "volumen_muestra_uL": 230.907060039,
+  "dilatacion_1_K": 0.000287,
+  "compresibilidad_1_Pa": 3.8097e-10,
+  "T_muestra_entrada_C": 18.4218108778
+ },
+ "piezo": [
+  {
+   "t_s": 399.75,
+   "evento": "golpe en la mesa"
+  },
+  {
+   "t_s": 649.75,
+   "evento": "microburbuja que colapsa"
+  }
+ ],
+ "adquisicion": {
+  "sin burbuja": {
+   "medidas": [
+    {
+     "ok": true,
+     "brix": 19.9988433358,
+     "contraste": 0.422351929372,
+     "n_20_1atm": 1.363837803865,
+     "T_C": 20.00183,
+     "presion_hPa": 1030.66,
+     "mensaje": ""
+    },
+    {
+     "ok": true,
+     "brix": 20.0002055111,
+     "contraste": 0.421605829537,
+     "n_20_1atm": 1.36384007318,
+     "T_C": 20.00175,
+     "presion_hPa": 1030.61,
+     "mensaje": ""
+    },
+    {
+     "ok": true,
+     "brix": 19.9984276103,
+     "contraste": 0.422754546273,
+     "n_20_1atm": 1.36383711199,
+     "T_C": 20.00166,
+     "presion_hPa": 1030.63,
+     "mensaje": ""
+    }
+   ],
+   "resumen": [
+    "sacarosa:20: 19.999 °Bx (n20 = 1.363838), 3 medidas de 16 lecturas, dispersión 0.0018 °Bx.",
+    "Tiempo de instrumento: 90 s de espera, 3 medidas; reloj real 4 s"
+   ]
+  },
+  "burbuja a los 60 s": {
+   "medidas": [
+    {
+     "ok": true,
+     "brix": 18.285874451,
+     "contraste": 0.296276214135,
+     "n_20_1atm": 1.3610026077750002,
+     "T_C": 20.00183,
+     "presion_hPa": 1030.66,
+     "mensaje": ""
+    },
+    {
+     "ok": true,
+     "brix": 18.2664314272,
+     "contraste": 0.295672193591,
+     "n_20_1atm": 1.3609706343499999,
+     "T_C": 20.00175,
+     "presion_hPa": 1030.61,
+     "mensaje": ""
+    },
+    {
+     "ok": true,
+     "brix": 18.3247643162,
+     "contraste": 0.296631267284,
+     "n_20_1atm": 1.3610665772,
+     "T_C": 20.00166,
+     "presion_hPa": 1030.63,
+     "mensaje": ""
+    },
+    {
+     "ok": true,
+     "brix": 20.00153327,
+     "contraste": 0.422592782107,
+     "n_20_1atm": 1.36384228535,
+     "T_C": 19.9998,
+     "presion_hPa": 1030.55,
+     "mensaje": ""
+    },
+    {
+     "ok": true,
+     "brix": 20.0007496138,
+     "contraste": 0.423072285057,
+     "n_20_1atm": 1.363840980405,
+     "T_C": 19.9999,
+     "presion_hPa": 1030.54,
+     "mensaje": ""
+    },
+    {
+     "ok": true,
+     "brix": 20.0013731355,
+     "contraste": 0.422039281942,
+     "n_20_1atm": 1.363842016955,
+     "T_C": 19.99997,
+     "presion_hPa": 1030.66,
+     "mensaje": ""
+    }
+   ],
+   "resumen": [
+    "sacarosa:20: 20.001 °Bx (n20 = 1.363843), 3 medidas de 16 lecturas, dispersión 0.0008 °Bx.",
+    "Tiempo de instrumento: 150 s de espera, 6 medidas; reloj real 7 s"
+   ]
+  }
+ },
+ "costes": {
+  "min": 802.0,
+  "max": 2218.0,
+  "grupos": {
+   "Óptica": [
+    275,
+    738
+   ],
+   "Detección": [
+    50,
+    95
+   ],
+   "Celda": [
+    140,
+    445
+   ],
+   "Fluídica": [
+    41,
+    115
+   ],
+   "Temperatura": [
+    86,
+    293
+   ],
+   "Presión": [
+    23,
+    100
+   ],
+   "Electrónica": [
+    99,
+    147
+   ],
+   "Alimentación": [
+    8,
+    15
+   ],
+   "Mecánica": [
+    20,
+    70
+   ],
+   "Calibración": [
+    60,
+    200
+   ]
+  },
+  "operacion": {
+   "concepto": "IA (Claude Opus 5.5 por API) que dirige cada medida",
+   "por_medida_min": 0.05,
+   "por_medida_max": 0.25,
+   "nota": "Estimación: 8–15 turnos del bucle de herramientas, unos 2.000 tokens de prompt en caché (0,20 USD/M), 3–8 k de entrada nueva (4 USD/M) y 3–8 k de salida con razonamiento (20 USD/M). Sin IA (--sin-ia), el protocolo fijo cuesta 0 €."
+  }
+ },
+ "calor_total_W": 1.149
+}

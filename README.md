@@ -37,7 +37,7 @@ medida, nD20 compensado (ATC) y °Brix (ICUMSA).
 | **M2 — intermedio** (130–245 €, ±0,10 °Bx) | La óptica del M1 con un sensor de línea TCD1304 en lugar de la regla, NTC calibrada y Peltier + PID | hecho: CAD, motor, electrónica, montaje (19 pasos), plantillas, costes y PDF |
 | **M2 — sin Peltier** (104–200 €, ±0,11 °Bx) | El M2 sin Peltier, disipador, ventilador ni fuente de 12 V: la placa sigue a la sala, la NTC la mide y la ATC corrige; todo por el USB del ordenador | hecho: CAD, motor, electrónica, montaje (16 pasos), plantillas y costes; sin PDF propio (el del M2 lo trata) |
 | **M3 — completo** (342–964 €, ±0,02 °Bx) | El diseño de referencia descrito arriba (TCD1304, LED 589 nm, N-SF11, montura termostatada con Pt100 y Peltier) | hecho: CAD, electrónica, motor (sensor, incertidumbre y térmico sobre la óptica de su CAD), montaje (17 pasos), costes y PDF |
-| **M3 ultra — compacto con FPGA** (786–2.168 €, ±0,008 °Bx) | Óptica del M3 reducida (prisma de 14 mm, filtro de 3 nm, ADC de 16 bits); muestra encerrada en una celda de cilindros concéntricos con nitrógeno en el hueco, Peltier sin ventilador y láser de 808 nm para el ajuste fino; presión de la muestra (MS5837) y transitorios (piezoeléctricos); FPGA Cmod A7 en protoboard cargada con UFBR; una IA (Claude) dirige la medida | hecho: celda en el motor, FPGA (simulada y con bitstream), programa de adquisición, CAD, electrónica, montaje (14 pasos) y costes; sin PDF |
+| **M3 ultra — compacto con FPGA** (802–2.218 €, ±0,008 °Bx) | Óptica del M3 reducida (prisma de 14 mm, filtro de 3 nm, ADC de 16 bits); muestra encerrada en una celda de cilindros concéntricos con nitrógeno en el hueco, Peltier sin ventilador y láser de 808 nm para el ajuste fino; presión de la muestra (MS5837) y transitorios (piezoeléctricos); FPGA Cmod A7 en protoboard cargada con UFBR; una IA (Claude) dirige la medida | hecho: celda en el motor, FPGA (simulada y con bitstream), programa de adquisición, CAD, electrónica, montaje (14 pasos), costes y PDF (`modelos/M3_ultra/docs/m3_ultra.pdf`) |
 
 Los modelos son, por ahora, un **estudio de coste**: cuánto cuesta fabricar cada uno y qué se gana.
 `python3 modelos/comparativa_costes.py --md --csv` suma las listas de materiales y escribe
@@ -45,11 +45,11 @@ Los modelos son, por ahora, un **estudio de coste**: cuánto cuesta fabricar cad
 
 | Modelo | Coste (€) | Típico (€) | Coste (COP) | Comprando desde Colombia (COP) | U(k=2) °Bx | Montaje (h) |
 |---|---|---|---|---|---|---|
-| M1 — mínimo | 24–44 | 34 | 89.000–166.000 | 129.000–320.000 | ±1,5 | 3–5 |
-| M2 — intermedio (detector + Peltier) | 130–245 | 188 | 491.000–926.000 | 602.000–1.226.000 | ±0,10 | 10–20 |
-| M2 — sin Peltier (detector + NTC calibrada) | 104–200 | 152 | 393.000–756.000 | 480.000–1.058.000 | ±0,11 | 8–16 |
-| M3 — completo | 342–964 | 653 | 1.293.000–3.644.000 | 1.450.000–4.251.000 | ±0,02 | 20–40 |
-| M3 ultra — compacto con FPGA | 786–2.168 | 1.477 | 2.971.000–8.195.000 | 3.056.000–8.712.000 | ±0,008 | 30–60 |
+| M1 — mínimo | 24–44 | 34 | 89.000–166.000 | 146.000–320.000 | ±1,5 | 3–5 |
+| M2 — intermedio (detector + Peltier) | 130–245 | 188 | 491.000–926.000 | 562.000–1.207.000 | ±0,10 | 10–20 |
+| M2 — sin Peltier (detector + NTC calibrada) | 104–200 | 152 | 393.000–756.000 | 471.000–1.048.000 | ±0,11 | 8–16 |
+| M3 — completo | 342–964 | 653 | 1.293.000–3.644.000 | 1.265.000–4.136.000 | ±0,02 | 20–40 |
+| M3 ultra — compacto con FPGA | 802–2.218 | 1.510 | 3.032.000–8.384.000 | 2.968.000–9.160.000 | ±0,008 | 30–60 |
 
 El M2 y el M3 llevan un sensor ambiental BME280 (presión, temperatura y humedad del aire). Con la
 celda abierta, la presión apenas cuenta (≤ 2·10⁻⁶ en índice); solo pesa con la muestra encerrada,
@@ -57,11 +57,15 @@ como en el M3 ultra, donde la mide un MS5837 y se corrige a 1 atm.
 
 Son precios estimados (2026-12, con IVA y sin envío) de tiendas online y catálogos, no presupuestos
 de proveedor. «Coste (COP)» es una conversión directa a 3.780 COP/€ (`modelos/tipo_cambio.json`).
-«Comprando desde Colombia» quita el IVA europeo a lo que se pide fuera y suma el envío de cada pedido,
-el IVA del 19 % (envíos de más de 50 USD, Decreto 1474 de 2025) y un arancel de 0–10 % si el pedido
-pasa de 200 USD; los supuestos están en `modelos/importacion_colombia.json`. Las partidas más inciertas
-del M3 son el prisma y la montura: `modelos/M3_completo/fabricacion/solicitud_presupuesto.md` es la
-solicitud de presupuesto lista para enviar a los talleres.
+«Comprando desde Colombia» quita el IVA europeo a lo que se pide fuera y suma el envío según el origen
+del pedido (EE. UU. por casillero, China, UE), un arancel de 0–10 % si el pedido pasa de 200 USD y el IVA
+del 19 %: desde EE. UU. solo por encima de 200 USD (TLC); desde China y la UE, desde el primer dólar
+(art. 428 j del Estatuto Tributario; el umbral de 50 USD del Decreto 1474 de 2025 cayó con la Sentencia
+C-079 de 2026). Los supuestos están en `modelos/importacion_colombia.json`. Las partidas más inciertas
+del M3 son el prisma y la montura, y las del ultra el prisma de 14 mm y la celda:
+`modelos/M3_completo/fabricacion/solicitud_presupuesto.md` y
+`modelos/M3_ultra/fabricacion/solicitud_presupuesto.md` son las solicitudes de presupuesto listas para
+enviar a los talleres.
 
 En el M1 **el motor hace las cuentas sobre el CAD**: `exportar_diseno.py` corta cada pieza de
 FreeCAD por el plano de incidencia y escribe `diseno.json` (polígonos, materiales, profundidad
@@ -102,7 +106,7 @@ $B termico  --diseno modelos/M3_completo/diseno.json --escenario modelos/M3_comp
 $B muestras                                                  # catálogo de muestras
 ```
 
-**M3 ultra.** `modelos/M3_ultra/README.md` lo resume todo: la celda (`$B celda --celda modelos/M3_ultra/celda.json`),
+**M3 ultra.** `modelos/M3_ultra/README.md` lo resume y `modelos/M3_ultra/docs/m3_ultra.pdf` lo documenta: la celda (`$B celda --celda modelos/M3_ultra/celda.json`),
 la FPGA (`ufbr build … --board digilent-cmod-a7-35-dip`, con `UFBR_DATA=modelos/M3_ultra/fpga/placa`) y el
 programa de adquisición con IA (`python3 modelos/M3_ultra/pc/adquisicion_ia.py --simulado sacarosa:20 --sin-ia`).
 

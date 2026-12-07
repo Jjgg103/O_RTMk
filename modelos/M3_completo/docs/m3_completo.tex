@@ -324,7 +324,9 @@ python3 modelos/M3_completo/docs/figuras/generar_figuras_m3.py
     triple según el taller y el número de unidades.
   \item La óptica viene del motor (\archivo{ortmk geometria}): con ella se construye el CAD y el
     exportador la copia a \archivo{diseno.json}, de donde la leen la simulación del sensor y la
-    incertidumbre. Si se mueve la óptica en FreeCAD, el motor no lo ve: hay que cambiarla en el motor.
+    incertidumbre. Si en FreeCAD se mueve o se gira la lente, el sensor o el LED, el exportador lo
+    pasa al motor (eje y distancia de la lente, píxel del eje, desenfoque, ángulo del LED); una lente
+    desplazada de lado o un sensor inclinado solo se avisan, porque el motor no los representa.
   \item Los parámetros electrónicos del TCD1304 son valores típicos de la hoja de datos; no se ha
     medido ninguno.
   \item El $\dd n/\dd T$ del N-SF11 sale de la hoja de datos de Schott (constantes $D_0$\ldots$\lambda_{TK}$

@@ -22,7 +22,7 @@ el error baja de 0,1 °Bx a los **135 s**, frente a 70 s en el M2 completo. Con 
 junto a la óptica se calienta 1,5 °C, un supuesto sin deflector.
 
 **Coste** (`costes.json`): 104–200 € (típico 152 €; 393.000–756.000 COP; comprando desde Colombia,
-480.000–1.058.000 COP). Son 36 € menos que el M2 completo, con +0,01 °Bx de incertidumbre a 28 °C.
+471.000–1.048.000 COP). Son 36 € menos que el M2 completo, con +0,01 °Bx de incertidumbre a 28 °C.
 
 ## Archivos
 

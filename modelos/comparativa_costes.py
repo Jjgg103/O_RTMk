@@ -32,15 +32,16 @@ def pedido_de(p):
     prov = p.get("proveedor", "")
     if any(prov.startswith(x) for x in IMP["local_si_empieza_por"]):
         return None
-    for nombre in ("tienda_online", "electronica", "optica"):
-        if any(k in prov for k in IMP["pedidos"][nombre]):
+    for nombre in IMP["pedidos"]["orden"]:
+        if any(k in prov for k in IMP["pedidos"][nombre]["claves"]):
             return nombre
     return None
 
 
 def colombia(model, variant=None):
-    """Coste (mín, máx) en COP comprando desde Colombia: lo importado, sin IVA europeo, con envío por pedido,
-    arancel si el pedido pasa del umbral e IVA del 19 % si pasa del suyo; lo local, al precio convertido."""
+    """Coste (mín, máx) en COP comprando desde Colombia: lo importado, sin IVA europeo, con el envío de su origen,
+    arancel si el pedido pasa del umbral e IVA del 19 % si pasa del umbral de su origen (200 USD desde EE. UU.,
+    0 desde China o la UE); lo local, al precio convertido."""
     usd = IMP["EUR_USD"]
     res = []
     for extremo in ("min", "max"):
@@ -56,11 +57,12 @@ def colombia(model, variant=None):
             else:
                 pedidos[ped] = pedidos.get(ped, 0.0) + eur / (1 + IMP["iva_europeo"])
         total = local
-        for neto in pedidos.values():
-            envio = IMP["envio_usd_" + extremo] / usd
+        for ped, neto in pedidos.items():
+            org = IMP["origenes"][IMP["pedidos"][ped]["origen"]]
+            envio = org["envio_usd_" + extremo] / usd
             base = neto + envio
             arancel = IMP["arancel_" + extremo] * base if base * usd > IMP["umbral_arancel_usd"] else 0.0
-            iva = IMP["iva_colombia"] * (base + arancel) if base * usd > IMP["umbral_iva_usd"] else 0.0
+            iva = IMP["iva_colombia"] * (base + arancel) if base * usd > org["umbral_iva_usd"] else 0.0
             total += base + arancel + iva
         res.append((total, len(pedidos)))
     return cop(res[0][0]), cop(res[1][0]), res[1][1]
@@ -139,11 +141,13 @@ def main():
                     "Generado por `modelos/comparativa_costes.py` a partir de `modelos/*/costes.json`.\n\n"
                     "Pesos colombianos: conversión directa a %s COP/€ (%s, `modelos/tipo_cambio.json`).\n\n"
                     "«Comprando desde Colombia»: lo que se pide al extranjero (prisma, filtro, sensor, placas...) sin el IVA europeo, "
-                    "con %d–%d USD de envío por pedido, arancel de 0–10 %% si el pedido pasa de %d USD e IVA del 19 %% si pasa de %d USD "
-                    "(Decreto 1474 de 2025); lo de ferretería, tienda de electrónica o mecanizado, al precio europeo convertido. "
+                    "con el envío de su origen (EE. UU. por casillero %d–%d USD, China %d–%d USD, UE %d–%d USD), arancel de 0–10 %% si el pedido "
+                    "pasa de %d USD e IVA del 19 %%: desde EE. UU. solo por encima de 200 USD (TLC), desde China y la UE desde el primer dólar "
+                    "(art. 428 j del Estatuto Tributario; el Decreto 1474 de 2025 cayó con la Sentencia C-079 de 2026); lo de ferretería, tienda "
+                    "de electrónica o mecanizado, al precio europeo convertido. "
                     "Supuestos en `modelos/importacion_colombia.json`: es un orden de magnitud, no un cálculo aduanero.\n\n" % (
-                        fmt_cop(COP), CAMBIO["fecha"], IMP["envio_usd_min"], IMP["envio_usd_max"], IMP["umbral_arancel_usd"],
-                        IMP["umbral_iva_usd"]) + table + "\n")
+                        fmt_cop(COP), CAMBIO["fecha"], *(IMP["origenes"][o]["envio_usd_" + e] for o in ("EEUU", "China", "UE") for e in ("min", "max")),
+                        IMP["umbral_arancel_usd"]) + table + "\n")
     if "--csv" in sys.argv:
         d = os.path.join(HERE, "comparativa")
         os.makedirs(d, exist_ok=True)

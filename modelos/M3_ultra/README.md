@@ -5,7 +5,7 @@ simulado, no fabricado.
 
 | | M3 completo | M3 ultra |
 |---|---|---|
-| Coste de las piezas | 342–964 € (típico 653 €) | 786–2.168 € (típico 1.477 €) + 0,05–0,25 € de IA por medida |
+| Coste de las piezas | 342–964 € (típico 653 €) | 802–2.218 € (típico 1.510 €) + 0,05–0,25 € de IA por medida |
 | U (k = 2), sacarosa al 20 % | ±0,02 °Bx | ±0,008 °Bx |
 | Temperatura | montura con Peltier y ventilador, Pt100 | celda cerrada: Peltier sin ventilador + láser de 808 nm, 0,02 mK de estabilidad |
 | Presión | BME280 (aire) | MS5837 (muestra encerrada) + piezoeléctricos + BME280 |
@@ -26,6 +26,7 @@ simulado, no fabricado.
 | `fpga/placa/` | Tarjeta para UFBR con los 48 pines DIP de la Cmod A7 (el catálogo de LiteX solo trae 2 LED y 1 botón), importada del XDC oficial de Digilent. |
 | `pc/adquisicion_ia.py` | Programa del PC: habla con la FPGA, analiza el borde con el motor y deja que Claude dirija la medida. Tiene modo simulado (sin hardware) y modo sin IA. |
 | `electronica.json`, `montaje.json`, `costes.json` | Lo que leen las pestañas Electrónica, Montaje y Costes de la interfaz. |
+| `docs/m3_ultra.pdf` | Documento del modelo: materiales en € y COP, óptica, celda, electrónica y FPGA, incertidumbre, adquisición simulada y montaje. Lo regenera `docs/figuras/generar_figuras_ultra.py` (~3 min) y luego `pdflatex` dos veces en `docs/`. |
 
 ## Cómo se reproduce
 
@@ -85,4 +86,4 @@ python3 modelos/M3_ultra/pc/adquisicion_ia.py --muestra "zumo, lote 12" --calibr
 - El coste de la IA por medida es una estimación: el programa no se ha probado contra la API real, solo con un cliente simulado.
 - El modelo térmico es axisimétrico. Los láseres, que entran por dos puntos, se reparten como un anillo, y el prisma es un cilindro equivalente.
 - Los coeficientes de los PID en la FPGA y la conversión de los termistores (Steinhart–Hart) son de partida: hay que ajustarlos con el hardware.
-- No hay documento PDF de este modelo todavía: este README, la interfaz y `CONTINUAR.md` hacen ese papel.
+- La adquisición solo se ha probado en simulado; el documento `docs/m3_ultra.pdf` lo dice en cada cifra que sale de ahí.

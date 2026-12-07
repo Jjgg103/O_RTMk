@@ -67,8 +67,8 @@
     {
       "grupo": "Óptica",
       "pieza": "Ventanas de zafiro con AR",
-      "especificacion": "Ø 6 × 1 mm, en el cilindro exterior (entrada y salida de luz)",
-      "cantidad": 2,
+      "especificacion": "Ø 6 × 1 mm, AR de 580–830 nm, en el cilindro exterior: entrada y salida de luz y los dos láseres",
+      "cantidad": 4,
       "precio_min": 8,
       "precio_max": 25,
       "proveedor": "AliExpress / Edmund"

@@ -514,15 +514,15 @@
    "variante": null,
    "nombre": "M3 ultra — compacto con FPGA",
    "resumen": "Óptica del M3 reducida (prisma N-SF11 de 14 mm, lente f ≈ 39 mm, filtro de 3 nm), celda de cilindros concéntricos con la muestra encerrada en cobre dorado y nitrógeno en el hueco, Peltier con disipador pasivo y dos láseres de 808 nm para el ajuste fino, presión estática (MS5837) y transitorios (piezoeléctricos), electrónica en protoboard sin cables sueltos con una FPGA Cmod A7-35T cargada con UFBR y adquisición dirigida por una IA desde el PC.",
-   "coste_min": 786,
-   "coste_max": 2168,
-   "coste_tipico": 1477,
-   "coste_min_cop": 2971000,
-   "coste_max_cop": 8195000,
-   "coste_tipico_cop": 5583000,
-   "colombia_min_cop": 3056000,
-   "colombia_max_cop": 8712000,
-   "colombia_tipico_cop": 5884000,
+   "coste_min": 802,
+   "coste_max": 2218,
+   "coste_tipico": 1510,
+   "coste_min_cop": 3032000,
+   "coste_max_cop": 8384000,
+   "coste_tipico_cop": 5708000,
+   "colombia_min_cop": 3115000,
+   "colombia_max_cop": 8916000,
+   "colombia_tipico_cop": 6016000,
    "pedidos_importados": 2,
    "U_brix_k2": 0.008,
    "nota": "",
@@ -537,8 +537,8 @@
    ],
    "grupos": {
     "Óptica": [
-     259.0,
-     688.0
+     275.0,
+     738.0
     ],
     "Detección": [
      50.0,

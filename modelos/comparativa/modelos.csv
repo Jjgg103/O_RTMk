@@ -1,6 +1,6 @@
 modelo,variante,nombre,coste_min,coste_max,coste_tipico,coste_min_cop,coste_max_cop,coste_tipico_cop,colombia_min_cop,colombia_max_cop,colombia_tipico_cop,pedidos_importados,U_brix_k2,nota,dominante,brix_max,horas_min,horas_max
-M1_minimo,,M1 — mínimo,24,44,34,89000,166000,128000,129000,320000,224000,1,1.5,,lectura a ojo de la regla,85,3,5
-M2_intermedio,,M2 — intermedio,130,245,188,491000,926000,709000,602000,1226000,914000,2,0.1,,"dispersión supuesta de la muestra (650 → 589 nm), ruido del detector y gradiente térmico",78,10,20
-M2_sin_peltier,,M2 — sin Peltier,104,200,152,393000,756000,575000,480000,1058000,769000,2,0.11,,"corrección ATC con el dn/dT del agua (a 28 °C), dispersión supuesta de la muestra (650 → 589 nm), ruido del detector y gradiente termómetro–cara de medida",78,8,16
-M3_completo,,M3 — completo,342,964,653,1293000,3644000,2468000,1450000,4251000,2850000,3,0.02,,"repartido: longitud de onda del filtro, ruido del sensor, calibración y temperatura (5–7·10⁻⁶ cada uno)",95,20,40
-M3_ultra,,M3 ultra — compacto con FPGA,786,2168,1477,2971000,8195000,5583000,3056000,8712000,5884000,2,0.008,,"índice asignado a los patrones (5·10⁻⁶) y calibración; la temperatura ya no pesa (±0,007 °C de gradiente, 0,02 mK de estabilidad)",95,30,60
+M1_minimo,,M1 — mínimo,24,44,34,89000,166000,128000,146000,320000,233000,1,1.5,,lectura a ojo de la regla,85,3,5
+M2_intermedio,,M2 — intermedio,130,245,188,491000,926000,709000,562000,1207000,884000,3,0.1,,"dispersión supuesta de la muestra (650 → 589 nm), ruido del detector y gradiente térmico",78,10,20
+M2_sin_peltier,,M2 — sin Peltier,104,200,152,393000,756000,575000,471000,1048000,760000,3,0.11,,"corrección ATC con el dn/dT del agua (a 28 °C), dispersión supuesta de la muestra (650 → 589 nm), ruido del detector y gradiente termómetro–cara de medida",78,8,16
+M3_completo,,M3 — completo,342,964,653,1293000,3644000,2468000,1265000,4136000,2700000,4,0.02,,"repartido: longitud de onda del filtro, ruido del sensor, calibración y temperatura (5–7·10⁻⁶ cada uno)",95,20,40
+M3_ultra,,M3 ultra — compacto con FPGA,802,2218,1510,3032000,8384000,5708000,2968000,9160000,6064000,3,0.008,,"índice asignado a los patrones (5·10⁻⁶) y calibración; la temperatura ya no pesa (±0,007 °C de gradiente, 0,02 mK de estabilidad)",95,30,60

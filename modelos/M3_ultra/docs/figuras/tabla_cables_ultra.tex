@@ -1,0 +1,23 @@
+\begin{longtable}{rp{4.6cm}p{4.6cm}p{4.6cm}}
+\toprule
+N.º & De & A & Señal \\
+\midrule
+\endhead
+1 & Fuente de 5 V 2 A & Módulo MB102 (5 V y 3,3 V en la protoboard) & 5 V \\
+2 & Módulo MB102 (5 V y 3,3 V en la protoboard) & FPGA Digilent Cmod A7-35T & 5 V (VU) y GND \\
+3 & Módulo MB102 (5 V y 3,3 V en la protoboard) & Puente H DRV8874 & 5 V (VM) \\
+4 & FPGA Digilent Cmod A7-35T & Sensor de línea TCD1304 + ADC AD7980 & fM, SH, ICG, CNV, SCK \\
+5 & Sensor de línea TCD1304 + ADC AD7980 & FPGA Digilent Cmod A7-35T & SDO (16 bits por píxel) \\
+6 & FPGA Digilent Cmod A7-35T & LED ámbar, difusor y filtro de 3 nm & Encendido del LED \\
+7 & Termistores NTC calibrados (interior y exterior) & ADC ADS1220 (termistores) & Termistores (por el cable plano de la celda) \\
+8 & ADC ADS1220 (termistores) & FPGA Digilent Cmod A7-35T & SPI (temperaturas) \\
+9 & Sensor de presión MS5837-02BA (muestra) & FPGA Digilent Cmod A7-35T & I$^2$C (presión de la muestra) \\
+10 & Sensor ambiental BME280 & FPGA Digilent Cmod A7-35T & I$^2$C (aire) \\
+11 & Discos piezoeléctricos + comparador & FPGA Digilent Cmod A7-35T & Pulso por transitorio \\
+12 & FPGA Digilent Cmod A7-35T & Dos láseres de 808 nm y sus drivers & PWM de los láseres \\
+13 & FPGA Digilent Cmod A7-35T & Puente H DRV8874 & PH y EN (PWM) \\
+14 & Puente H DRV8874 & Peltier 15 $\times$ 15 mm y disipador pasivo & Corriente de la Peltier \\
+15 & FPGA Digilent Cmod A7-35T & ULN2003, bomba peristáltica y válvulas & Bomba y válvulas \\
+16 & FPGA Digilent Cmod A7-35T & Ordenador con UFBR, el motor O\_RTMk y la IA & USB (JTAG + UART) \\
+\bottomrule
+\end{longtable}
