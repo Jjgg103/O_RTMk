@@ -329,7 +329,7 @@ public partial class MainViewModel
         }
         lineas.AddRange(new[] { "", "Precios de diciembre de 2026, con IVA y sin envío: estimaciones de catálogo, no presupuestos." });
         if (c.EurCop > 0)
-            lineas.Add($"Pesos colombianos: conversión directa a {c.EurCop:#,0} COP/€ ({c.FechaCambio}). «Comprando desde Colombia» quita el IVA europeo a lo importado y suma 15–40 USD de envío por pedido, IVA del 19 % si el pedido pasa de 50 USD (Decreto 1474 de 2025) y arancel de 0–10 % si pasa de 200 USD; lo de ferretería o tienda de electrónica, al precio convertido. Supuestos en modelos/importacion_colombia.json.");
+            lineas.Add($"Pesos colombianos: conversión directa a {c.EurCop:#,0} COP/€ ({c.FechaCambio}). «Comprando desde Colombia» quita el IVA europeo a lo importado y suma el envío según el origen (EE. UU., China o la UE), arancel de 0–10 % si el pedido pasa de 200 USD e IVA del 19 %: desde EE. UU. solo por encima de 200 USD (TLC), desde China y la UE desde el primer dólar (art. 428 j del Estatuto Tributario; el Decreto 1474 de 2025 cayó con la Sentencia C-079 de 2026). Lo de ferretería, tienda de electrónica o mecanizado, al precio convertido. Supuestos en modelos/importacion_colombia.json: un orden de magnitud, no un cálculo aduanero.");
         ResumenCoste = string.Join("\n", lineas);
     }
 }

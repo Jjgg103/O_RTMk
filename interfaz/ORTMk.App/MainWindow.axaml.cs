@@ -11,6 +11,15 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = new MainViewModel();
+        // Al cambiar de modelo algunas pestañas se ocultan (p. ej., el ultra no tiene Térmico). Si la elegida se
+        // oculta, Avalonia seguiría mostrando su contenido sin pestaña marcada: se pasa a la primera visible.
+        var pestanas = Pestanas.Items.OfType<TabItem>().ToList();
+        foreach (var t in pestanas)
+            t.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == IsVisibleProperty && !t.IsVisible && Pestanas.SelectedItem == t)
+                    Pestanas.SelectedIndex = pestanas.FindIndex(x => x.IsVisible);
+            };
     }
 
     private MainViewModel Vm => (MainViewModel)DataContext!;

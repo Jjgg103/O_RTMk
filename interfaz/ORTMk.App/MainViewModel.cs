@@ -275,6 +275,11 @@ public partial class MainViewModel : ObservableObject
             Titulo = "O_RTMk — refractómetro casero (" + (ModeloSel?.Nombre ?? d.Modelo) + ")";
             Optica = null;
             Termico = null;
+            // Los resultados son del modelo anterior: se borran (los valores escritos por el usuario se quedan).
+            ResumenTermico = "";
+            MedResultado = "";
+            IncTexto = "";
+            FilasIncertidumbre = new();
             ActualizarTablaDiseno();
             CargarGuia();
             CargarExtrasModelo();

@@ -71,7 +71,7 @@
             </DockPanel>
         </Border>
 
-        <TabControl Margin="4">
+        <TabControl x:Name="Pestanas" Margin="4">
             <!-- ============================ DISEÑO CAD ============================ -->
             <TabItem Header="Diseño CAD">
                 <Grid ColumnDefinitions="*,560">

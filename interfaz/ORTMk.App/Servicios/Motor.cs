@@ -77,6 +77,10 @@ public static class Motor
             RedirectStandardError = true,
             UseShellExecute = false,
             CreateNoWindow = true,
+            // El motor (y Python) escriben UTF-8. En Windows .NET leería con la página de códigos de la consola
+            // y los acentos saldrían mal («disoluciÃ³n»).
+            StandardOutputEncoding = System.Text.Encoding.UTF8,
+            StandardErrorEncoding = System.Text.Encoding.UTF8,
         };
         foreach (var a in args) psi.ArgumentList.Add(a);
         if (entorno != null)
