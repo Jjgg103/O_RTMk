@@ -163,6 +163,7 @@ ThermalScenario ThermalScenario::fromJson(const json::Value& v) {
     s.clamp_area_mm2 = v.get("area_mejillas_mm2", s.clamp_area_mm2);
     s.clamp_emissivity = v.get("emisividad_mejillas", s.clamp_emissivity);
     s.bridges_3d = v.getBool("puentes_3d", s.bridges_3d);
+    s.anchors = v.getBool("anclajes", s.anchors);
     s.control = v.getBool("control", s.control);
     s.control_from_s = v.get("control_desde_s", s.control_from_s);
     if (const auto* el = v.find("electronica"))
@@ -224,6 +225,7 @@ json::Value ThermalScenario::toJson() const {
         v["emisividad_mejillas"] = clamp_emissivity;
     }
     v["puentes_3d"] = bridges_3d;
+    v["anclajes"] = anchors;
     v["control"] = control;
     v["control_desde_s"] = control_from_s;
     if (!electronics.empty()) {
@@ -365,6 +367,70 @@ ThermalResult simulateThermal(const Design& d, const ThermalScenario& sc) {
                 Gconv[c] += sc.h_conv * 2 * hm * hm;
                 Grad[c] += hrad(c) * 2 * hm * hm;
             }
+        }
+
+    // Anclajes (panel, tacos, soportes): cada contacto reparte su área entre las celdas de la pieza tocada que
+    // caen en su huella xz. Conductancia por celda: A / (R contacto + espesor/2 del anclaje / k + resistencia
+    // superficie–media de la pieza: profundidad/(3k) por una cara ±y, medio lado de celda si no). Una cara ±y
+    // tapada por el anclaje deja de perder calor al aire como aleta.
+    struct AnchorRun {
+        std::vector<int> cells;
+        std::vector<double> G;
+        double C = 0, Gair = 0, T = 0, Gsum = 0;
+    };
+    std::vector<AnchorRun> anchorRun;
+    if (sc.anchors)
+        for (const auto& an : d.anchors) {
+            const ThermalMaterial am = thermalMaterial(an.material);
+            AnchorRun ar;
+            ThermalResult::AnchorInfo info;
+            info.name = an.name;
+            info.role = an.role;
+            info.material = an.material;
+            for (const auto& ct : an.contacts) {
+                // Margen: medio lado de celda en una cara ±y; uno entero si el contacto es una línea del borde
+                // de la sección (cara ±x o ±z), para alcanzar la fila de celdas que la toca.
+                const double mg = ct.face_y ? 0.5 * h : h;
+                std::vector<int> cells;
+                for (int c = 0; c < N; ++c) {
+                    if (R.cell_part[c] < 0 || parts[R.cell_part[c]]->role != ct.role) continue;
+                    const double x = R.x0 + ((c % nx) + 0.5) * h, z = R.z0 + ((c / nx) + 0.5) * h;
+                    if (x >= ct.x0 - mg && x <= ct.x1 + mg && z >= ct.z0 - mg && z <= ct.z1 + mg) cells.push_back(c);
+                }
+                if (cells.empty() || !(ct.area_mm2 > 0)) continue;
+                info.touches.push_back(ct.role);
+                const double Acell = ct.area_mm2 * 1e-6 / cells.size();
+                const double Rc = sc.contactResistance(an.role, ct.role);
+                for (int c : cells) {
+                    const auto& pi = R.parts[R.cell_part[c]];
+                    const double Rbody = ct.face_y ? pi.depth_mm * 1e-3 / (3 * pi.props.k) : 0.5 * hm / pi.props.k;
+                    const double G = Acell / (Rc + 0.5 * an.thickness_mm * 1e-3 / am.k + Rbody);
+                    ar.cells.push_back(c);
+                    ar.G.push_back(G);
+                    ar.Gsum += G;
+                    const bool fins = parts[R.cell_part[c]]->role != "muestra" && !sc.clamps.count(parts[R.cell_part[c]]->role);
+                    if (ct.face_y && fins) {
+                        const double Arm = std::min(Acell, hm * hm);
+                        Gconv[c] = std::max(0.0, Gconv[c] - sc.h_conv * Arm);
+                        Grad[c] = std::max(0.0, Grad[c] - hrad(c) * Arm);
+                    }
+                }
+            }
+            if (ar.cells.empty()) continue;
+            ar.C = am.rho * am.c * an.volume_mm3 * 1e-9;
+            const double hr = sc.radiation ? 4 * am.emissivity * kSigma * TaK * TaK * TaK : 0.0;
+            ar.Gair = (sc.h_conv + hr) * an.air_area_mm2 * 1e-6;
+            // Parte del estado estacionario con las temperaturas iniciales de las piezas que toca.
+            double num = ar.Gair * Ta;
+            for (std::size_t k = 0; k < ar.cells.size(); ++k) num += ar.G[k] * T[ar.cells[k]];
+            ar.T = num / (ar.Gair + ar.Gsum);
+            info.mass_g = am.rho * an.volume_mm3 * 1e-6;
+            info.heat_capacity_J_K = ar.C;
+            info.G_contact_W_K = ar.Gsum;
+            info.G_air_W_K = ar.Gair;
+            info.T0 = info.T_last = ar.T;
+            R.anchors.push_back(info);
+            anchorRun.push_back(std::move(ar));
         }
 
     // Óptica: zona iluminada y potencia del láser que entra en la muestra.
@@ -829,6 +895,12 @@ ThermalResult simulateThermal(const Design& d, const ThermalScenario& sc) {
             diag[c] = C[c] / dt + g;
             b[c] = C[c] / dt * T[c] + (Gconv[c] + Grad[c]) * Ta + srcW[c] - evapW[c];
         }
+        // Anclajes: implícitos para las celdas, con la temperatura del anclaje del paso anterior.
+        for (const auto& ar : anchorRun)
+            for (std::size_t k = 0; k < ar.cells.size(); ++k) {
+                diag[ar.cells[k]] += ar.G[k];
+                b[ar.cells[k]] += ar.G[k] * ar.T;
+            }
         // Celdas de temperatura impuesta.
         const auto coupling = [&](int c, int o) -> double {
             if (o < 0 || o >= N || R.cell_part[o] < 0 || R.cell_part[c] < 0) return 0.0;
@@ -910,10 +982,26 @@ ThermalResult simulateThermal(const Design& d, const ThermalScenario& sc) {
             for (int o : {c + 1, c - 1, c + nx, c - nx}) q += coupling(c, o) * (x[c] - (o >= 0 && o < N ? x[o] : 0));
             inj[c] = q;
         }
+        for (const auto& ar : anchorRun)  // una celda fija también alimenta lo que pasa a los anclajes
+            for (std::size_t k = 0; k < ar.cells.size(); ++k)
+                if (fixed[ar.cells[k]]) inj[ar.cells[k]] += ar.G[k] * (x[ar.cells[k]] - ar.T);
         double power = 0;
         for (int c = 0; c < N; ++c) {
             if (R.cell_part[c] < 0) continue;
             power += srcW[c] + inj[c] - evapW[c] - (Gconv[c] + Grad[c]) * (x[c] - Ta);
+        }
+        // Calor que pasa a los anclajes y su nueva temperatura (implícita: estable con cualquier paso).
+        for (std::size_t a = 0; a < anchorRun.size(); ++a) {
+            auto& ar = anchorRun[a];
+            double q = 0, sx = 0;
+            for (std::size_t k = 0; k < ar.cells.size(); ++k) {
+                q += ar.G[k] * (x[ar.cells[k]] - ar.T);
+                sx += ar.G[k] * x[ar.cells[k]];
+            }
+            power -= q;
+            ar.T = (ar.C / dt * ar.T + sx + ar.Gair * Ta) / (ar.C / dt + ar.Gsum + ar.Gair);
+            R.anchors[a].T_last = ar.T;
+            R.anchors[a].W_last = q;
         }
         cumulativeIn += power * dt;
         T.swap(x);
@@ -1103,6 +1191,28 @@ json::Value ThermalResult::toJson(bool include_snapshots) const {
         b["T_aire_optica_C"] = T_air_last_C;
         b["calentamiento_aire_C"] = T_air_last_C - scenario.T_ambient;
         b["serie_T_aire_C"] = Value::array(T_air);
+    }
+    // Anclajes (panel, tacos, soportes): nudos concentrados fuera de la sección.
+    {
+        Value lst = Value::array();
+        for (const auto& a : anchors) {
+            Value e = Value::object();
+            e["nombre"] = a.name;
+            e["rol"] = a.role;
+            e["material"] = a.material;
+            Value t = Value::array();
+            for (const auto& r : a.touches) t.push(r);
+            e["toca"] = t;
+            e["masa_g"] = a.mass_g;
+            e["capacidad_calorifica_J_K"] = a.heat_capacity_J_K;
+            e["G_contacto_W_K"] = a.G_contact_W_K;
+            e["G_aire_W_K"] = a.G_air_W_K;
+            e["T_inicial_C"] = a.T0;
+            e["T_final_C"] = a.T_last;
+            e["calor_recibido_final_W"] = a.W_last;
+            lst.push(e);
+        }
+        v["anclajes"] = lst;
     }
     if (include_snapshots) {
         Value& sn = v["instantaneas"];

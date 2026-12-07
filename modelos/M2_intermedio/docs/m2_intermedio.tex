@@ -69,7 +69,7 @@ Modelo & Coste (€) & Típico (€) & Típico (COP) & $U(k=2)$ (°Bx) \\
 \midrule
 M1 — mínimo (regla leída a ojo) & 24--44 & 34 & 128.000 & $\pm 1{,}5$ \\
 M2 completo (sensor + Peltier) & 130--245 & 188 & 709.000 & $\pm 0{,}10$ \\
-M2 sin Peltier (sensor + NTC calibrada) & 102--195 & 148 & 561.000 & $\pm 0{,}11$ \\
+M2 sin Peltier (modelo aparte) & 104--200 & 152 & 575.000 & $\pm 0{,}11$ \\
 M3 — completo (referencia) & 342--964 & 653 & 2.468.000 & $\pm 0{,}02$ \\
 M3 ultra — compacto con FPGA & 786--2168 & 1477 & 5.583.000 & $\pm 0{,}008$ \\
 \bottomrule
@@ -244,9 +244,11 @@ alrededor de la óptica.}
 
 Con el diseño corregido, la Peltier mantiene la placa a 20~°C hasta unos 30~°C de ambiente. Por
 encima se satura: se sube la consigna a 25~°C y la ATC corrige el resto. Todo el instrumento
-consume unos 3,3~W (0,3~A de la fuente) en el caso de 28~°C, así que un adaptador de 12~V y 1~A
+consume unos 3,5~W (0,3~A de la fuente) en el caso de 28~°C, así que un adaptador de 12~V y 1~A
 basta; el de 2--3~A de la lista deja margen. La cara de medida sigue quedando unos 0,8~°C por
-encima de la NTC: ese gradiente es el término térmico del presupuesto.
+encima de la NTC: ese gradiente es el término térmico del presupuesto. El panel de DM, que toca la
+placa y el disipador por detrás, entra en el modelo como un nudo con su masa y su pérdida al aire
+(«anclaje»); cambia la cara de medida en unas centésimas de grado.
 
 % =====================================================================================
 \section{Incertidumbre}
@@ -311,7 +313,7 @@ Cambio respecto al M2 completo & $U(k=2)$ (°Bx) & Ahorro (€) \\
 \midrule
 Ninguno (28~°C de ambiente) & 0,10 & --- \\
 Ambiente a 22~°C & 0,09 & --- \\
-Sin Peltier (NTC calibrada, medida a 28~°C con ATC) & 0,11 & 18--38 \\
+Sin Peltier (NTC calibrada, medida a 28~°C con ATC) & 0,11 & 26--45 \\
 Sin mejillas en el prisma & 0,16 & 3--6 \\
 Sin patrón de sacarosa (solo cero con agua) & 0,25 & 10--18 \\
 Sin motor de vibración & 0,70 & 1--2 \\
@@ -326,7 +328,8 @@ Sin motor de vibración & 0,70 & 1--2 \\
   \item \textbf{La Peltier} aporta poco con sacarosa, porque la compensación de temperatura (ATC)
     con el coeficiente del agua le va bien. Gana importancia con muestras cuyo coeficiente
     térmico no se conoce, o para medir siempre a 20~°C sin corregir. Si solo se mide sacarosa, el
-    M2 sin Peltier es la opción más equilibrada.
+    M2 sin Peltier es la opción más equilibrada; es un modelo aparte, con su CAD y su guía de montaje
+    (\archivo{modelos/M2\_sin\_peltier}).
 \end{itemize}
 
 % =====================================================================================

@@ -1,7 +1,7 @@
 caso,U_brix_k2,ahorro_min,ahorro_max,modelo
 M2 completo (28 °C de ambiente),0.097,0,0,M2 — intermedio
 "M2 completo, ambiente a 22 °C",0.086,0,0,M2 — intermedio
-"Sin Peltier (NTC calibrada, medida a 28 °C)",0.115,18,38,M2 — intermedio
+"Sin Peltier (NTC calibrada, medida a 28 °C): modelo M2_sin_peltier",0.115,26,45,M2 — intermedio
 Sin mejillas en el prisma,0.162,3,6,M2 — intermedio
 Sin patrón de sacarosa (solo cero con agua),0.245,10,18,M2 — intermedio
 Sin motor de vibración (moteado fijo),0.699,1,2,M2 — intermedio

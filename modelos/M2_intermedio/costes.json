@@ -1,21 +1,9 @@
 {
   "modelo": "M2_intermedio",
   "nombre": "M2 — intermedio",
-  "resumen": "Óptica del M1 con un sensor de línea TCD1304 en lugar de la pantalla, NTC calibrada y, en la versión completa, placa estabilizada con Peltier + PID.",
+  "resumen": "Óptica del M1 con un sensor de línea TCD1304 en lugar de la pantalla, NTC calibrada y placa estabilizada a 20 °C con Peltier + PID. La versión sin Peltier es un modelo aparte (modelos/M2_sin_peltier).",
   "moneda": "EUR",
   "fecha_precios": "2026-12",
-  "variantes": {
-    "con_peltier": {
-      "nombre": "M2 completo (detector + Peltier)",
-      "U_brix_k2": 0.1,
-      "nota": "consigna 20 °C; peor caso con 28 °C de ambiente"
-    },
-    "sin_peltier": {
-      "nombre": "M2 sin Peltier (detector + NTC calibrada)",
-      "U_brix_k2": 0.11,
-      "nota": "medida a la temperatura ambiente (22–28 °C) con ATC; depende más del modelo térmico de la muestra"
-    }
-  },
   "prestaciones": {
     "U_brix_k2": 0.1,
     "rango_n": [
@@ -140,8 +128,7 @@
       "cantidad": 1,
       "precio_min": 3,
       "precio_max": 8,
-      "proveedor": "tienda online genérica",
-      "solo_variante": "con_peltier"
+      "proveedor": "tienda online genérica"
     },
     {
       "grupo": "Temperatura",
@@ -150,8 +137,7 @@
       "cantidad": 1,
       "precio_min": 5,
       "precio_max": 10,
-      "proveedor": "tienda online genérica",
-      "solo_variante": "con_peltier"
+      "proveedor": "tienda online genérica"
     },
     {
       "grupo": "Temperatura",
@@ -160,8 +146,7 @@
       "cantidad": 1,
       "precio_min": 11,
       "precio_max": 15,
-      "proveedor": "Pololu / distribuidor",
-      "solo_variante": "con_peltier"
+      "proveedor": "Pololu / distribuidor"
     },
     {
       "grupo": "Temperatura",
@@ -170,8 +155,7 @@
       "cantidad": 2,
       "precio_min": 1.5,
       "precio_max": 3,
-      "proveedor": "recorte de chapa",
-      "solo_variante": "con_peltier"
+      "proveedor": "recorte de chapa"
     },
     {
       "grupo": "Temperatura",
@@ -180,8 +164,7 @@
       "cantidad": 1,
       "precio_min": 1,
       "precio_max": 3,
-      "proveedor": "recorte de chapa",
-      "solo_variante": "con_peltier"
+      "proveedor": "recorte de chapa"
     },
     {
       "grupo": "Temperatura",
@@ -208,18 +191,7 @@
       "cantidad": 1,
       "precio_min": 7,
       "precio_max": 12,
-      "proveedor": "tienda online genérica",
-      "solo_variante": "con_peltier"
-    },
-    {
-      "grupo": "Alimentación",
-      "pieza": "Cable USB",
-      "especificacion": "alimenta el sensor y el láser cuando no hay Peltier",
-      "cantidad": 1,
-      "precio_min": 2,
-      "precio_max": 4,
-      "proveedor": "tienda online genérica",
-      "solo_variante": "sin_peltier"
+      "proveedor": "tienda online genérica"
     },
     {
       "grupo": "Mecánica",
@@ -266,10 +238,10 @@
         "ahorro_max": 0
       },
       {
-        "caso": "Sin Peltier (NTC calibrada, medida a 28 °C)",
+        "caso": "Sin Peltier (NTC calibrada, medida a 28 °C): modelo M2_sin_peltier",
         "U_brix_k2": 0.115,
-        "ahorro_min": 18,
-        "ahorro_max": 38
+        "ahorro_min": 26,
+        "ahorro_max": 45
       },
       {
         "caso": "Sin mejillas en el prisma",

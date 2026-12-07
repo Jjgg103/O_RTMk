@@ -1,0 +1,190 @@
+{
+  "modelo": "M2_sin_peltier",
+  "nombre": "M2 — sin Peltier",
+  "resumen": "El M2 sin control de temperatura: misma óptica, sensor de línea TCD1304 y NTC calibrada, pero sin Peltier, disipador, ventilador, puente H ni fuente de 12 V. Mide a la temperatura ambiente con la corrección ATC y se alimenta por el USB del ordenador.",
+  "moneda": "EUR",
+  "fecha_precios": "2026-12",
+  "prestaciones": {
+    "U_brix_k2": 0.11,
+    "U_brix_k2_22C": 0.09,
+    "rango_n": [
+      1.3233,
+      1.4841
+    ],
+    "rango_brix": [
+      0,
+      78
+    ],
+    "dominante": "corrección ATC con el dn/dT del agua (a 28 °C), dispersión supuesta de la muestra (650 → 589 nm), ruido del detector y gradiente termómetro–cara de medida",
+    "origen": "ortmk incertidumbre --diseno modelos/M2_sin_peltier/diseno.json --muestra sacarosa:20 --T 28 --gradiente 0.5 --barometro (gradiente de ortmk termico con escenario_m2_sin_peltier.json: termómetro 28,8 °C, contacto 28,34 °C); a 22 °C, U = 0,09 °Bx"
+  },
+  "horas_montaje": [
+    8,
+    16
+  ],
+  "partidas": [
+    {
+      "grupo": "Óptica",
+      "pieza": "Módulo láser",
+      "especificacion": "650 nm, 1 mW (clase 2), Ø 12 mm, 5 V",
+      "cantidad": 1,
+      "precio_min": 2,
+      "precio_max": 5,
+      "proveedor": "tienda online genérica"
+    },
+    {
+      "grupo": "Óptica",
+      "pieza": "Prisma equilátero",
+      "especificacion": "BK7, 25 mm de lado y 25 mm de largo",
+      "cantidad": 1,
+      "precio_min": 8,
+      "precio_max": 15,
+      "proveedor": "tienda online genérica (de catálogo óptico: 80–120 €)"
+    },
+    {
+      "grupo": "Óptica",
+      "pieza": "Varilla de vidrio",
+      "especificacion": "Ø 4 mm",
+      "cantidad": 1,
+      "precio_min": 1,
+      "precio_max": 1,
+      "proveedor": "material de laboratorio"
+    },
+    {
+      "grupo": "Óptica",
+      "pieza": "Motor de vibración",
+      "especificacion": "motor de móvil de 3 V con su resistencia; mueve la varilla para promediar el moteado",
+      "cantidad": 1,
+      "precio_min": 1,
+      "precio_max": 2,
+      "proveedor": "tienda de electrónica"
+    },
+    {
+      "grupo": "Detección",
+      "pieza": "Sensor de línea TCD1304DG",
+      "especificacion": "3648 píxeles de 8×200 µm (chip suelto)",
+      "cantidad": 1,
+      "precio_min": 35,
+      "precio_max": 60,
+      "proveedor": "LCSC / DigiKey (módulo USB montado: 110–150 €)"
+    },
+    {
+      "grupo": "Detección",
+      "pieza": "PCB del driver del sensor",
+      "especificacion": "placa fabricada (5 uds.) + amplificador, transistores, pasivos",
+      "cantidad": 1,
+      "precio_min": 10,
+      "precio_max": 18,
+      "proveedor": "fabricante de PCB + tienda de componentes"
+    },
+    {
+      "grupo": "Electrónica",
+      "pieza": "Microcontrolador",
+      "especificacion": "ESP32 DevKitC (o STM32F401 «Black Pill», con mejor ADC): ADC de 12 bits y USB",
+      "cantidad": 1,
+      "precio_min": 4,
+      "precio_max": 10,
+      "proveedor": "tienda online genérica"
+    },
+    {
+      "grupo": "Electrónica",
+      "pieza": "Placa de conexiones",
+      "especificacion": "baquelita perforada 5×7 cm, 2 MOSFET 2N7000 (láser y motor), diodo 1N4148, resistencias de 47 Ω y 220 Ω, bornas de 6 posiciones",
+      "cantidad": 1,
+      "precio_min": 3,
+      "precio_max": 5,
+      "proveedor": "tienda de electrónica / AliExpress"
+    },
+    {
+      "grupo": "Electrónica",
+      "pieza": "Separadores de latón",
+      "especificacion": "M3 × 5 mm con tornillos, para fijar el ESP32 y la placa de conexiones al panel (8 uds.)",
+      "cantidad": 1,
+      "precio_min": 1,
+      "precio_max": 2,
+      "proveedor": "AliExpress / ferretería"
+    },
+    {
+      "grupo": "Temperatura",
+      "pieza": "NTC 10 kΩ 1 % en vaina",
+      "especificacion": "vaina inox Ø 2 mm + resistencia de precisión 0,1 %",
+      "cantidad": 1,
+      "precio_min": 2,
+      "precio_max": 4,
+      "proveedor": "tienda de electrónica"
+    },
+    {
+      "grupo": "Temperatura",
+      "pieza": "Referencia para calibrar la NTC",
+      "especificacion": "punto de hielo + termómetro clínico digital (±0,1 °C)",
+      "cantidad": 1,
+      "precio_min": 8,
+      "precio_max": 15,
+      "proveedor": "farmacia"
+    },
+    {
+      "grupo": "Temperatura",
+      "pieza": "Mejillas del prisma",
+      "especificacion": "2 chapas de aluminio de 3 mm atornilladas a la placa: el prisma sigue a la placa, donde está la NTC",
+      "cantidad": 2,
+      "precio_min": 1.5,
+      "precio_max": 3,
+      "proveedor": "recorte de chapa"
+    },
+    {
+      "grupo": "Temperatura",
+      "pieza": "Pasta térmica",
+      "especificacion": "jeringa de 2–4 g (NTC y mejillas)",
+      "cantidad": 1,
+      "precio_min": 2,
+      "precio_max": 5,
+      "proveedor": "tienda de informática"
+    },
+    {
+      "grupo": "Mecánica",
+      "pieza": "Placa base",
+      "especificacion": "aluminio 80×40×6 mm con pocillo Ø 18 y taladro Ø 2,2 (anodizado o pintado opcional)",
+      "cantidad": 1,
+      "precio_min": 4,
+      "precio_max": 10,
+      "proveedor": "recorte de chapa / ferretería"
+    },
+    {
+      "grupo": "Alimentación",
+      "pieza": "Cable USB",
+      "especificacion": "USB A – micro USB de 1 m con datos: alimenta todo el instrumento (≈ 0,2 A a 5 V) y lleva los perfiles al ordenador",
+      "cantidad": 1,
+      "precio_min": 2,
+      "precio_max": 4,
+      "proveedor": "tienda online genérica"
+    },
+    {
+      "grupo": "Mecánica",
+      "pieza": "Panel, tacos, tornillería, cables",
+      "especificacion": "DM, bridas, tornillos M3, cables Dupont, conectores",
+      "cantidad": 1,
+      "precio_min": 5,
+      "precio_max": 10,
+      "proveedor": "ferretería / tienda de electrónica"
+    },
+    {
+      "grupo": "Calibración",
+      "pieza": "Báscula de 0,01 g y azúcar",
+      "especificacion": "para preparar el patrón de sacarosa (segundo punto de calibración)",
+      "cantidad": 1,
+      "precio_min": 10,
+      "precio_max": 18,
+      "proveedor": "tienda online genérica"
+    },
+    {
+      "grupo": "Electrónica",
+      "pieza": "Sensor ambiental BME280",
+      "especificacion": "presión ±1 hPa, temperatura y humedad del aire, I²C",
+      "cantidad": 1,
+      "precio_min": 3,
+      "precio_max": 10,
+      "proveedor": "AliExpress"
+    }
+  ],
+  "no_incluido": "Herramientas (soldador, taladro, broca Ø 18), el ordenador que recibe los perfiles y las horas de programación del firmware."
+}

@@ -27,6 +27,24 @@ struct DesignPart {
     double area_mm2() const;
 };
 
+// Anclaje: pieza que no entra en la sección (panel, tacos, soportes) pero toca piezas térmicas. El modelo
+// térmico la trata como un nudo concentrado (su capacidad calorífica y su pérdida al aire) unido a las celdas
+// que toca. El exportador saca del CAD el área de cada contacto y su huella en el plano xz.
+struct DesignAnchorContact {
+    std::string role;          // pieza térmica tocada (base, prisma, …)
+    double area_mm2 = 0;
+    double x0 = 0, z0 = 0, x1 = 0, z1 = 0;  // huella del contacto en el plano xz (mm)
+    bool face_y = true;        // contacto por una cara ±y (las que el modelo 2D trata como aletas)
+};
+
+struct DesignAnchor {
+    std::string name, role, material;
+    double volume_mm3 = 0;
+    double air_area_mm2 = 0;   // superficie al aire (la total menos los contactos)
+    double thickness_mm = 1;   // espesor en la dirección normal a los contactos
+    std::vector<DesignAnchorContact> contacts;
+};
+
 struct LaserSpec {
     Vec2 origin;           // salida del haz
     Vec2 direction;        // unitario
@@ -108,6 +126,7 @@ struct Design {
     std::string model = "M1";
     std::string source;          // archivo de CAD del que se exportó
     std::vector<DesignPart> parts;
+    std::vector<DesignAnchor> anchors;
     LaserSpec laser;
     RodSpec rod;
     ScreenSpec screen;

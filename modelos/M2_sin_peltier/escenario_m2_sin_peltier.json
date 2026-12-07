@@ -1,0 +1,28 @@
+{
+  "_comentario": "M2 sin Peltier: día caluroso (28 °C), muestra de nevera (8 °C). Sin Peltier, la placa de aluminio, el prisma y la NTC parten de la temperatura ambiente y la medida se hace a la temperatura a la que lleguen, con la corrección ATC. La electrónica disipa lo que dice electronica.json (calor_W, ≈ 1 W) y calienta el aire que sube hacia la óptica: «calentamiento_aire_K_W» es un supuesto, no un cálculo (1,5 K/W sin deflector, como en el M2 sin él). Las mejillas de aluminio abrazan el prisma: hacen que siga a la placa, donde está la NTC.",
+  "T_ambiente_C": 28.0,
+  "humedad_relativa": 0.5,
+  "duracion_s": 600,
+  "paso_s": 0.5,
+  "malla_mm": 0.4,
+  "muestra": "sacarosa:12",
+  "T_muestra_C": 8.0,
+  "T_iniciales_C": {
+    "base": 28.0,
+    "prisma": 28.0,
+    "termometro": 28.0
+  },
+  "resistencias_contacto_m2K_W": {
+    "base|termometro": 2e-05,
+    "base|prisma": 0.0001
+  },
+  "fuentes": [],
+  "mejillas": {
+    "prisma": "base"
+  },
+  "contacto_mejillas_m2K_W": 0.0001,
+  "electronica_desde": "electronica.json",
+  "calentamiento_aire_K_W": 1.5,
+  "retardo_aire_s": 120,
+  "tension_fuente_V": 5.0
+}

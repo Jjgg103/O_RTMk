@@ -32,6 +32,7 @@
         "PB12–PB15 ↔ SPI del MAX31865",
         "PB6 / PB7 → IN1 / IN2 del puente H",
         "PB0 → driver del LED",
+        "PB8 / PB9 ↔ SCL / SDA del BME280 (I²C)",
         "USB → ordenador"
       ],
       "calor_W": 0.2,
@@ -237,7 +238,7 @@
       "calor_nota": "Unos 4 µA en modo forzado: no calienta nada.",
       "x": 50,
       "y": 75,
-      "donde": "En el bastidor, junto al STM32 y lejos del disipador de la Peltier.",
+      "donde": "En el bastidor, sobre la placa del driver del LED (levantado con una tira de pines), junto al STM32 y lejos del disipador de la Peltier.",
       "pines": [
         "SDA ↔ PB9",
         "SCL ← PB8",

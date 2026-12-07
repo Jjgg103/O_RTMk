@@ -136,6 +136,12 @@ def colorear(doc):
 
 def guardar(doc, roles, out, nombre_modelo):
     import os
+    # Colocación con la que se construyó cada pieza: si luego se mueve en FreeCAD, el exportador ve la
+    # diferencia (Placement · nominal⁻¹) y la lleva al motor (óptica del instrumento, exportar_diseno.py).
+    for ob in roles:
+        if not hasattr(ob, "OrtmkColocacionNominal"):
+            ob.addProperty("App::PropertyPlacement", "OrtmkColocacionNominal", "O_RTMk", "colocación con la que se construyó la pieza")
+        ob.OrtmkColocacionNominal = ob.Placement
     doc.saveAs(out)
     if App.GuiUp:
         import ImportGui

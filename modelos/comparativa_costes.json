@@ -96,9 +96,9 @@
   },
   {
    "modelo": "M2_intermedio",
-   "variante": "con_peltier",
-   "nombre": "M2 completo (detector + Peltier)",
-   "resumen": "Óptica del M1 con un sensor de línea TCD1304 en lugar de la pantalla, NTC calibrada y, en la versión completa, placa estabilizada con Peltier + PID.",
+   "variante": null,
+   "nombre": "M2 — intermedio",
+   "resumen": "Óptica del M1 con un sensor de línea TCD1304 en lugar de la pantalla, NTC calibrada y placa estabilizada a 20 °C con Peltier + PID. La versión sin Peltier es un modelo aparte (modelos/M2_sin_peltier).",
    "coste_min": 130,
    "coste_max": 245,
    "coste_tipico": 188,
@@ -110,7 +110,7 @@
    "colombia_tipico_cop": 914000,
    "pedidos_importados": 2,
    "U_brix_k2": 0.1,
-   "nota": "consigna 20 °C; peor caso con 28 °C de ambiente",
+   "nota": "",
    "rango_brix": [
     0,
     78
@@ -152,30 +152,30 @@
    }
   },
   {
-   "modelo": "M2_intermedio",
-   "variante": "sin_peltier",
-   "nombre": "M2 sin Peltier (detector + NTC calibrada)",
-   "resumen": "Óptica del M1 con un sensor de línea TCD1304 en lugar de la pantalla, NTC calibrada y, en la versión completa, placa estabilizada con Peltier + PID.",
-   "coste_min": 102,
-   "coste_max": 195,
-   "coste_tipico": 148,
-   "coste_min_cop": 386000,
-   "coste_max_cop": 737000,
-   "coste_tipico_cop": 561000,
-   "colombia_min_cop": 473000,
-   "colombia_max_cop": 1039000,
-   "colombia_tipico_cop": 756000,
+   "modelo": "M2_sin_peltier",
+   "variante": null,
+   "nombre": "M2 — sin Peltier",
+   "resumen": "El M2 sin control de temperatura: misma óptica, sensor de línea TCD1304 y NTC calibrada, pero sin Peltier, disipador, ventilador, puente H ni fuente de 12 V. Mide a la temperatura ambiente con la corrección ATC y se alimenta por el USB del ordenador.",
+   "coste_min": 104,
+   "coste_max": 200,
+   "coste_tipico": 152,
+   "coste_min_cop": 393000,
+   "coste_max_cop": 756000,
+   "coste_tipico_cop": 575000,
+   "colombia_min_cop": 480000,
+   "colombia_max_cop": 1058000,
+   "colombia_tipico_cop": 769000,
    "pedidos_importados": 2,
    "U_brix_k2": 0.11,
-   "nota": "medida a la temperatura ambiente (22–28 °C) con ATC; depende más del modelo térmico de la muestra",
+   "nota": "",
    "rango_brix": [
     0,
     78
    ],
-   "dominante": "dispersión supuesta de la muestra (650 → 589 nm), ruido del detector y gradiente térmico",
+   "dominante": "corrección ATC con el dn/dT del agua (a 28 °C), dispersión supuesta de la muestra (650 → 589 nm), ruido del detector y gradiente termómetro–cara de medida",
    "horas_montaje": [
-    10,
-    20
+    8,
+    16
    ],
    "grupos": {
     "Óptica": [
@@ -187,12 +187,12 @@
      78.0
     ],
     "Electrónica": [
-     12.0,
-     28.0
+     11.0,
+     27.0
     ],
     "Temperatura": [
-     12.0,
-     24.0
+     15.0,
+     30.0
     ],
     "Mecánica": [
      9.0,

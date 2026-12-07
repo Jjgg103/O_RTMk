@@ -109,8 +109,8 @@ for m in comp["modelos"]:
     U = m["U_brix_k2"]
     ax.plot([m["coste_min"], m["coste_max"]], [U, U], color="#1f77b4", lw=3, alpha=0.5)
     ax.plot(m["coste_tipico"], U, "o", color="#1f77b4")
-    nombre = {"M1_minimo": "M1 mínimo", "M3_completo": "M3 completo", "M3_ultra": "M3 ultra"}.get(m["modelo"]) or \
-        ("M2 sin Peltier" if m.get("variante") == "sin_peltier" else "M2 completo")
+    nombre = {"M1_minimo": "M1 mínimo", "M2_intermedio": "M2 completo", "M2_sin_peltier": "M2 sin Peltier",
+              "M3_completo": "M3 completo", "M3_ultra": "M3 ultra"}.get(m["modelo"], m["nombre"])
     dx, dy, ha = (-8, 8, "right") if nombre == "M2 sin Peltier" else ((8, -12, "left") if nombre == "M2 completo" else (6, 6, "left"))
     ax.annotate(nombre, (m["coste_tipico"], U), textcoords="offset points", xytext=(dx, dy), fontsize=7.5, ha=ha)
 ax.set_xscale("log")

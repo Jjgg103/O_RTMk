@@ -14,13 +14,16 @@ Como los otros modelos, es por ahora un **estudio de coste**.
 
 ## Archivos
 
-- `cad/m3_cad.py`: construye el CAD (`M3_completo.FCStd`, `.step`, 73 piezas sin interferencias). La
+- `cad/m3_cad.py`: construye el CAD (`M3_completo.FCStd`, `.step`, 77 piezas sin interferencias). La
   óptica sale del motor (`ortmk geometria --salida cad/geometria_m3.json`); las demás cotas, de
   `cad/parametros_m3.json`. Las utilidades comunes (placas, cables, comprobación de choques) están en
   `modelos/comun/cad_comun.py`.
 - `diseno.json`: exportado con `modelos/comun/exportar_diseno.py`; es de tipo «instrumento» (sin
-  láser). La interfaz lo muestra en 3D, Montaje, Electrónica, Térmico y Costes.
-- `electronica.json`: qué hace cada placa, dónde va, sus pines, el calor que disipa y los 15 cables.
+  láser). La interfaz lo muestra en 3D, Montaje, Electrónica, Térmico y Costes. Si en FreeCAD se mueve
+  o se gira la lente, el sensor o el LED, el exportador lo lleva a la óptica del motor (eje y distancia
+  de la lente, píxel del eje, desenfoque, distancia y ángulo del LED) y lo apunta en «optica_cad»; lo
+  que el motor no representa (lente desplazada de lado, sensor inclinado) sale como aviso.
+- `electronica.json`: qué hace cada placa, dónde va, sus pines, el calor que disipa y los 16 cables (el 16, del BME280 al STM32).
 - `montaje.json`: guía de montaje en 17 pasos.
 - `escenario_m3.json`: escenario térmico (28 °C, muestra de nevera) con el calor de la electrónica,
   el disipador de 2 K/W y la Peltier con su modelo físico.
@@ -40,10 +43,11 @@ $B termico --diseno modelos/M3_completo/diseno.json --escenario modelos/M3_compl
 
 ## Temperatura y consumo
 
-Con 28 °C de ambiente, la Peltier saca 4,4 W de la montura con 0,6 W eléctricos (eficiencia 7,7) y
-el disipador se queda a 30,5 °C. La cara de medida queda a 0,04 °C de la Pt100 y todo el instrumento
-consume 1,8 W (0,15 A a 12 V). Con 35 °C sigue sin saturarse: la Peltier gasta 2,6 W, la eficiencia
-baja a 3,4 y el gradiente sube a 0,13 °C. La electrónica disipa unos 0,5 W bajo la óptica, más
+Con 28 °C de ambiente, la Peltier saca 4,7 W de la montura con 0,65 W eléctricos (eficiencia 7,2) y
+el disipador se queda a 30,9 °C. La cara de medida queda a 0,04 °C de la Pt100 y todo el instrumento
+consume 1,9 W (0,16 A a 12 V). Con 35 °C sigue sin saturarse: la Peltier gasta 3,1 W, la eficiencia
+baja a 3,1 y el gradiente sube a 0,12 °C. Estas cifras cuentan el taco de aluminio hacia el bastidor y
+la tapa del pocillo como anclajes térmicos, que se llevan unos 0,17 W de la montura. La electrónica disipa unos 0,5 W bajo la óptica, más
 0,7 W del ventilador, que salen con el aire del disipador; un deflector, como el del M2, evita que
 ese calor suba a la montura.
 

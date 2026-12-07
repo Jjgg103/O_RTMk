@@ -99,8 +99,8 @@
       "montaje": {"v": 4, "texto": "3–5 h"}
     },
     "M2_intermedio": {
-      "precio": {"v": 188, "texto": "130–245 € (típico 188 €; sin Peltier 102–195 €)"},
-      "incertidumbre": {"v": 0.10, "texto": "±0,10 °Bx (sin Peltier ±0,11)"},
+      "precio": {"v": 188, "texto": "130–245 € (típico 188 €)"},
+      "incertidumbre": {"v": 0.10, "texto": "±0,10 °Bx"},
       "resolucion": {"v": 0.01, "texto": "0,01 °Bx: el borde se sitúa a fracciones de píxel"},
       "rango": {"v": 78, "texto": "0–78 °Bx (n = 1,323–1,484)"},
       "indice": {"v": 1, "texto": "da n, nD20 y °Bx (aceites incluidos)"},
@@ -113,6 +113,22 @@
       "alimentacion": {"v": 0, "texto": "fuente de alimentación (la Peltier)"},
       "portatil": {"v": 0, "texto": "de sobremesa (panel de DM)"},
       "montaje": {"v": 15, "texto": "10–20 h"}
+    },
+    "M2_sin_peltier": {
+      "precio": {"v": 152, "texto": "104–200 € (típico 152 €)"},
+      "incertidumbre": {"v": 0.11, "texto": "±0,11 °Bx a 28 °C de ambiente (±0,09 a 22 °C)"},
+      "resolucion": {"v": 0.01, "texto": "0,01 °Bx: el borde se sitúa a fracciones de píxel"},
+      "rango": {"v": 78, "texto": "0–78 °Bx (n = 1,323–1,484)"},
+      "indice": {"v": 1, "texto": "da n, nD20 y °Bx (aceites incluidos)"},
+      "temperatura": {"v": 2, "texto": "NTC calibrada (±0,1 °C) y ATC automática; mide a la temperatura ambiente"},
+      "tiempo": {"v": 135, "texto": "≈ 135 s (muestra de nevera; la placa no está a 20 °C)"},
+      "volumen": {"v": 1.0, "texto": "≈ 1 mL (pocillo de Ø 18 mm)"},
+      "lectura": {"v": 2, "texto": "automática: sensor de línea y algoritmo del borde"},
+      "oscuras": {"v": 1, "texto": "luz reflejada en la cara del prisma: sirve con muestras oscuras"},
+      "datos": {"v": 1, "texto": "USB y WiFi (ESP32)"},
+      "alimentacion": {"v": 1, "texto": "USB del ordenador (unos 0,2 A; sin fuente aparte)"},
+      "portatil": {"v": 0, "texto": "de sobremesa (panel de DM)"},
+      "montaje": {"v": 12, "texto": "8–16 h"}
     },
     "M3_completo": {
       "precio": {"v": 653, "texto": "342–964 € (típico 653 €)"},

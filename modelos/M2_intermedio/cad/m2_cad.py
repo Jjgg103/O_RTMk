@@ -18,6 +18,10 @@
 # los pines según ../electronica.json; no interviene en las cuentas. Cada placa es un «grupo» de
 # piezas (propiedad OrtmkGrupo) y cada cable se llama Cable_NN, con NN el número de la conexión.
 #
+# Versión sin Peltier (modelos/M2_sin_peltier, parámetro «con_peltier»: false): sin Peltier, disipador,
+# ventilador, puente H, entrada de 12 V, regulador ni deflector; todo se alimenta por el USB del ESP32.
+# Ese modelo llama a este script desde su carpeta (cad/m2sp_cad.py), así que ../electronica.json es el suyo.
+#
 # Coordenadas: X horizontal, Z vertical, plano de incidencia y = 0; la cara de medida del prisma
 # está en Z = 0 (el prisma cuelga por debajo, con el vértice hacia abajo).
 
@@ -33,7 +37,7 @@ try:
 except NameError:
     HERE = App.getUserMacroDir(True)
 PARAMS = os.environ.get("ORTMK_PARAMETROS", os.path.join(HERE, "parametros_m2.json"))
-ELECTRONICA = os.path.join(HERE, "..", "electronica.json")
+ELECTRONICA = os.environ.get("ORTMK_ELECTRONICA", os.path.join(HERE, "..", "electronica.json"))
 OUT = os.environ.get("ORTMK_FCSTD", os.path.join(HERE, "M2_intermedio.FCStd"))
 
 SELLMEIER = {
@@ -234,19 +238,8 @@ class Placa:
         return (self.x0 + u, self.top + alto, self.z0 + v)
 
 
-def electronica(doc, P, L, G):
-    cables_sh = []
-    yp, x0, x1, z0 = G["yp"], G["x0"], G["x1"], G["z0"]
-    E = json.load(open(ELECTRONICA, encoding="utf-8"))
-    comp = {c["id"]: c for c in E["componentes"]}
-
-    def d(cid, texto):
-        return comp[cid]["nombre"] + ": " + texto
-
-    A = {}  # anclajes de los cables: (x, y, z)
-
-    # --- Entrada de 12 V: conector DC en el canto inferior izquierdo y el cable del adaptador.
-    xj, zj = x0 + 4, z0
+def entrada_y_regulador(doc, yp, x0, z0, xj, zj, A, d):
+    """Entrada de 12 V y regulador de 5 V (solo con Peltier: sin ella, todo va a 5 V por el USB)."""
     jack = caja(xj, yp, zj, 9, 11, 14).cut(cilindro(3.0, 9, (xj + 4.5, yp + 5.5, zj), (0, 0, 1)))
     solido(doc, "Entrada12V_Conector", jack, "Entrada12V", d("Entrada", "conector hembra de 5,5 × 2,1 mm atornillado al panel"),
            C_NEGRO, material="")
@@ -263,6 +256,23 @@ def electronica(doc, P, L, G):
     A["Regulador.in"] = rg.p(1.5, 8.5, 0.6)
     A["Regulador.out"] = rg.p(20.5, 8.5, 0.6)
 
+
+def electronica(doc, P, L, G):
+    cables_sh = []
+    yp, x0, x1, z0 = G["yp"], G["x0"], G["x1"], G["z0"]
+    E = json.load(open(ELECTRONICA, encoding="utf-8"))
+    comp = {c["id"]: c for c in E["componentes"]}
+
+    def d(cid, texto):
+        return comp[cid]["nombre"] + ": " + texto
+
+    A = {}  # anclajes de los cables: (x, y, z)
+    peltier = P.get("con_peltier", True)
+
+    # --- Entrada de 12 V: conector DC en el canto inferior izquierdo y el cable del adaptador.
+    xj, zj = x0 + 4, z0
+    if peltier:
+        entrada_y_regulador(doc, yp, x0, z0, xj, zj, A, d)
     # --- Placa de conexiones (baquelita perforada, 36 × 28 mm).
     cx = x0 + 42
     pc = Placa(doc, yp, "PlacaConexiones", "PlacaConexiones", cx, z0 + 7, 36, 28, 5, C_BAQUELITA,
@@ -278,6 +288,12 @@ def electronica(doc, P, L, G):
              forma=cilindro(1.0, 5.0, (cx + 4, pc.top + 1.0, z0 + 7 + 5), (1, 0, 0)))
     for i, k in enumerate(("5V", "GND", "3V3", "NTC", "LASER", "MOTOR")):
         A["Conexiones." + k] = pc.p(5.5 + 5 * i, 24.25, 10.6)
+    if "BME" in comp:
+        # Módulo BME280 sobre una tira de 4 pines de 6 mm, por encima de Q1 y lejos del regulador.
+        pc.pieza("BME280_Pines", 11.5, 0.5, 10.2, 2.5, 6.0, C_NEGRO, d("BME", "tira de 4 pines (VIN, GND, SCL, SDA) que levanta el módulo sobre la placa"))
+        pc.pieza("BME280_Modulo", 10, 0, 13, 10, 1.6, C_PCB_MORADA, d("BME", "módulo de 13 × 10 mm con el sensor de presión, temperatura y humedad"), base=pc.top + 6.0)
+        pc.pieza("BME280_Sensor", 15, 4, 2.5, 2.5, 0.9, C_METAL, d("BME", "sensor Bosch BME280 (cápsula metálica de 2,5 mm con el agujero de ventilación)"), base=pc.top + 7.6)
+        A["BME"] = pc.p(20.0, 1.75, 7.8)
 
     # --- ESP32 DevKitC (55 × 28 mm, PCB negra).
     ex = x0 + 84
@@ -290,30 +306,31 @@ def electronica(doc, P, L, G):
     es.pieza("BotonBOOT", 0.4, 21.0, 3, 3, 1.5, "#d0d0d0", d("ESP32", "botón BOOT (para cargar el firmware)"))
     es.pieza("PinesArriba", 3.5, 25, 48.3, 2.5, 8.5, C_NEGRO, d("ESP32", "fila superior de pines con conectores Dupont: 5V, GND, 3V3, GPIO25/26/27 (relojes del sensor), GPIO36 (perfil) y GPIO34 (NTC)"))
     es.pieza("PinesAbajo", 3.5, 0.5, 48.3, 2.5, 8.5, C_NEGRO, d("ESP32", "fila inferior de pines: GPIO18/19 (puente H), GPIO23 (láser) y GPIO22 (motor)"))
-    for k, uu in (("5V", 5), ("3V3", 8), ("fM", 20), ("OS", 31), ("NTC", 35)):
+    for k, uu in (("5V", 5), ("3V3", 8), ("fM", 20), ("OS", 31), ("NTC", 35), ("I2C", 44)):
         A["ESP32." + k] = es.p(uu, 26.25, 9.1)
     for k, uu in (("PWM", 42), ("LASER", 12)):
         A["ESP32." + k] = es.p(uu, 1.75, 9.1)
     A["ESP32.USB"] = (ex - 1.5, es.top + 1.5, z0 + 7 + 14)
 
     # --- Puente H: módulo DRV8874 y filtro LC sobre baquelita (37 × 26 mm).
-    hx = x0 + 147
-    hb = Placa(doc, yp, "PuenteH", "PuenteH", hx, z0 + 7, 37, 26, 5, C_BAQUELITA,
-               d("PuenteH", "baquelita con el módulo DRV8874 y el filtro LC de la salida"))
-    yb = hb.top + 2.5
-    hb.pieza("Zocalos", 2, 2, 25, 20, 2.5, C_NEGRO, d("PuenteH", "tiras de pines que sujetan el módulo"))
-    hb.pieza("Modulo", 2, 2, 25, 20, 1.6, C_PCB_MORADA, d("PuenteH", "módulo DRV8874 (placa de Pololu): dos pares de transistores de 0,2 Ω que invierten la corriente (hasta 2,1 A continuos sin disipador)"), base=yb)
-    hb.pieza("Chip", 12, 12, 5, 4, 1.2, C_NEGRO, d("PuenteH", "chip DRV8874"), base=yb + 1.6)
-    hb.pieza("BornaPotencia", 3, 2.5, 10, 7.5, 10, C_BORNA, d("PuenteH", "borna de entrada: 12 V (VM) y GND"), base=yb + 1.6)
-    hb.pieza("BornaSalida", 15, 2.5, 10, 7.5, 10, C_BORNA, d("PuenteH", "borna de salida OUT1/OUT2 hacia el filtro"), base=yb + 1.6)
-    hb.pieza("PinesIN", 6, 19.5, 12.7, 2.5, 8.5, C_NEGRO, d("PuenteH", "pines IN1 e IN2 (PWM del ESP32) y GND"), base=yb + 1.6)
-    hb.pieza("Bobina", 0, 0, 0, 0, 0, "#2a2a2a", d("PuenteH", "bobina de 47 µH del filtro LC: alisa el PWM"),
-             forma=cilindro(4.5, 5.5, (hx + 32, hb.top, z0 + 7 + 19), (0, 1, 0)))
-    hb.pieza("Condensador", 0, 0, 0, 0, 0, "#1d3f8f", d("PuenteH", "condensador de 470 µF del filtro LC"),
-             forma=cilindro(3.15, 11.0, (hx + 32, hb.top, z0 + 7 + 7), (0, 1, 0)))
-    A["PuenteH.VM"] = hb.p(8, 6.25, 2.5 + 1.6 + 10.6)
-    A["PuenteH.IN"] = hb.p(12, 20.75, 2.5 + 1.6 + 9.1)
-    A["PuenteH.OUT"] = hb.p(32, 19, 6.1)
+    if peltier:
+        hx = x0 + 147
+        hb = Placa(doc, yp, "PuenteH", "PuenteH", hx, z0 + 7, 37, 26, 5, C_BAQUELITA,
+                   d("PuenteH", "baquelita con el módulo DRV8874 y el filtro LC de la salida"))
+        yb = hb.top + 2.5
+        hb.pieza("Zocalos", 2, 2, 25, 20, 2.5, C_NEGRO, d("PuenteH", "tiras de pines que sujetan el módulo"))
+        hb.pieza("Modulo", 2, 2, 25, 20, 1.6, C_PCB_MORADA, d("PuenteH", "módulo DRV8874 (placa de Pololu): dos pares de transistores de 0,2 Ω que invierten la corriente (hasta 2,1 A continuos sin disipador)"), base=yb)
+        hb.pieza("Chip", 12, 12, 5, 4, 1.2, C_NEGRO, d("PuenteH", "chip DRV8874"), base=yb + 1.6)
+        hb.pieza("BornaPotencia", 3, 2.5, 10, 7.5, 10, C_BORNA, d("PuenteH", "borna de entrada: 12 V (VM) y GND"), base=yb + 1.6)
+        hb.pieza("BornaSalida", 15, 2.5, 10, 7.5, 10, C_BORNA, d("PuenteH", "borna de salida OUT1/OUT2 hacia el filtro"), base=yb + 1.6)
+        hb.pieza("PinesIN", 6, 19.5, 12.7, 2.5, 8.5, C_NEGRO, d("PuenteH", "pines IN1 e IN2 (PWM del ESP32) y GND"), base=yb + 1.6)
+        hb.pieza("Bobina", 0, 0, 0, 0, 0, "#2a2a2a", d("PuenteH", "bobina de 47 µH del filtro LC: alisa el PWM"),
+                 forma=cilindro(4.5, 5.5, (hx + 32, hb.top, z0 + 7 + 19), (0, 1, 0)))
+        hb.pieza("Condensador", 0, 0, 0, 0, 0, "#1d3f8f", d("PuenteH", "condensador de 470 µF del filtro LC"),
+                 forma=cilindro(3.15, 11.0, (hx + 32, hb.top, z0 + 7 + 7), (0, 1, 0)))
+        A["PuenteH.VM"] = hb.p(8, 6.25, 2.5 + 1.6 + 10.6)
+        A["PuenteH.IN"] = hb.p(12, 20.75, 2.5 + 1.6 + 9.1)
+        A["PuenteH.OUT"] = hb.p(32, 19, 6.1)
 
     # --- Placa del sensor: amplificador y conector en la cara trasera (la que no mira al prisma).
     o, u, zl, sgn, th = G["o"], G["u"], G["zl"], G["sgn"], G["th"]
@@ -339,13 +356,14 @@ def electronica(doc, P, L, G):
     A["Sensor"] = (pa.x, -4.0, pa.z)
 
     # --- Ventilador sobre el disipador.
-    xs, ld, hv = G["xp"] + G["lp"] / 2 - G["ld"] / 2, G["ld"], P.get("alto_ventilador", 7.0)
-    zv = G["e"] + G["ep"] + G["hd"]
-    marco = caja(xs, -ld / 2, zv, ld, ld, hv).cut(cilindro(ld / 2 - 1.2, hv, (xs + ld / 2, 0, zv), (0, 0, 1)))
-    solido(doc, "Ventilador_Marco", marco, "Ventilador", d("Peltier", "ventilador de %.0f mm a 5 V: siempre encendido; su aire caliente sale hacia arriba, lejos de la óptica" % ld), "#202226", material="")
-    solido(doc, "Ventilador_Rotor", cilindro(ld * 0.2, hv - 1, (xs + ld / 2, 0, zv + 0.5), (0, 0, 1)), "Ventilador",
-           d("Peltier", "rotor del ventilador"), "#3a3d42", material="")
-    A["Ventilador"] = (xs + ld + 0.7, -6.0, zv + hv / 2)
+    if peltier:
+        xs, ld, hv = G["xp"] + G["lp"] / 2 - G["ld"] / 2, G["ld"], P.get("alto_ventilador", 7.0)
+        zv = G["e"] + G["ep"] + G["hd"]
+        marco = caja(xs, -ld / 2, zv, ld, ld, hv).cut(cilindro(ld / 2 - 1.2, hv, (xs + ld / 2, 0, zv), (0, 0, 1)))
+        solido(doc, "Ventilador_Marco", marco, "Ventilador", d("Peltier", "ventilador de %.0f mm a 5 V: siempre encendido; su aire caliente sale hacia arriba, lejos de la óptica" % ld), "#202226", material="")
+        solido(doc, "Ventilador_Rotor", cilindro(ld * 0.2, hv - 1, (xs + ld / 2, 0, zv + 0.5), (0, 0, 1)), "Ventilador",
+               d("Peltier", "rotor del ventilador"), "#3a3d42", material="")
+        A["Ventilador"] = (xs + ld + 0.7, -6.0, zv + hv / 2)
 
     # --- Motor de vibración, pegado bajo el taco de la varilla.
     rc = G["rod"]
@@ -380,36 +398,40 @@ def electronica(doc, P, L, G):
         return [(xr, ylo(k), sz), (xr, sy + dy, sz), (sx, sy + dy, sz)]
 
     ntc_cola = [(44.0, ylo(7), G["e"] / 2), (44.0, 0.0, G["e"] / 2), (G["tip_x"] + P["longitud_sonda"] + 0.7, 0.0, G["e"] / 2)]
-    zpel = G["e"] + G["ep"] / 2
-    pel_cola = [(46.0, ylo(10), zpel), (46.0, -5.0, zpel), (G["xp"] + G["lp"] + 0.7, -5.0, zpel)]
-    ven = A["Ventilador"]
-    xven = max(48.0, ven[0] + 1.8)
-    ven_cola = [(xven, ylo(11), ven[2]), (xven, ven[1], ven[2]), ven]
+    if peltier:
+        zpel = G["e"] + G["ep"] / 2
+        pel_cola = [(46.0, ylo(10), zpel), (46.0, -5.0, zpel), (G["xp"] + G["lp"] + 0.7, -5.0, zpel)]
+        ven = A["Ventilador"]
+        xven = max(48.0, ven[0] + 1.8)
+        ven_cola = [(xven, ylo(11), ven[2]), (xven, ven[1], ven[2]), ven]
     las_cola = [(laser_fin[0], ylo(13), laser_fin[2]), laser_fin]
     mot = A["Vibracion"]
     mot_cola = [(mot[0] - 2.0, ylo(14), mot[2]), (mot[0] - 2.0, mot[1], mot[2]), mot]
     usb = A["ESP32.USB"]
 
+    # Recorrido de cada cable, por el campo «ruta» de la conexión en electronica.json (lambdas: solo se
+    # evalúan las de las conexiones que existen, porque sin Peltier faltan sus anclajes).
     rutas = {
-        1: franja(A["Entrada"], A["Regulador.in"], 0),
-        2: franja(A["Entrada"], A["PuenteH.VM"], 1),
-        3: franja(A["Regulador.out"], A["Conexiones.5V"], 2),
-        4: franja(A["Conexiones.GND"], A["ESP32.5V"], 3),
-        5: arriba(A["Conexiones.3V3"], 67.0 + 1.5 * (4 % 3), sensor(4, 1.4), 4),
-        6: arriba(A["ESP32.fM"], 67.0 + 1.5 * (5 % 3), sensor(5, 0.0), 5),
-        7: arriba(A["ESP32.OS"], 67.0 + 1.5 * (6 % 3), sensor(6, -1.4), 6),
-        8: arriba(A["Conexiones.NTC"], 44.0, ntc_cola, 7),
-        9: franja(A["Conexiones.NTC"], A["ESP32.NTC"], 8),
-        10: franja(A["ESP32.PWM"], A["PuenteH.IN"], 9),
-        11: arriba(A["PuenteH.OUT"], 46.0, pel_cola, 10),
-        12: arriba(A["Conexiones.5V"], xven, ven_cola, 11),
-        13: franja(A["ESP32.LASER"], A["Conexiones.LASER"], 12),
-        14: arriba(A["Conexiones.LASER"], laser_fin[0], las_cola, 13),
-        15: arriba(A["Conexiones.MOTOR"], mot[0] - 2.0, mot_cola, 14),
-        16: [usb, (usb[0] - 3.5, usb[1], usb[2]), (usb[0] - 3.5, usb[1], z0 - 16.0)],
+        "entrada_regulador": lambda: franja(A["Entrada"], A["Regulador.in"], 0),
+        "entrada_puente": lambda: franja(A["Entrada"], A["PuenteH.VM"], 1),
+        "regulador_conexiones": lambda: franja(A["Regulador.out"], A["Conexiones.5V"], 2),
+        "conexiones_esp32": lambda: franja(A["Conexiones.GND"], A["ESP32.5V"], 3),
+        "conexiones_sensor": lambda: arriba(A["Conexiones.3V3"], 67.0 + 1.5 * (4 % 3), sensor(4, 1.4), 4),
+        "relojes_sensor": lambda: arriba(A["ESP32.fM"], 67.0 + 1.5 * (5 % 3), sensor(5, 0.0), 5),
+        "salida_sensor": lambda: arriba(A["ESP32.OS"], 67.0 + 1.5 * (6 % 3), sensor(6, -1.4), 6),
+        "ntc": lambda: arriba(A["Conexiones.NTC"], 44.0, ntc_cola, 7),
+        "ntc_esp32": lambda: franja(A["Conexiones.NTC"], A["ESP32.NTC"], 8),
+        "pwm_puente": lambda: franja(A["ESP32.PWM"], A["PuenteH.IN"], 9),
+        "peltier": lambda: arriba(A["PuenteH.OUT"], 46.0, pel_cola, 10),
+        "ventilador": lambda: arriba(A["Conexiones.5V"], xven, ven_cola, 11),
+        "esp32_conexiones": lambda: franja(A["ESP32.LASER"], A["Conexiones.LASER"], 12),
+        "laser": lambda: arriba(A["Conexiones.LASER"], laser_fin[0], las_cola, 13),
+        "motor": lambda: arriba(A["Conexiones.MOTOR"], mot[0] - 2.0, mot_cola, 14),
+        "usb": lambda: [usb, (usb[0] - 3.5, usb[1], usb[2]), (usb[0] - 3.5, usb[1], z0 - 16.0)],
+        "bme": lambda: franja(A["BME"], A["ESP32.I2C"], 15),
     }
     for i, cx_ in enumerate(E["conexiones"], start=1):
-        pts = rutas[i]
+        pts = rutas[cx_["ruta"]]()
         r = 0.9 if cx_["tipo"] in ("potencia", "datos") else 0.6
         de = comp.get(cx_["de"], {}).get("nombre", cx_["de"])
         a_ = comp.get(cx_["a"], {}).get("nombre", "el ordenador" if cx_["a"] == "PC" else cx_["a"])
@@ -420,6 +442,8 @@ def electronica(doc, P, L, G):
     # --- Deflector: chapa de aluminio horizontal entre la franja de electrónica y la óptica. La electrónica
     # disipa ~1,3 W y su aire caliente sube; el deflector lo desvía hacia delante y a los lados para que no
     # bañe la placa ni el prisma. Los cables lo atraviesan por agujeros a su medida.
+    if not peltier:
+        return  # sin Peltier la electrónica disipa ~1 W y no hay deflector (no está en los costes)
     placas = ("Regulador5V", "PlacaConexiones", "ESP32", "PuenteH", "Entrada12V")
     zt = max(ob.Shape.BoundBox.ZMax for ob in doc.Objects if getattr(ob, "OrtmkGrupo", "") in placas and ob.OrtmkRol != "cable")
     zo = min(ob.Shape.BoundBox.ZMin for ob in doc.Objects
@@ -435,7 +459,8 @@ def electronica(doc, P, L, G):
     print("deflector: placas hasta z = %.1f, óptica desde z = %.1f, deflector en z = %.1f" % (zt, zo, zd), flush=True)
 
 def build(P):
-    doc = App.newDocument("M2_intermedio")
+    doc = App.newDocument(P.get("documento", "M2_intermedio"))
+    peltier = P.get("con_peltier", True)
     sheet = doc.addObject("Spreadsheet::Sheet", "Parametros")
     sheet.set("A1", "Parámetro")
     sheet.set("B1", "Valor")
@@ -490,8 +515,9 @@ def build(P):
     plate = doc.addObject("Part::Cut", "Placa")
     plate.Base, plate.Tool = cut1, hole
     tag(plate, "base", P["material_placa"],
-        "Placa de aluminio de %.0f×%.0f×%.0f mm con el pocillo pasante Ø%.0f, el taladro lateral Ø%.1f de la NTC y la Peltier encima"
-        % (P["ancho_placa"], P["prof_placa"], e, P["diametro_pozo"], P["diametro_sonda"] + 0.2))
+        "Placa de aluminio de %.0f×%.0f×%.0f mm con el pocillo pasante Ø%.0f y el taladro lateral Ø%.1f de la NTC%s"
+        % (P["ancho_placa"], P["prof_placa"], e, P["diametro_pozo"], P["diametro_sonda"] + 0.2,
+           " y la Peltier encima" if peltier else ": sin Peltier, su masa amortigua los cambios de temperatura"))
 
     smp = doc.addObject("Part::Cylinder", "Muestra")
     smp.setExpression("Radius", S + "diametro_pozo / 2")
@@ -513,26 +539,27 @@ def build(P):
     prop(probe, "App::PropertyFloat", "OrtmkTau_s", P["termometro_tau_s"])
 
     # Peltier sobre la placa y disipador con ventilador encima.
-    lp, ep, xp = P["lado_peltier"], P["espesor_peltier"], P["x_peltier"]
-    pel = box(doc, "Peltier", xp, -lp / 2, e, lp, lp, ep)
-    tag(pel, "peltier", "peltier_modulo",
-        "Módulo Peltier de %.0f×%.0f×%.1f mm (p. ej. TEC1-03104) con pasta térmica: bombea calor entre la placa y el disipador" % (lp, lp, ep))
-    prop(pel, "App::PropertyString", "OrtmkActuador", "peltier")
-    prop(pel, "App::PropertyFloat", "OrtmkConsigna_C", P["consigna_C"])
-    prop(pel, "App::PropertyFloat", "OrtmkPmax_W", P["peltier_p_max_W"])
-    prop(pel, "App::PropertyFloat", "OrtmkPmin_W", P["peltier_p_min_W"])
-    prop(pel, "App::PropertyFloat", "OrtmkCOP", P["peltier_cop"])
-    for k, nm in (("tec_imax_A", "OrtmkTecImax_A"), ("tec_vmax_V", "OrtmkTecVmax_V"), ("tec_dtmax_K", "OrtmkTecDTmax_K"), ("tec_th_K", "OrtmkTecTh_K"),
-                  ("v_limite_V", "OrtmkVLimite_V"), ("r_driver_ohm", "OrtmkRDriver_ohm")):
-        prop(pel, "App::PropertyFloat", nm, P[k])
-    prop(pel, "App::PropertyFloat", "OrtmkKp_W_K", P["pid_kp_W_K"])
-    prop(pel, "App::PropertyFloat", "OrtmkKi_W_Ks", P["pid_ki_W_Ks"])
-    prop(pel, "App::PropertyFloat", "OrtmkKd_Ws_K", P["pid_kd_Ws_K"])
-    prop(pel, "App::PropertyFloat", "OrtmkDesfasePrisma_C", P["desfase_prisma_C"])
-    ld, hd = P["lado_disipador"], P["alto_disipador"]
-    sink = box(doc, "Disipador", xp + lp / 2 - ld / 2, -ld / 2, e + ep, ld, ld, hd)
-    tag(sink, "disipador", "aluminio",
-        "Disipador de aletas de %.0f×%.0f×%.0f mm con ventilador (unos %.0f K/W): saca el calor de la cara caliente de la Peltier. Con uno de 25 mm (6 K/W) se calentaba hasta 55 °C y la Peltier no podía con la placa" % (ld, ld, hd, P["rth_disipador_K_W"]))
+    lp, ep, xp = P.get("lado_peltier", 0.0), P.get("espesor_peltier", 0.0), P.get("x_peltier", 0.0)
+    ld, hd = P.get("lado_disipador", 0.0), P.get("alto_disipador", 0.0)
+    if peltier:
+        pel = box(doc, "Peltier", xp, -lp / 2, e, lp, lp, ep)
+        tag(pel, "peltier", "peltier_modulo",
+            "Módulo Peltier de %.0f×%.0f×%.1f mm (p. ej. TEC1-03104) con pasta térmica: bombea calor entre la placa y el disipador" % (lp, lp, ep))
+        prop(pel, "App::PropertyString", "OrtmkActuador", "peltier")
+        prop(pel, "App::PropertyFloat", "OrtmkConsigna_C", P["consigna_C"])
+        prop(pel, "App::PropertyFloat", "OrtmkPmax_W", P["peltier_p_max_W"])
+        prop(pel, "App::PropertyFloat", "OrtmkPmin_W", P["peltier_p_min_W"])
+        prop(pel, "App::PropertyFloat", "OrtmkCOP", P["peltier_cop"])
+        for k, nm in (("tec_imax_A", "OrtmkTecImax_A"), ("tec_vmax_V", "OrtmkTecVmax_V"), ("tec_dtmax_K", "OrtmkTecDTmax_K"), ("tec_th_K", "OrtmkTecTh_K"),
+                      ("v_limite_V", "OrtmkVLimite_V"), ("r_driver_ohm", "OrtmkRDriver_ohm")):
+            prop(pel, "App::PropertyFloat", nm, P[k])
+        prop(pel, "App::PropertyFloat", "OrtmkKp_W_K", P["pid_kp_W_K"])
+        prop(pel, "App::PropertyFloat", "OrtmkKi_W_Ks", P["pid_ki_W_Ks"])
+        prop(pel, "App::PropertyFloat", "OrtmkKd_Ws_K", P["pid_kd_Ws_K"])
+        prop(pel, "App::PropertyFloat", "OrtmkDesfasePrisma_C", P["desfase_prisma_C"])
+        sink = box(doc, "Disipador", xp + lp / 2 - ld / 2, -ld / 2, e + ep, ld, ld, hd)
+        tag(sink, "disipador", "aluminio",
+            "Disipador de aletas de %.0f×%.0f×%.0f mm con ventilador (unos %.0f K/W): saca el calor de la cara caliente de la Peltier. Con uno de 25 mm (6 K/W) se calentaba hasta 55 °C y la Peltier no podía con la placa" % (ld, ld, hd, P["rth_disipador_K_W"]))
 
     # Varilla y láser (como en el M1).
     rod = doc.addObject("Part::Cylinder", "Varilla")
@@ -602,7 +629,7 @@ def build(P):
     # Panel de montaje y soportes.
     esp = P["espesor_panel"]
     pts = [L["aperture"], back, o, (o[0] + u[0] * L["sensor_len"], o[1] + u[1] * L["sensor_len"]),
-           (-P["ancho_placa"] / 2, 0), (P["ancho_placa"] / 2, e + ep + hd + P.get("alto_ventilador", 7.0))]
+           (-P["ancho_placa"] / 2, 0), (P["ancho_placa"] / 2, e + (ep + hd + P.get("alto_ventilador", 7.0) if peltier else 0.0))]
     x0 = math.floor(min(p[0] for p in pts) - 20)
     x1 = math.ceil(max(p[0] for p in pts) + 25)
     z0 = math.floor(min(p[1] for p in pts) - 70)  # deja sitio a la electrónica debajo
@@ -659,7 +686,7 @@ def build(P):
                 ob.ViewObject.ShapeColor = tuple(int(hx[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
                 ob.ViewObject.Transparency = int(round(100 * (1 - ob.OrtmkAlfa)))
     doc.recompute()
-    App.Console.PrintMessage("M2: sensor a %.1f mm del prisma, %.2f mm activos\n" % (L["sensor_dist"], L["sensor_len"]))
+    App.Console.PrintMessage(("M2" if peltier else "M2 sin Peltier") + ": sensor a %.1f mm del prisma, %.2f mm activos\n" % (L["sensor_dist"], L["sensor_len"]))
     return doc
 
 

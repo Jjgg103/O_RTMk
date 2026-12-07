@@ -24,8 +24,11 @@
             <Setter Property="FontSize" Value="12" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
+        <!-- Filas con color (Comparar): texto negro y algo más grueso. Con #1B1B1B y peso normal, el suavizado de los
+             trazos finos sobre el fondo claro lo dejaba gris, sobre todo con el tema oscuro. -->
         <Style Selector="Border.marcada TextBlock">
-            <Setter Property="Foreground" Value="#1B1B1B" />
+            <Setter Property="Foreground" Value="Black" />
+            <Setter Property="FontWeight" Value="Medium" />
         </Style>
         <Style Selector="Border.marco">
             <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
@@ -557,8 +560,8 @@
                             <TextBlock Classes="h" Text="Comparar con un refractómetro comercial" />
                             <ComboBox ItemsSource="{Binding ReferenciasComerciales}" SelectedItem="{Binding ReferenciaSel}" HorizontalAlignment="Stretch" />
                             <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,4">
-                                <Border Background="#C8E6C9" CornerRadius="3" Padding="8,2"><TextBlock Foreground="#1B1B1B" Text="ventaja del modelo" /></Border>
-                                <Border Background="#FFCDD2" CornerRadius="3" Padding="8,2"><TextBlock Foreground="#1B1B1B" Text="desventaja" /></Border>
+                                <Border Classes="marcada" Background="#C8E6C9" CornerRadius="3" Padding="8,2"><TextBlock Text="ventaja del modelo" /></Border>
+                                <Border Classes="marcada" Background="#FFCDD2" CornerRadius="3" Padding="8,2"><TextBlock Text="desventaja" /></Border>
                                 <Border BorderBrush="Gray" BorderThickness="1" CornerRadius="3" Padding="8,2"><TextBlock Text="igual" /></Border>
                             </StackPanel>
                             <TextBlock Text="{Binding ResumenComparacion}" TextWrapping="Wrap" FontSize="12" LineHeight="18" />

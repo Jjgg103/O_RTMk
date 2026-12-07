@@ -253,13 +253,13 @@ for p in cos["partidas"]:
     if p["grupo"] != grupo:
         grupo = p["grupo"]
         lines.append(r"\multicolumn{5}{l}{\textit{%s}}\\" % tex(grupo))
-    v = {"con_peltier": " (solo completa)", "sin_peltier": " (solo sin Peltier)"}.get(p.get("solo_variante", ""), "")
+    v = ""
     lines.append(r"%s%s & %s & %s & %s & %s \\" % (tex(p["pieza"]), v, tex(p["especificacion"]), p["cantidad"],
                                                      rango(p["cantidad"] * p["precio_min"], p["cantidad"] * p["precio_max"]),
                                                      rango_cop(p["cantidad"] * p["precio_min"], p["cantidad"] * p["precio_max"])))
-tot = {r["variante"]: r for r in comp["modelos"] if r["modelo"] == "M2_intermedio"}
+tot = {r["modelo"]: r for r in comp["modelos"]}
 lines.append(r"\midrule")
-for k, n in (("con_peltier", "Total, versión completa"), ("sin_peltier", "Total, sin Peltier")):
+for k, n in (("M2_intermedio", "Total"),):
     r = tot[k]
     lines.append(r"\textbf{%s} & & & \textbf{%d--%d} & \textbf{%s--%s} \\" % (n, r["coste_min"], r["coste_max"], cop(r["coste_min"]), cop(r["coste_max"])))
 with open(os.path.join(HERE, "tabla_partidas_m2.tex"), "w", encoding="utf-8") as f:

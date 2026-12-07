@@ -23,7 +23,34 @@ public static class Estilo
     public static Color Marco(Control c) => Oscuro(c) ? Color.FromRgb(80, 84, 92) : Color.FromRgb(210, 210, 218);
     public static Color Contorno(Control c) => Oscuro(c) ? Color.FromRgb(200, 205, 212) : Color.FromRgb(40, 40, 50);
     public static Color Aristas(Control c) => Oscuro(c) ? Color.FromArgb(150, 225, 230, 238) : Color.FromArgb(150, 25, 25, 35);
-    public static Color Haz(bool pantalla) => pantalla ? Color.FromRgb(255, 40, 30) : Color.FromRgb(255, 150, 40);
+    /// <summary>Color del haz: el de su longitud de onda (650 nm rojo, 589 nm ámbar). Los rayos que llegan a la
+    /// pantalla o al sensor van con el color pleno; los demás (los que entran en la muestra), más claros.</summary>
+    public static Color Haz(bool pantalla, double nm)
+    {
+        var c = Espectro(double.IsNaN(nm) || nm <= 0 ? 650 : nm);
+        return pantalla ? c : Mezcla(c, Colors.White, 0.4);
+    }
+
+    public static Color Haz(Abanico.Tramo t) => Haz(t.Pantalla, t.Nm);
+
+    /// <summary>Color aproximado de una longitud de onda visible (380–780 nm), con la intensidad reducida en los
+    /// extremos, donde el ojo es poco sensible. Algoritmo de Dan Bruton (gamma 0,8).</summary>
+    public static Color Espectro(double nm)
+    {
+        double r, g, b;
+        if (nm < 440) (r, g, b) = (-(nm - 440) / 60.0, 0, 1);
+        else if (nm < 490) (r, g, b) = (0, (nm - 440) / 50.0, 1);
+        else if (nm < 510) (r, g, b) = (0, 1, -(nm - 510) / 20.0);
+        else if (nm < 580) (r, g, b) = ((nm - 510) / 70.0, 1, 0);
+        else if (nm < 645) (r, g, b) = (1, -(nm - 645) / 65.0, 0);
+        else (r, g, b) = (1, 0, 0);
+        double f = nm < 420 ? 0.3 + 0.7 * (nm - 380) / 40.0 : nm > 700 ? 0.3 + 0.7 * (780 - nm) / 80.0 : 1.0;
+        byte C(double x) => (byte)Math.Round(255 * Math.Pow(Math.Clamp(x * Math.Clamp(f, 0.3, 1), 0, 1), 0.8));
+        return Color.FromRgb(C(r), C(g), C(b));
+    }
+
+    public static Color Mezcla(Color a, Color b, double t) => Color.FromRgb(
+        (byte)(a.R + t * (b.R - a.R)), (byte)(a.G + t * (b.G - a.G)), (byte)(a.B + t * (b.B - a.B)));
 
     public static Color ConAlfa(Color c, double a) => Color.FromArgb((byte)Math.Clamp(255 * a, 0, 255), c.R, c.G, c.B);
 }
@@ -34,7 +61,7 @@ public static class Estilo
 /// </summary>
 public static class Abanico
 {
-    public readonly record struct Tramo(Point A, Point B, Point C, Point D, double Opacidad, bool Pantalla);
+    public readonly record struct Tramo(Point A, Point B, Point C, Point D, double Opacidad, bool Pantalla, double Nm);
 
     public static List<Tramo> Tramos(ResultadoOptico o, double opacidadMax = 0.45)
     {
@@ -52,7 +79,7 @@ public static class Abanico
             bool pant = a.Estado == "pantalla";
             if (!pant) op *= 0.5;
             for (int k = 0; k + 1 < a.Puntos.Length; ++k)
-                r.Add(new Tramo(a.Puntos[k], a.Puntos[k + 1], b.Puntos[k + 1], b.Puntos[k], op, pant));
+                r.Add(new Tramo(a.Puntos[k], a.Puntos[k + 1], b.Puntos[k + 1], b.Puntos[k], op, pant, o.LongitudOnda));
         }
         return r;
     }

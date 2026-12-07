@@ -217,6 +217,12 @@ def build(G, P):
              forma=cilindro(1.1, 6.0, (dx + 14, dr.top + 1.1, bz0 + 12 + 8), (1, 0, 0)))
     for i, k in enumerate(("5V", "GND", "LEDp", "LEDn", "EN")):
         A["Driver." + k] = dr.p(4 + 5 * i, 20.25, 10.6)
+    if "BME" in comp:
+        # Módulo BME280 sobre una tira de 4 pines de 6 mm, encima de la resistencia del driver.
+        dr.pieza("BME280_Pines", 14.5, 1.5, 10.2, 2.5, 6.0, C_NEGRO, d("BME", "tira de 4 pines (VIN, GND, SCL, SDA) que levanta el módulo"))
+        dr.pieza("BME280_Modulo", 13, 1, 13, 10, 1.6, C_PCB_MORADA, d("BME", "módulo de 13 × 10 mm con el sensor de presión, temperatura y humedad"), base=dr.top + 6.0)
+        dr.pieza("BME280_Sensor", 18, 5, 2.5, 2.5, 0.9, C_METAL, d("BME", "sensor Bosch BME280"), base=dr.top + 7.6)
+        A["BME"] = dr.p(23.0, 2.75, 7.8)
 
     sx = bx0 + 74
     st = Placa(doc, yb, "STM32", sx, bz0 + 14, 53, 21, 5, "#1d2a3a", d("MCU", "placa «Black Pill» con el STM32F401, USB-C y dos filas de 20 pines"))
@@ -224,7 +230,7 @@ def build(G, P):
     st.pieza("USB", -1.5, 6.5, 6, 8, 3.2, C_METAL, d("MCU", "conector USB-C: alimentación y datos"))
     st.pieza("PinesArriba", 3, 18.5, 48, 2.5, 8.5, C_NEGRO, d("MCU", "fila superior de pines: relojes del sensor, OS, SPI"))
     st.pieza("PinesAbajo", 3, 0, 48, 2.5, 8.5, C_NEGRO, d("MCU", "fila inferior de pines: PWM del puente H, LED, 5V y GND"))
-    for k, uu in (("fM", 12), ("OS", 22), ("SPI", 32)):
+    for k, uu in (("fM", 12), ("OS", 22), ("SPI", 32), ("I2C", 42)):
         A["MCU." + k] = st.p(uu, 19.75, 9.1)
     for k, uu in (("5V", 6), ("PWM", 40), ("LED", 46)):
         A["MCU." + k] = st.p(uu, 1.25, 9.1)
@@ -297,6 +303,8 @@ def build(G, P):
         14: desde_franja(A["Driver.LEDp"], -37.0, ledc, 13),
         15: [usb, (usb[0] - 3.0, usb[1], usb[2]), (usb[0] - 3.0, usb[1], bz0 - 12.0)],
     }
+    if "BME" in A:
+        rutas[16] = franja(A["BME"], A["MCU.I2C"], 14)
     cables_sh = []
     for i, cx in enumerate(E["conexiones"], start=1):
         rr = 0.9 if cx["tipo"] in ("potencia", "datos") else 0.6

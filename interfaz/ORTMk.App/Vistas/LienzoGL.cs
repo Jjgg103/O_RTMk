@@ -451,7 +451,7 @@ internal sealed unsafe class LienzoGL : OpenGlControlBase
         if (o != null)
             foreach (var t in Abanico.Tramos(o, 0.5))
             {
-                var c = Estilo.Haz(t.Pantalla);
+                var c = Estilo.Haz(t);
                 foreach (var p in new[] { t.A, t.B, t.C, t.A, t.C, t.D }) V(p.X, 0, p.Y, c, t.Opacidad);
             }
         _verticesAbanico = lista.Count / 9 - n0;

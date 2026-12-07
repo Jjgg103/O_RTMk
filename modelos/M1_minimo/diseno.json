@@ -8080,6 +8080,74 @@
    ]
   }
  ],
+ "anclajes": [
+  {
+   "nombre": "Panel",
+   "rol": "panel",
+   "material": "madera_MDF",
+   "volumen_mm3": 255750.0,
+   "area_aire_mm2": 90050.0,
+   "espesor_mm": 6.0,
+   "contactos": [
+    {
+     "rol": "base",
+     "pieza": "Placa",
+     "area_mm2": 360.0,
+     "caja_xz": [
+      -30.0,
+      0.0,
+      30.0,
+      6.0
+     ],
+     "cara_y": true
+    }
+   ]
+  },
+  {
+   "nombre": "TacoPrisma",
+   "rol": "soporte",
+   "material": "madera_MDF",
+   "volumen_mm3": 360.0,
+   "area_aire_mm2": 258.0,
+   "espesor_mm": 7.5,
+   "contactos": [
+    {
+     "rol": "prisma",
+     "pieza": "Prisma",
+     "area_mm2": 48.0,
+     "caja_xz": [
+      -3.0,
+      -12.0,
+      3.0,
+      -4.0
+     ],
+     "cara_y": true
+    }
+   ]
+  },
+  {
+   "nombre": "TacoVarilla",
+   "rol": "soporte",
+   "material": "madera_MDF",
+   "volumen_mm3": 270.0,
+   "area_aire_mm2": 250.193793,
+   "espesor_mm": 7.5,
+   "contactos": [
+    {
+     "rol": "prisma",
+     "pieza": "Prisma",
+     "area_mm2": 1.806207,
+     "caja_xz": [
+      -11.907907,
+      -3.526912,
+      -10.463736,
+      -1.025536
+     ],
+     "cara_y": true
+    }
+   ]
+  }
+ ],
  "termometro": {
   "punta": [
    11.5,

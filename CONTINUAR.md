@@ -1,7 +1,7 @@
 # Cómo continuar en la siguiente sesión
 
-Estado al 2026-12-06, al final de la tercera sesión. Todo está en commits y subido a GitHub (el
-usuario pidió el push al terminar la sesión). Remoto: https://github.com/Jjgg103/O_RTMk (privado), rama `main` con seguimiento
+Estado al 2026-12-06, al final de la cuarta sesión. Lo de la cuarta sesión **no está en un commit**
+(el usuario no lo ha pedido todavía); lo anterior está en commits y subido a GitHub. Remoto: https://github.com/Jjgg103/O_RTMk (privado), rama `main` con seguimiento
 de `origin/main`.
 
 Hecho en la segunda sesión:
@@ -29,6 +29,30 @@ Hecho en la tercera sesión:
   arquitectura y coste frente a precisión. Figuras propias con `docs/articulo/figuras/generar_figuras_articulo.py`
   (~45 s); las demás las toma de `docs/figuras` y `modelos/*/docs/figuras` (`\graphicspath`).
 
+Hecho en la cuarta sesión (el usuario pidió «agrega el M2 sin Peltier y, antes de los pendientes,
+arregla los errores menores»):
+- **M2 sin Peltier** como modelo propio (`modelos/M2_sin_peltier/`): `cad/m2sp_cad.py` ejecuta el
+  script del M2 con `parametros_m2_sin_peltier.json` («con_peltier»: false) y su `electronica.json`
+  (11 cables, todo por USB); diseno.json, escenario térmico (la placa sigue a la sala; medida en 135 s),
+  costes (104–200 €, típico 152 €), montaje (16 pasos), plantillas y README. Sin PDF propio: el del M2
+  lo trata en la tabla de sensibilidad. Ya no hay «variantes» en `M2_intermedio/costes.json`.
+  Aparece en el selector de la interfaz, en Comparar y en la comparativa de costes.
+- `m2_cad.py`: las rutas de los cables se eligen por el campo «ruta» de `electronica.json`. Arregla un
+  fallo que ya estaba: el cable del BME280 no tenía ruta y el CAD del M2 no se podía reconstruir. El
+  M3 tenía el mismo fallo; ahora el BME280 va sobre la placa del driver del LED (cable 16 a PB8/PB9).
+- **Errores menores, todos resueltos:**
+  - Comparar: texto de las filas con color en negro (`Border.marcada TextBlock`, peso medio).
+  - Óptica: el abanico toma el color de la longitud de onda (`Estilo.Espectro`): ámbar en el M3,
+    rojo en el M1/M2.
+  - Térmico: las piezas fuera de la sección que la tocan (panel y tacos de DM, tapa, soportes) entran
+    como **anclajes**: nudo con masa, contacto y pérdida al aire (`Design::anchors`, «anclajes» en
+    diseno.json, `--sin-anclajes`). Cambian poco: el M3 a 38 °C sube a 22,2 °C (antes 21,4).
+  - Óptica del M3 desde el CAD: `guardar()` guarda la colocación nominal de cada pieza
+    (`OrtmkColocacionNominal`); el exportador (`optica_del_cad`) pasa lo que se haya movido la lente,
+    el sensor o el LED al instrumento y lo apunta en «optica_cad». Probado: sensor 0,5 mm en su fila →
+    borde −62,5 px; 1 mm fuera de foco → borde de 44 a 53 px. Vale también para el M3 ultra.
+- CAD del M2, del M3 y del ultra reconstruidos; figuras y PDF del M2, del M3 y del artículo regenerados.
+
 Decisiones del ultra que tomé yo (el usuario dijo «cualquiera está bien»; ver memoria
 `elegir-por-defecto-sin-preguntar`): Cmod A7-35T; Peltier 1,5 K bajo la consigna + láser para el
 ajuste fino (un láser solo calienta); MS5837 para la presión estática (los piezos solo ven
@@ -53,17 +77,17 @@ transitorios); IA = Claude Opus 5.5 por API desde el PC. **UFBR** es la herramie
 |---|---|---|---|---|
 | **M1 mínimo** | 24–44 € (89.000–166.000 COP) | 34 € | ±1,5 °Bx | Terminado: CAD, motor sobre el CAD, interfaz, montaje (12 pasos), plantillas, PDF |
 | **M2 completo** | 130–245 € (491.000–926.000 COP) | 188 € | ±0,10 °Bx | Terminado: CAD (75 piezas, electrónica con cables), motor (detector + PID + térmico con electrónica), montaje (19 pasos), plantillas, PDF (12 págs.) |
-| M2 sin Peltier | 102–195 € (386.000–737.000 COP) | 148 € | ±0,11 °Bx | variante en `costes.json` |
-| **M3 completo** | 342–964 € (1.293.000–3.644.000 COP) | 653 € | ±0,02 °Bx | Terminado: CAD (73 piezas), sensor e incertidumbre sobre la óptica de su CAD, térmico con electrónica, montaje (17 pasos), PDF (13 págs.) |
+| **M2 sin Peltier** | 104–200 € (393.000–756.000 COP) | 152 € | ±0,11 °Bx | CAD (51 sólidos, comparte el script del M2), térmico (medida en 135 s), montaje (16 pasos), plantillas, costes; sin PDF |
+| **M3 completo** | 342–964 € (1.293.000–3.644.000 COP) | 653 € | ±0,02 °Bx | Terminado: CAD (77 piezas), sensor e incertidumbre sobre la óptica de su CAD, térmico con electrónica, montaje (17 pasos), PDF (14 págs.) |
 | **M3 ultra** | 786–2.168 € (2.971.000–8.195.000 COP) | 1.477 € | ±0,008 °Bx | Hecho sin PDF: celda (`ortmk celda`), FPGA (GHDL + bitstream), adquisición con IA (probada en simulado), CAD (110 piezas), electrónica, montaje (14 pasos), costes |
 
-Comprando desde Colombia (`modelos/importacion_colombia.json`): M1 129.000–320.000, M2 590.000–1.188.000,
-M2 sin Peltier 461.000–1.001.000, M3 1.438.000–4.213.000 COP. Es un orden de magnitud: precio sin IVA
+Comprando desde Colombia (`modelos/importacion_colombia.json`): M1 129.000–320.000, M2 602.000–1.226.000,
+M2 sin Peltier 480.000–1.058.000, M3 1.450.000–4.251.000 COP. Es un orden de magnitud: precio sin IVA
 europeo + 15–40 USD de envío por pedido + IVA 19 % (> 50 USD, Decreto 1474 de 2025) + arancel 0–10 %
 (> 200 USD, supuesto). Lo local (ferretería, tienda de electrónica, mecanizado), al precio convertido.
 
-Los tres modelos tienen pestañas en la interfaz (selector «Modelo» arriba a la izquierda):
-- M1 y M2: Diseño CAD, Montaje, Óptica, Térmico, Medida (+ Electrónica, Sensor y Costes en el M2).
+Todos los modelos tienen pestañas en la interfaz (selector «Modelo» arriba a la izquierda):
+- M1, M2 y M2 sin Peltier: Diseño CAD, Montaje, Óptica, Térmico, Medida (+ Electrónica, Sensor y Costes en el M2).
 - M3: Diseño CAD, Montaje, Electrónica, Sensor (con selector del método del borde), Óptica (`ortmk optica`
   con un diseño de instrumento: rayos LED → prisma → lente → sensor, potencia por Fresnel, irradiancia y
   cociente por píxel), Térmico, Comparar y Costes. Medida (regla) es solo del M1.
@@ -71,10 +95,11 @@ Los tres modelos tienen pestañas en la interfaz (selector «Modelo» arriba a l
   refractómetro manual óptico con ATC, uno digital de bolsillo o uno de Abbe. Verde = ventaja, rojo =
   desventaja, sin color = igual (tolerancias por criterio en el JSON; `Modelos/Comparacion.cs`). Los
   valores comerciales son típicos de catálogo y los precios, aproximados. Tiempos por medida de los
-  modelos: `ortmk termico … --json` → medida.t_error_brix_menor_0_1_s (M1 99 s, M2 70 s, M3 27 s).
+  modelos: `ortmk termico … --json` → medida.t_error_brix_menor_0_1_s (M1 99 s, M2 70 s, M2 sin
+  Peltier 135 s, M3 27 s; con sacarosa:12 del escenario, M2 75 s y M3 28,5 s).
   Los valores de los modelos están escritos a mano en el JSON: si cambian costes, U, rango o tiempos,
   hay que actualizarlos allí. Frente al manual estándar: M1 3 verdes / 7 rojas / 4 iguales; M3 8 / 4 / 2.
-  El M2 se compara con su versión completa (con Peltier); la variante sin Peltier solo aparece en el texto.
+  El M2 sin Peltier tiene su propia entrada.
 
 Panel publicado con la comparativa de costes (privado, del usuario):
 https://claude.ai/artifact/U2VHMpMW5uh3mdmaT2p8NA (slug `dadbeac1-f9f2-4ee3-b346-bfe8c10dcdaf`).
@@ -82,7 +107,8 @@ Se alimenta de `modelos/comparativa/*.csv`. Si cambian los costes: `python3 mode
 --md --csv`, subir los CSV con `upload_asset` y apuntar `datasets/<nombre>.source.url` al nuevo blob
 con `db_write` (merge). Versiones actuales: modelos v5, partidas v4, sensibilidad_m2 v2. **Pendiente:**
 `modelos.csv` tiene ahora las columnas `colombia_*_cop` y `pedidos_importados`; el panel no las muestra
-hasta que se suba el CSV nuevo y se añada la columna al panel.
+hasta que se suba el CSV nuevo y se añada la columna al panel. Además, `modelos.csv` tiene ahora una
+fila más (M2 sin Peltier) y ya no tiene la variante dentro del M2.
 
 ## Resultados clave
 
@@ -92,10 +118,10 @@ hasta que se suba el CSV nuevo y se añada la columna al panel.
 |---|---|---|
 | Peltier | 20 mm, DRV8874, disipador 40 mm (2 K/W) | 30 mm / 71 pares (5 A, 8,6 V), DRV8874, disipador 40 mm |
 | Cara de medida − sensor | 0,77 °C | 0,04 °C |
-| Eficiencia Peltier | 3,1 | 7,7 |
-| Disipador | 33 °C | 30,5 °C |
-| Consumo total | 3,3 W (0,28 A a 12 V) | 1,8 W (0,15 A) |
-| Límite sin saturar | ~30 °C de ambiente | ~35 °C (a 38 °C sube a 21,4 °C) |
+| Eficiencia Peltier | 2,9 | 7,2 |
+| Disipador | 33,7 °C | 30,9 °C |
+| Consumo total | 3,5 W (0,29 A a 12 V) | 1,9 W (0,16 A) |
+| Límite sin saturar | ~30 °C de ambiente | ~35 °C (a 38 °C sube a 22,2 °C) |
 
 - El calentamiento del aire por la electrónica (`calentamiento_aire_K_W`: 0,5 con deflector, 1,5
   sin él, 3–4 en caja cerrada) es un **supuesto**, no cálculo. Está dicho en los PDF.
@@ -111,7 +137,8 @@ método modelo ±0,023 px, σ(n) = 1,8·10⁻⁶, sin sesgo, 20,000 ± 0,001 °B
 **M3, óptica** (`ortmk optica --diseno modelos/M3_completo/diseno.json`, sacarosa:20): borde en el píxel
 976 (7,8 mm del sensor), 7,9·10⁻⁵ de índice por píxel (≈ 0,057 °Bx), transición 10–90 % de 44 px, el
 sensor cubre θ = 46,1–60,3° (n = 1,285–1,551), el 20 % de la luz pasa a la muestra. El LED, la lente y el
-sensor se dibujan con la colocación de `computeLayout`, no con las piezas del CAD.
+sensor se dibujan con la colocación de `computeLayout` sobre el instrumento exportado, que ya recoge lo que
+se haya movido en el CAD.
 
 **M3:** n = 1,30–1,54 (píxeles 182–3465). Incertidumbre repartida: calibración, ruido, termómetro,
 gradiente y filtro aportan 5–7·10⁻⁶ cada uno (u = 1,36·10⁻⁵). El método de borde «modelo» es el
@@ -124,10 +151,11 @@ es la del agua); el M3 mide a 20 °C y no lo tiene.
 ## Estructura
 
 ```
-engine/                        Motor C++20 (CMake presets). 39 pruebas en tests/test_main.cpp
+engine/                        Motor C++20 (CMake presets). 40 pruebas en tests/test_main.cpp
   include/ortmk/Design.hpp       diseno.json → estructuras (DetectorSpec, ControlSpec con datos tec_*)
   include/ortmk/LaserOptics.hpp  abanico láser, regla, detector Monte Carlo (M1, M2)
-  include/ortmk/Thermal.hpp      térmico 2D: PID, Peltier física, disipador, electrónica, mejillas, puentes 3D
+  include/ortmk/Thermal.hpp      térmico 2D: PID, Peltier física, disipador, electrónica, mejillas, puentes 3D,
+                                 anclajes (piezas fuera de la sección que la tocan)
   include/ortmk/InstrumentBudget.hpp  presupuesto de incertidumbre del M3 y simulateInstrumentDetector (sensor)
   include/ortmk/Sample.hpp       catálogo de muestras (tablas + propiedades térmicas)
   apps/ortmk_cli.cpp             CLI `ortmk` (ver `ortmk ayuda`). Con un diseño de instrumento (M3),
@@ -138,10 +166,13 @@ modelos/
   importacion_colombia.json      supuestos del coste comprando desde Colombia
   comparacion_refractometros.json  pestaña Comparar: criterios, refractómetros comerciales y valores de cada modelo
   comparativa_costes.py          costes.json → comparativa_costes.{json,md}, comparativa/*.csv
-  comun/                         exportar_diseno.py, cad_comun.py (placas, cables, choques), figuras3d.py
+  comun/                         exportar_diseno.py (anclajes, óptica movida en el CAD), cad_comun.py (placas,
+                                 cables, choques, colocación nominal), figuras3d.py
   M1_minimo/                     cad/, diseno.json, montaje.json, fabricacion/, docs/m1_minimo.pdf
   M2_intermedio/                 cad/m2_cad.py, diseno.json, electronica.json, escenario_m2.json, costes.json,
                                  montaje.json, fabricacion/plantillas_m2.pdf, docs/m2_intermedio.pdf
+  M2_sin_peltier/                cad/m2sp_cad.py (llama al de M2), parametros, diseno.json, electronica.json,
+                                 escenario_m2_sin_peltier.json, costes.json, montaje.json, fabricacion/
   M3_completo/                   cad/m3_cad.py (+ geometria_m3.json del motor), diseno.json, electronica.json,
                                  escenario_m3.json, costes.json, montaje.json, docs/m3_completo.pdf
   M3_ultra/                      instrumento.json, celda.json, cad/ultra_cad.py, diseno.json, fpga/ (VHDL,
@@ -176,7 +207,8 @@ python3 modelos/comparativa_costes.py --md --csv
 python3 modelos/M2_intermedio/docs/figuras/generar_figuras_m2.py      # luego pdflatex ×2 en docs/
 python3 modelos/M3_completo/docs/figuras/generar_figuras_m3.py        # ~1 min; luego pdflatex ×2
 python3 docs/articulo/figuras/generar_figuras_articulo.py             # ~45 s; luego pdflatex ×2 en docs/articulo/
-python3 modelos/M2_intermedio/fabricacion/generar_plantillas_m2.py
+python3 modelos/M2_intermedio/fabricacion/generar_plantillas_m2.py [modelos/M2_sin_peltier]
+DISPLAY=:77 freecad modelos/M2_sin_peltier/cad/m2sp_cad.py              # luego exportar con su FCStd
 
 # M3 ultra
 $B celda --celda modelos/M3_ultra/celda.json                            # ~45 s
@@ -211,12 +243,10 @@ DISPLAY=:0 interfaz/ORTMk.App/bin/Release/net8.0/ORTMk          # en la pantalla
   Se podría añadir también la comparación con los refractómetros comerciales.
 - **Comparar:** precios de los comerciales con una fuente concreta (ahora son aproximados, sobre todo el
   manual genérico de 15–40 €); quizá precios en Colombia (Mercado Libre) para compararlos con la columna
-  de Colombia; comparar también el M2 sin Peltier; llevar la tabla a los PDF de cada modelo.
-- **Óptica del M3 en FreeCAD:** si se mueve la óptica en el CAD, el motor no lo ve (usa «instrumento»,
-  copiado de `geometria_m3.json`). Haría falta leerla de las piezas del CAD, como en el M1 y el M2.
-- **Interfaz, menores:** en Comparar, el texto de las filas con color sale gris y no negro (tema oscuro);
-  en la Óptica del M3 el abanico se pinta rojo (color del láser), aunque el LED es ámbar (589 nm).
-- **M1, menor:** el térmico no incluye el panel ni los tacos de DM.
+  de Colombia; llevar la tabla a los PDF de cada modelo.
+- **M2 sin Peltier:** si hiciera falta, un PDF propio (ahora lo trata el del M2).
+- **Óptica movida en el CAD:** el exportador avisa, pero no modela, una lente desplazada de lado o un
+  sensor inclinado; la interfaz no enseña todavía los avisos de «optica_cad».
 
 ## Trucos aprendidos
 
@@ -237,6 +267,10 @@ DISPLAY=:0 interfaz/ORTMk.App/bin/Release/net8.0/ORTMk          # en la pantalla
   buscar el PID de la copia en `:77` y matar solo ese. Siempre en un comando aparte (si no, mata la shell).
 - **FreeCAD con GUI:** el script debe terminar con `os._exit(0)`. Las figuras 3D se hacen con
   matplotlib desde `solidos3d` (`modelos/comun/figuras3d.py`), no con capturas de FreeCAD.
+- **Exportar a otro sitio:** la variable es `ORTMK_DISENO` (no `ORTMK_SALIDA`); sin ella escribe en
+  `<carpeta del CAD>/../diseno.json`.
+- **Un CAD con GUI que falla** deja FreeCAD abierto en :77 («Exception while processing file»): matar
+  ese proceso y mirar el error ejecutando el script con `freecadcmd`.
 - **CAD:** no mezclar «mm» con parámetros sin unidad en expresiones; los alias se leen con `.lstrip("'")`.
   Las piezas nuevas pueden chocar con cables o tubos: el script avisa «se solapan» y hay que recortar.
 - **Térmico:** el índice 2 de `thermalCatalog` debe seguir siendo el agua (añadir materiales al final).

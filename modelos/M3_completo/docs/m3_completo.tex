@@ -102,7 +102,7 @@ Calibración & agua y sacarosa & tres patrones, uno de ellos aceite de índice c
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.92\textwidth]{m3_3d_conjunto.pdf}
-\caption{El M3 en el CAD (\archivo{modelos/M3\_completo/cad/M3\_completo.FCStd}, 73 piezas sin
+\caption{El M3 en el CAD (\archivo{modelos/M3\_completo/cad/M3\_completo.FCStd}, 77 piezas sin
 interferencias). Arriba, la montura termostatada con el prisma, la Peltier y el disipador; a la
 izquierda, el tubo de la fuente; a la derecha, el tubo de la lente con el sensor; abajo, separada
 por el deflector, la electrónica.}
@@ -214,7 +214,9 @@ finitos, con lo mismo que el del M2:
     eficiencia baja cuando sube la diferencia entre caras;
   \item el disipador de 40~mm con ventilador, como una resistencia de 2~K/W hacia el aire;
   \item las pérdidas del puente H (DRV8874, 0,23~$\Omega$ con la bobina del filtro);
-  \item el calor de la electrónica, que calienta el aire alrededor de la óptica.
+  \item el calor de la electrónica, que calienta el aire alrededor de la óptica;
+  \item las piezas que tocan la montura fuera de la sección (el taco de aluminio hacia el bastidor y la
+    tapa del pocillo), como nudos con su masa, su contacto y su pérdida al aire («anclajes»).
 \end{itemize}
 
 \begin{table}[H]
@@ -240,7 +242,7 @@ cuánto se calienta el aire junto a la óptica por la electrónica.}
 \end{table}
 
 El M3 aguanta sin saturarse hasta unos 35~°C de ambiente; a 38~°C la Peltier llega a su límite y
-la montura sube a 21,4~°C (para un clima así habría que subir la consigna a 25~°C y corregir con el
+la montura sube a 22,2~°C (para un clima así habría que subir la consigna a 25~°C y corregir con el
 ATC). Aun en caja cerrada, el aire junto a la óptica solo sube unos 2~°C, porque la electrónica
 disipa medio vatio bajo la óptica: la diferencia entre cara de medida y Pt100 se queda en
 0,06~°C.

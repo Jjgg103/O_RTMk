@@ -334,8 +334,11 @@ $S=V_\mathrm{max}/T_h$ y la resistencia interna, y en cada paso
   Q_c=SIT_c-\tfrac12I^2R,\qquad Q_h=SIT_h+\tfrac12I^2R,\qquad P=Q_h-Q_c ,
 \end{equation}
 con el disipador modelado por su resistencia térmica. Con 28~°C de ambiente la Peltier mantiene los
-20~°C con un consumo de 3,3~W. Lo que limita ahora es la dispersión supuesta de la muestra (se mide a
+20~°C con un consumo de 3,5~W. Lo que limita ahora es la dispersión supuesta de la muestra (se mide a
 650~nm y el Brix se define a 589~nm), el ruido del borde y el gradiente entre la NTC y la cara de medida.
+Una variante sin Peltier (104--200~€, 	exttt{modelos/M2\_sin\_peltier}) deja la placa a la temperatura
+de la sala y confía en la NTC y la ATC: pierde poco ($\pm0{,}11\Bx$ frente a $\pm0{,}10\Bx$), pero hay
+que esperar a que la muestra se iguale con la placa (unos 2~min con una muestra de nevera).
 
 \subsection{M3: LED a 589~nm y montura termostatada}
 

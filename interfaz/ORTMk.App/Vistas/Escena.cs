@@ -248,7 +248,7 @@ public sealed class Escena : Control
         if (o != null)
         {
             foreach (var tr in Abanico.Tramos(o))
-                ctx.DrawGeometry(new SolidColorBrush(Estilo.ConAlfa(Estilo.Haz(tr.Pantalla), tr.Opacidad)), null, Poligono(new[] { tr.A, tr.B, tr.C, tr.D }));
+                ctx.DrawGeometry(new SolidColorBrush(Estilo.ConAlfa(Estilo.Haz(tr), tr.Opacidad)), null, Poligono(new[] { tr.A, tr.B, tr.C, tr.D }));
             if (o.ZonaX1 > o.ZonaX0)
                 ctx.DrawLine(new Pen(new SolidColorBrush(Color.FromRgb(255, 200, 0)), 3), A(new Point(o.ZonaX0, 0)), A(new Point(o.ZonaX1, 0)));
         }
@@ -291,7 +291,7 @@ public sealed class Escena : Control
         var e = o.LedEje;
         var t = new Point(-e.Y, e.X);
         var led = new[] { o.LedPos + t * 2.5, o.LedPos - t * 2.5, o.LedPos - t * 2.5 + e * 6, o.LedPos + t * 2.5 + e * 6 };
-        ctx.DrawGeometry(new SolidColorBrush(Color.FromRgb(255, 170, 0)), contorno, Poligono(led));
+        ctx.DrawGeometry(new SolidColorBrush(Estilo.Espectro(o.LongitudOnda > 0 ? o.LongitudOnda : 589.3)), contorno, Poligono(led));
         ctx.DrawText(Txt("LED 589 nm"), A(o.LedPos + e * 7) + new Point(4, -8));
         // Lente: segmento de su apertura, perpendicular al eje, con dos flechas (convergente).
         if (o.AperturaLente > 0)

@@ -167,7 +167,7 @@ public sealed partial class Vista3D
             else if (it.tipo == 1 && tramos != null)
             {
                 var t = tramos[it.idx];
-                ctx.DrawGeometry(Pincel(Estilo.ConAlfa(Estilo.Haz(t.Pantalla), t.Opacidad)).brush, null, Geo(it.pts));
+                ctx.DrawGeometry(Pincel(Estilo.ConAlfa(Estilo.Haz(t), t.Opacidad)).brush, null, Geo(it.pts));
             }
             else if (it.tipo == 2 && term != null)
             {

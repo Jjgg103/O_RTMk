@@ -101,6 +101,31 @@ Design Design::fromJson(const json::Value& v) {
         if (p.polygons.empty()) throw std::runtime_error("diseño: la pieza «" + p.name + "» no tiene sección en y = 0");
         d.parts.push_back(std::move(p));
     }
+    if (const auto* an = v.find("anclajes"))
+        for (const auto& aj : an->items()) {
+            DesignAnchor a;
+            a.name = aj.getString("nombre", "");
+            a.role = aj.getString("rol", "");
+            a.material = aj.getString("material", "");
+            a.volume_mm3 = aj.get("volumen_mm3", 0.0);
+            a.air_area_mm2 = aj.get("area_aire_mm2", 0.0);
+            a.thickness_mm = aj.get("espesor_mm", a.thickness_mm);
+            if (const auto* cs = aj.find("contactos"))
+                for (const auto& cj : cs->items()) {
+                    DesignAnchorContact c;
+                    c.role = cj.getString("rol", "");
+                    c.area_mm2 = cj.get("area_mm2", 0.0);
+                    if (const auto* bx = cj.find("caja_xz"); bx && bx->items().size() == 4) {
+                        c.x0 = bx->items()[0].asNumber();
+                        c.z0 = bx->items()[1].asNumber();
+                        c.x1 = bx->items()[2].asNumber();
+                        c.z1 = bx->items()[3].asNumber();
+                    }
+                    c.face_y = cj.getBool("cara_y", true);
+                    a.contacts.push_back(c);
+                }
+            if (!a.contacts.empty() && a.volume_mm3 > 0) d.anchors.push_back(std::move(a));
+        }
     if (const auto* l = v.find("laser")) {
         d.laser.origin = vec(l->at("origen"));
         d.laser.direction = unitVec(vec(l->at("direccion")));
@@ -199,6 +224,30 @@ json::Value Design::toJson() const {
         ps.push(pj);
     }
     v["piezas"] = ps;
+    if (!anchors.empty()) {
+        json::Value an = json::Value::array();
+        for (const auto& a : anchors) {
+            json::Value aj = json::Value::object();
+            aj["nombre"] = a.name;
+            aj["rol"] = a.role;
+            aj["material"] = a.material;
+            aj["volumen_mm3"] = a.volume_mm3;
+            aj["area_aire_mm2"] = a.air_area_mm2;
+            aj["espesor_mm"] = a.thickness_mm;
+            json::Value cs = json::Value::array();
+            for (const auto& c : a.contacts) {
+                json::Value cj = json::Value::object();
+                cj["rol"] = c.role;
+                cj["area_mm2"] = c.area_mm2;
+                cj["caja_xz"] = json::Value::array(std::vector<double>{c.x0, c.z0, c.x1, c.z1});
+                cj["cara_y"] = c.face_y;
+                cs.push(cj);
+            }
+            aj["contactos"] = cs;
+            an.push(aj);
+        }
+        v["anclajes"] = an;
+    }
     json::Value& l = v["laser"];
     l["origen"] = pt(laser.origin);
     l["direccion"] = pt(laser.direction);

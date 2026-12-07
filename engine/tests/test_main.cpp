@@ -569,6 +569,62 @@ TEST(termico_m1_muestra_fria_se_calienta) {
     CHECK(std::fabs(r.brix_est[L] - 12.0) < 0.1);
 }
 
+TEST(anclaje_de_dm_enfria_la_placa_y_cierra_el_balance) {
+    // Placa calentada con 0,1 W y pegada por su cara trasera (y) a un panel de DM: en estacionario, lo que
+    // sale por convección de la placa más lo que pasa al panel es la potencia, y el panel pierde al aire
+    // lo que recibe. Con el panel la placa queda más fría.
+    Design d;
+    d.parts.push_back(rect("base", "aluminio", -20, 0, 20, 4, 30));
+    DesignAnchor an;
+    an.name = "Panel";
+    an.role = "panel";
+    an.material = "madera_MDF";
+    an.volume_mm3 = 100.0 * 80.0 * 6.0;
+    an.air_area_mm2 = 2 * 100.0 * 80.0;
+    an.thickness_mm = 6;
+    DesignAnchorContact ct;
+    ct.role = "base";
+    ct.area_mm2 = 40.0 * 4.0;
+    ct.x0 = -20;
+    ct.z0 = 0;
+    ct.x1 = 20;
+    ct.z1 = 4;
+    an.contacts.push_back(ct);
+    d.anchors.push_back(an);
+    d.laser.origin = {-80, -40};
+    d.laser.direction = {1, 0};
+    d.screen.origin = {80, -40};
+    d.screen.direction = {0, 1};
+    ThermalScenario sc;
+    sc.radiation = false;
+    sc.evaporation = false;
+    sc.h_conv = 10;
+    sc.duration_s = 60000;
+    sc.dt_s = 20;
+    sc.dx_mm = 0.5;
+    sc.snapshots = 2;
+    HeatSource h;
+    h.type = "potencia";
+    h.role = "base";
+    h.value = 0.1;
+    sc.sources.push_back(h);
+    // Ida y vuelta del diseño con el anclaje.
+    const Design d2 = Design::fromJson(d.toJson());
+    CHECK(d2.anchors.size() == 1 && d2.anchors[0].contacts.size() == 1);
+    CHECK_ABS(d2.anchors[0].contacts[0].area_mm2, 160.0, 1e-9);
+    const ThermalResult r = simulateThermal(d2, sc);
+    const std::size_t L = r.t.size() - 1;
+    CHECK(r.anchors.size() == 1);
+    const auto& a = r.anchors[0];
+    CHECK(a.W_last > 0);
+    CHECK_ABS(a.W_last, a.G_air_W_K * (a.T_last - sc.T_ambient), 2e-4);
+    CHECK_ABS(r.part_conv_W[0][L] + a.W_last, 0.1, 1e-3);
+    CHECK(std::fabs(r.balance_J[L]) < 1e-3);
+    sc.anchors = false;
+    const ThermalResult r0 = simulateThermal(d2, sc);
+    CHECK(r.part_mean_T[0][L] < r0.part_mean_T[0][r0.t.size() - 1] - 0.05);
+}
+
 // ---- M2: sensor de línea, PID con Peltier, puentes 3D y mejillas -----------------------------------
 namespace {
 const std::string kM2 = std::string(ORTMK_SOURCE_DIR) + "/../modelos/M2_intermedio/diseno.json";

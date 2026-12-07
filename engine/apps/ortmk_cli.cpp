@@ -73,7 +73,7 @@ Modelos caseros definidos en el CAD (--diseno diseno.json, exportado de FreeCAD)
   termico        Simulación térmica transitoria.  [--escenario e.json] [--muestra S] [--aire-K-W k] [--sin-electronica]
                  [--T-amb 22] [--T-muestra 8] [--HR 0.5] [--duracion 600] [--paso 0.5]
                  [--malla 0.4] [--placa aluminio] [--pasta] [--tapa] [--termometro-en muestra]
-                 [--absorcion 0] [--sin-control] [--sin-mejillas] [--consigna 20] [--sin-instantaneas] [--salida r.json]
+                 [--absorcion 0] [--sin-control] [--sin-mejillas] [--sin-anclajes] [--consigna 20] [--sin-instantaneas] [--salida r.json]
   materiales     Catálogo de materiales térmicos (JSON).
   celda          Celda de cilindros concéntricos (M3 ultra).  --celda celda.json [--escenario e.json]
                  [--muestra S] [--T-amb 28] [--T-muestra 8] [--duracion 900] [--paso 0.25] [--sin-eventos]
@@ -973,6 +973,7 @@ int cmdThermal(const Args& a) {
     if (a.has("termometro-en")) sc.thermometer_location = a.str("termometro-en");
     if (a.has("sin-control")) sc.control = false;
     if (a.has("sin-mejillas")) sc.clamps.clear();
+    if (a.has("sin-anclajes")) sc.anchors = false;
     const ThermalResult r = simulateThermal(d, sc);
     const json::Value v = r.toJson(!a.has("sin-instantaneas"));
     if (a.has("salida")) writeText(a.str("salida"), json::dump(v, 0) + "\n");
@@ -988,6 +989,15 @@ int cmdThermal(const Args& a) {
         char line[200];
         std::snprintf(line, sizeof line, "  %-14s %-15s %8.2f  %7.3f   %8.3f      %+8.2f\n", r.parts[p].role.c_str(), r.parts[p].material.c_str(),
                       r.parts[p].mass_g, r.parts[p].heat_capacity_J_K, r.part_mean_T[p][L], r.part_stored_J[p][L]);
+        std::cout << line;
+    }
+    for (const auto& an : r.anchors) {
+        std::string toca;
+        for (const auto& t : an.touches) toca += (toca.empty() ? "" : ", ") + t;
+        char line[260];
+        std::snprintf(line, sizeof line, "  anclaje %-14s %-11s %8.2f  %7.3f   %8.3f      toca %s (G %.4f W/K; aire %.4f W/K): recibe %+.3f W\n",
+                      an.name.c_str(), an.material.c_str(), an.mass_g, an.heat_capacity_J_K, an.T_last, toca.c_str(), an.G_contact_W_K,
+                      an.G_air_W_K, an.W_last);
         std::cout << line;
     }
     std::cout << "  flujos al final:";

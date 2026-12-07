@@ -74,6 +74,10 @@ struct ThermalScenario {
     // pasante), en 3D el material rodea el hueco y las une. Se acoplan sus temperaturas medias con
     // G = k·h·(Y − g)/(π·g/2): h solape en z, Y extensión en y de la pieza, g hueco entre regiones.
     bool bridges_3d = true;
+    // Anclajes del diseño (panel, tacos, soportes que tocan piezas térmicas): nudos concentrados con su
+    // capacidad calorífica y su pérdida al aire. La resistencia de contacto sale de «resistencias_contacto»
+    // (p. ej. "base|panel"); por defecto, contacto seco (1e-3 m²K/W).
+    bool anchors = true;
     bool control = true;          // si el diseño tiene control (Peltier/resistencia), activar su PID
     double control_from_s = 0.0;  // el PID arranca en este instante
     // Calor de la electrónica: cada placa disipa lo que consume (W). Ese calor sube con el aire y calienta
@@ -135,6 +139,13 @@ struct ThermalResult {
     double driver_loss_mean_last_W = 0, sink_T_last_C = 0, sink_removed_last_W = 0;
     double electronics_W = 0, T_air_last_C = 0;
     double T_contact_spread_last = 0;                      // máx − mín de T contacto en el último 20 %
+    struct AnchorInfo {
+        std::string name, role, material;
+        double mass_g = 0, heat_capacity_J_K = 0, G_contact_W_K = 0, G_air_W_K = 0;
+        std::vector<std::string> touches;
+        double T0 = 0, T_last = 0, W_last = 0;            // W_last: calor que recibe de las piezas al final
+    };
+    std::vector<AnchorInfo> anchors;
     ThermalScenario scenario;
     json::Value toJson(bool include_snapshots = true) const;
 };

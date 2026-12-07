@@ -22,6 +22,7 @@ medida, nD20 compensado (ATC) y °Brix (ICUMSA).
 | `docs/`   | `articulo/articulo_ortmk.pdf` (artículo: fundamento teórico e instrumental de los cuatro modelos y arquitectura del programa), `modelo_fisico.pdf` (fundamentos y verificación), `guia_tecnica.pdf` (uso, formatos, CAD, arquitectura), `figuras/` | pdfLaTeX |
 | `modelos/M1_minimo/` | Modelo casero mínimo: CAD paramétrico, `diseno.json`, documentación | FreeCAD 1.1, pdfLaTeX |
 | `modelos/M2_intermedio/` | Modelo intermedio (sensor de línea + Peltier): CAD con la electrónica y los cables, `diseno.json`, `electronica.json`, montaje, plantillas, escenario térmico, PDF | FreeCAD 1.1, pdfLaTeX |
+| `modelos/M2_sin_peltier/` | El M2 sin control de temperatura (NTC calibrada y ATC, alimentado por USB): mismo CAD con sus parámetros, electrónica, montaje, plantillas, escenario térmico y costes | FreeCAD 1.1 |
 | `modelos/M3_completo/` | Instrumento de referencia: CAD (óptica de `ortmk geometria`, montura termostatada, electrónica), `electronica.json`, `montaje.json`, escenario térmico, costes, PDF | FreeCAD 1.1, pdfLaTeX |
 | `modelos/M3_ultra/` | M3 compacto y automatizado: celda de cilindros concéntricos (`celda.json`, `ortmk celda`), FPGA en protoboard (`fpga/`, se carga con UFBR), programa de adquisición con IA (`pc/`), CAD, electrónica, montaje y costes | FreeCAD 1.1, GHDL, UFBR (openXC7), Python 3 |
 | `modelos/comun/` | Exportador CAD → `diseno.json` y utilidades de CAD (`cad_comun.py`), comunes a los modelos | FreeCAD 1.1 |
@@ -33,7 +34,8 @@ medida, nD20 compensado (ATC) y °Brix (ICUMSA).
 | Modelo | Qué es | Estado |
 |---|---|---|
 | **M1 — mínimo** (24–44 €, ±1,5 °Bx) | Puntero láser 650 nm + varilla de vidrio (abanico) + prisma N-BK7 + muestra en un pocillo de una placa de aluminio + regla en una pantalla. Sin control de temperatura: termómetro de sonda ±1 °C y ATC | hecho |
-| **M2 — intermedio** (102–245 €, ±0,10 °Bx) | La óptica del M1 con un sensor de línea TCD1304 en lugar de la regla, NTC calibrada y, en la versión completa, Peltier + PID | hecho: CAD, motor, electrónica, montaje (19 pasos), plantillas, costes y PDF |
+| **M2 — intermedio** (130–245 €, ±0,10 °Bx) | La óptica del M1 con un sensor de línea TCD1304 en lugar de la regla, NTC calibrada y Peltier + PID | hecho: CAD, motor, electrónica, montaje (19 pasos), plantillas, costes y PDF |
+| **M2 — sin Peltier** (104–200 €, ±0,11 °Bx) | El M2 sin Peltier, disipador, ventilador ni fuente de 12 V: la placa sigue a la sala, la NTC la mide y la ATC corrige; todo por el USB del ordenador | hecho: CAD, motor, electrónica, montaje (16 pasos), plantillas y costes; sin PDF propio (el del M2 lo trata) |
 | **M3 — completo** (342–964 €, ±0,02 °Bx) | El diseño de referencia descrito arriba (TCD1304, LED 589 nm, N-SF11, montura termostatada con Pt100 y Peltier) | hecho: CAD, electrónica, motor (sensor, incertidumbre y térmico sobre la óptica de su CAD), montaje (17 pasos), costes y PDF |
 | **M3 ultra — compacto con FPGA** (786–2.168 €, ±0,008 °Bx) | Óptica del M3 reducida (prisma de 14 mm, filtro de 3 nm, ADC de 16 bits); muestra encerrada en una celda de cilindros concéntricos con nitrógeno en el hueco, Peltier sin ventilador y láser de 808 nm para el ajuste fino; presión de la muestra (MS5837) y transitorios (piezoeléctricos); FPGA Cmod A7 en protoboard cargada con UFBR; una IA (Claude) dirige la medida | hecho: celda en el motor, FPGA (simulada y con bitstream), programa de adquisición, CAD, electrónica, montaje (14 pasos) y costes; sin PDF |
 
@@ -44,8 +46,8 @@ Los modelos son, por ahora, un **estudio de coste**: cuánto cuesta fabricar cad
 | Modelo | Coste (€) | Típico (€) | Coste (COP) | Comprando desde Colombia (COP) | U(k=2) °Bx | Montaje (h) |
 |---|---|---|---|---|---|---|
 | M1 — mínimo | 24–44 | 34 | 89.000–166.000 | 129.000–320.000 | ±1,5 | 3–5 |
-| M2 completo (detector + Peltier) | 130–245 | 188 | 491.000–926.000 | 602.000–1.226.000 | ±0,10 | 10–20 |
-| M2 sin Peltier (detector + NTC calibrada) | 102–195 | 148 | 386.000–737.000 | 473.000–1.039.000 | ±0,11 | 10–20 |
+| M2 — intermedio (detector + Peltier) | 130–245 | 188 | 491.000–926.000 | 602.000–1.226.000 | ±0,10 | 10–20 |
+| M2 — sin Peltier (detector + NTC calibrada) | 104–200 | 152 | 393.000–756.000 | 480.000–1.058.000 | ±0,11 | 8–16 |
 | M3 — completo | 342–964 | 653 | 1.293.000–3.644.000 | 1.450.000–4.251.000 | ±0,02 | 20–40 |
 | M3 ultra — compacto con FPGA | 786–2.168 | 1.477 | 2.971.000–8.195.000 | 3.056.000–8.712.000 | ±0,008 | 30–60 |
 
@@ -80,7 +82,14 @@ contiene la plantilla de montaje 1:1, la regla de la pantalla y la plantilla de 
 (qué hace cada placa, dónde va, cuánto calor disipa, los cables), el control de temperatura con la
 Peltier, la incertidumbre y el montaje. El modelo térmico incluye el calor de la electrónica, el
 disipador y la Peltier con las ecuaciones del módulo: el M2 mantiene 20 °C hasta unos 30 °C de
-ambiente y el M3 hasta unos 35 °C.
+ambiente y el M3 hasta unos 35 °C. Las piezas que tocan la sección térmica sin estar en ella (panel
+y tacos de DM, cuñas, tapa) entran como «anclajes»: un nudo con su masa, su contacto y su pérdida al
+aire (`--sin-anclajes` los quita). El M2 sin Peltier (`modelos/M2_sin_peltier/`) se simula igual con
+`escenario_m2_sin_peltier.json`: la placa sigue a la sala y la medida espera a que se iguale.
+
+En el M3 y el M3 ultra la óptica del motor sale del CAD: si en FreeCAD se mueve la lente, el sensor o
+el LED, el exportador lo pasa al instrumento (píxel del eje, desenfoque, eje de la lente, ángulo del
+LED) y la simulación del sensor lo ve.
 
 ```bash
 B=engine/cmake-build-release/ortmk
@@ -97,7 +106,7 @@ $B muestras                                                  # catálogo de mues
 la FPGA (`ufbr build … --board digilent-cmod-a7-35-dip`, con `UFBR_DATA=modelos/M3_ultra/fpga/placa`) y el
 programa de adquisición con IA (`python3 modelos/M3_ultra/pc/adquisicion_ia.py --simulado sacarosa:20 --sin-ia`).
 
-**Interfaz:** selector de modelo (M1, M2, M3, M3 ultra); la muestra se elige en un desplegable con el catálogo
+**Interfaz:** selector de modelo (M1, M2, M2 sin Peltier, M3, M3 ultra); la muestra se elige en un desplegable con el catálogo
 del motor (`ortmk muestras`: agua, sacarosa, glucosa, sal, agua de mar, etanol, glicerina, miel, aceites, aire o un
 índice dado), con la concentración en una casilla aparte; pestaña Celda para el M3 ultra; pestaña Comparar, que enfrenta cada modelo a un
 refractómetro comercial (manual óptico, digital de bolsillo o Abbe) y marca en verde las ventajas, en

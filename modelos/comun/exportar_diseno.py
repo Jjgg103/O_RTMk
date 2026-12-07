@@ -14,6 +14,8 @@
 # la sonda. Cada objeto se identifica por su propiedad OrtmkRol (prisma, muestra, base, termometro,
 # laser, varilla, pantalla o detector, peltier, disipador, electronica, soporte, panel) y su material por OrtmkMaterial. Para la vista 3D de la
 # interfaz y la plantilla de montaje se exporta además la malla, las aristas, la silueta y el color.
+# Las piezas que no están en la sección pero tocan una pieza térmica (panel, tacos, soportes) se exportan
+# como «anclajes»: el motor las trata como nudos con su masa, su pérdida al aire y el área de cada contacto.
 
 import json
 import math
@@ -31,6 +33,9 @@ DST = os.environ.get("ORTMK_DISENO")  # por defecto: <carpeta del modelo>/diseno
 
 # Piezas que entran en el modelo térmico (sección por y = 0).
 BODIES = ("prisma", "muestra", "base", "termometro", "peltier", "disipador")
+# Piezas que nunca son anclajes térmicos: las de la sección, las que no tienen masa térmica relevante o
+# las que el motor ya trata de otra forma (mejillas).
+NO_ANCLAJE = BODIES + ("cable", "electronica", "laser", "detector", "varilla", "pantalla", "mejilla", "led", "lente", "filtro")
 
 
 def r6(x):
@@ -92,12 +97,180 @@ def malla(o):
     }
 
 
+def anclaje(o, cuerpos):
+    """Pieza fuera de la sección que toca piezas térmicas (panel, tacos, soportes): área y huella xz de cada
+    contacto, superficie al aire y espesor normal al contacto. None si no toca ninguna."""
+    sh = o.Shape
+    contactos, total = [], 0.0
+    espesor = None
+    for b in cuerpos:
+        if sh.distToShape(b.Shape)[0] > 1e-3:
+            continue
+        area, caja, cara_y = 0.0, None, True
+        for fa in sh.Faces:
+            if fa.distToShape(b.Shape)[0] > 1e-3:
+                continue
+            for fb in b.Shape.Faces:
+                if fa.distToShape(fb)[0] > 1e-3:
+                    continue
+                try:
+                    c = fa.common(fb)
+                except Exception:
+                    continue
+                if c.Area < 1e-3:
+                    continue
+                area += c.Area
+                bb = c.BoundBox
+                caja = bb if caja is None else caja.united(bb)
+                n = fa.normalAt(*fa.Surface.parameter(c.Faces[0].CenterOfMass)) if c.Faces else fa.normalAt(0, 0)
+                eje = max(range(3), key=lambda k: abs((n.x, n.y, n.z)[k]))
+                cara_y = cara_y and eje == 1
+                if espesor is None:
+                    espesor = (sh.BoundBox.XLength, sh.BoundBox.YLength, sh.BoundBox.ZLength)[eje]
+        if area > 1e-2:
+            total += area
+            contactos.append({"rol": b.OrtmkRol, "pieza": b.Label, "area_mm2": r6(area),
+                              "caja_xz": [r6(caja.XMin), r6(caja.ZMin), r6(caja.XMax), r6(caja.ZMax)], "cara_y": cara_y})
+    if not contactos:
+        return None
+    return {"nombre": o.Label, "rol": o.OrtmkRol, "material": o.OrtmkMaterial, "volumen_mm3": r6(sh.Volume),
+            "area_aire_mm2": r6(max(0.0, sh.Area - total)), "espesor_mm": r6(espesor or 1.0), "contactos": contactos}
+
+
 def area_poligono(p):
     return abs(sum(p[i - 1][0] * p[i][1] - p[i][0] * p[i - 1][1] for i in range(len(p)))) / 2
 
 
-def instrumento_del_cad(carpeta_cad):
-    """«instrumento»: la geometría del motor que usó el CAD."""
+SELLMEIER = {  # para el índice del prisma al pasar la posición del LED a ángulo de iluminación
+    "N-BK7": ((1.03961212, 0.231792344, 1.01046945), (0.00600069867, 0.0200179144, 103.560653)),
+    "N-SF11": ((1.73759695, 0.313747346, 1.89878101), (0.013188707, 0.0623068142, 155.23629)),
+}
+
+
+def optica_del_cad(doc, ins, g):
+    """Ajusta «instrumento» a la colocación real de la lente, el sensor y el LED en el CAD.
+
+    El CAD se construye con la geometría nominal (g, de cad/geometria_*.json) y cada pieza con la colocación
+    identidad; si en FreeCAD se mueve o se gira una pieza, su Placement lo dice. Aquí se aplica ese Placement a
+    los puntos y ejes nominales y se traduce a los parámetros del motor:
+      lente girada → «eje_deg»; lente movida a lo largo del eje → «distancia_mm»;
+      sensor movido en su línea → «pixel_eje» (píxel por el que pasa el eje de la lente);
+      sensor fuera del plano focal (o lente movida) → «desenfoque_px» (σ añadida = |Δ|·D/(4f) en píxeles);
+      LED movido → «fuente.distancia_mm» y «fuente.centro_angular_deg».
+    Lo que el motor no representa (lente desplazada de lado, sensor inclinado) se avisa y se apunta en
+    «optica_cad». Devuelve (instrumento ajustado, informe)."""
+    import copy
+    ins = copy.deepcopy(ins)
+    inf = {"cambios": [], "avisos": []}
+
+    def obj(*nombres):
+        for nombre in nombres:
+            o = doc.getObject(nombre) or next((o for o in doc.Objects if o.Label == nombre), None)
+            if o is not None:
+                return o
+        return None
+
+    def delta(o):
+        """Movimiento de la pieza desde que se construyó (identidad si no se ha movido o si el CAD es anterior
+        a la propiedad OrtmkColocacionNominal)."""
+        if o is None or not hasattr(o, "OrtmkColocacionNominal"):
+            if o is not None:
+                inf["avisos"].append("«%s» no guarda su colocación nominal (CAD antiguo): reconstruya el CAD" % o.Label)
+            return App.Placement()
+        return o.Placement.multiply(o.OrtmkColocacionNominal.inverse())
+
+    def mover(pl, p):
+        v = pl.multVec(App.Vector(p[0], 0, p[1]))
+        return (v.x, v.z)
+
+    def girar(pl, d):
+        v = pl.Rotation.multVec(App.Vector(d[0], 0, d[1]))
+        n = math.hypot(v.x, v.z)
+        return (v.x / n, v.z / n)
+
+    def dot(a, b):
+        return a[0] * b[0] + a[1] * b[1]
+
+    def cross(a, b):
+        return a[0] * b[1] - a[1] * b[0]
+
+    def poner(seccion, clave, valor, nominal, unidad):
+        if abs(valor - nominal) > 1e-6:
+            ins[seccion][clave] = valor
+            inf["cambios"].append("%s.%s: %.4g → %.4g %s" % (seccion, clave, nominal, valor, unidad))
+
+    b = math.radians(ins["prisma"]["beta_deg"])
+    nrm, tng = (math.sin(b), -math.cos(b)), (math.cos(b), math.sin(b))
+    lente, sensor, fuente = ins["lente"], ins["sensor"], ins["fuente"]
+    f, D = lente["focal_mm"], lente.get("apertura_mm", 12.7)
+    paso = sensor["paso_um"] * 1e-3
+
+    # Lente.
+    oL, oS, oE = obj("TuboLente_Lente", "Lente"), obj("Sensor"), obj("TuboFuente_LED", "TuboLED_LED")   # M3 / M3 ultra
+    Lc0, a0 = g["lente"]["centro"], g["lente"]["eje"]
+    E0 = (Lc0[0] - a0[0] * lente["distancia_mm"], Lc0[1] - a0[1] * lente["distancia_mm"])
+    dL, dS, dE = delta(oL), delta(oS), delta(oE)
+    Lc, a = mover(dL, Lc0), girar(dL, a0)
+    psi = math.atan2(dot(a, tng), dot(a, nrm))
+    poner("lente", "eje_deg", math.degrees(psi), lente.get("eje_deg", 0.0), "°")
+    rel = (Lc[0] - E0[0], Lc[1] - E0[1])
+    poner("lente", "distancia_mm", dot(rel, a), lente["distancia_mm"], "mm")
+    lateral = cross(rel, a)
+    if abs(lateral) > 0.05:
+        inf["avisos"].append("la lente está desplazada %.2f mm de lado respecto a su eje: el motor no lo modela" % lateral)
+
+    # Sensor: dónde corta el eje de la lente a la fila de píxeles y a qué distancia de la lente.
+    S0, u0 = g["sensor"]["centro"], g["sensor"]["direccion_pixeles"]
+    S, u = mover(dS, S0), girar(dS, u0)
+    den = cross(a, u)
+    if abs(den) < 1e-9:
+        inf["avisos"].append("el sensor está paralelo al eje de la lente: no se puede ajustar")
+    else:
+        w = (S[0] - Lc[0], S[1] - Lc[1])
+        s_ax = cross(w, u) / den      # distancia lente–sensor a lo largo del eje
+        p_ax = cross(w, a) / den      # posición del cruce en la fila, desde el centro del sensor (en −u)
+        u_mot = (nrm[0] * -math.sin(psi) + tng[0] * math.cos(psi), nrm[1] * -math.sin(psi) + tng[1] * math.cos(psi))
+        sg = 1.0 if dot(u, u_mot) >= 0 else -1.0
+        p0 = sensor.get("pixel_eje", 0.5 * (sensor["pixeles"] - 1))
+        poner("sensor", "pixel_eje", p0 + sg * p_ax / paso, p0, "px")
+        delta = s_ax - f
+        b0 = lente.get("desenfoque_px", 1.0)
+        poner("lente", "desenfoque_px", math.hypot(b0, abs(delta) * D / (4 * f) / paso), b0, "px")
+        if abs(delta) > 1e-3:
+            inf["desenfoque_mm"] = round(delta, 4)
+        incl = math.degrees(math.asin(max(-1.0, min(1.0, abs(cross(u, u_mot))))))
+        if incl > 0.5:
+            inf["avisos"].append("el sensor está inclinado %.1f° respecto al plano focal: el motor lo supone perpendicular al eje" % incl)
+
+    # LED: distancia y ángulo de la iluminación desde el punto de entrada nominal.
+    P0, e0 = g["led"]["posicion"], g["led"]["eje"]
+    Ent = (P0[0] - e0[0] * fuente["distancia_mm"], P0[1] - e0[1] * fuente["distancia_mm"])
+    P = mover(dE, P0)
+    v = (P[0] - Ent[0], P[1] - Ent[1])
+    dist = math.hypot(*v)
+    poner("fuente", "distancia_mm", dist, fuente["distancia_mm"], "mm")
+    vidrio = ins["prisma"].get("vidrio", "")
+    if vidrio in SELLMEIER and dist > 0:
+        B, C = SELLMEIER[vidrio]
+        l2 = (fuente.get("centro_nm", 589.3) * 1e-3) ** 2
+        npr = math.sqrt(1 + sum(bb * l2 / (l2 - cc) for bb, cc in zip(B, C)))
+        e = (v[0] / dist, v[1] / dist)
+        out = (-e[0], e[1])
+        psi_i = math.atan2(dot(out, tng), dot(out, nrm))
+        th = math.degrees(b + math.asin(math.sin(psi_i) / npr))
+        nominal = fuente.get("centro_angular_deg") or ins["prisma"]["beta_deg"]
+        poner("fuente", "centro_angular_deg", th, nominal, "°")
+    elif not dE.isIdentity():
+        inf["avisos"].append("vidrio «%s» sin Sellmeier en el exportador: no se ajusta el ángulo del LED" % vidrio)
+    for c in inf["cambios"]:
+        App.Console.PrintMessage("exportar: óptica del CAD — %s\n" % c)
+    for w_ in inf["avisos"]:
+        App.Console.PrintWarning("exportar: AVISO — %s\n" % w_)
+    return ins, inf
+
+
+def instrumento_del_cad(carpeta_cad, doc=None):
+    """«instrumento»: la geometría del motor que usó el CAD, ajustada a la colocación real de la óptica."""
     import glob
     rutas = [os.environ["ORTMK_GEOMETRIA"]] if os.environ.get("ORTMK_GEOMETRIA") else sorted(glob.glob(os.path.join(carpeta_cad, "geometria*.json")))
     for ruta in rutas:
@@ -105,7 +278,10 @@ def instrumento_del_cad(carpeta_cad):
             g = json.load(f)
         if "instrumento" in g:
             App.Console.PrintMessage("exportar: óptica del instrumento de %s\n" % os.path.basename(ruta))
-            return {"instrumento": g["instrumento"], "geometria_desde": os.path.basename(ruta)}
+            res = {"instrumento": g["instrumento"], "geometria_desde": os.path.basename(ruta)}
+            if doc is not None and all(k in g for k in ("lente", "sensor", "led")):
+                res["instrumento"], res["optica_cad"] = optica_del_cad(doc, g["instrumento"], g)
+            return res
     App.Console.PrintWarning("exportar: no hay geometria*.json con «instrumento» junto al CAD; el motor no podrá simular el sensor\n")
     return {}
 
@@ -115,12 +291,18 @@ def main():
     doc.recompute()
     out = {"modelo": doc.Name, "fuente_cad": os.path.basename(doc.FileName or SRC), "unidades": "mm", "piezas": [],
            "solidos3d": []}
+    cuerpos = [o for o in doc.Objects if getattr(o, "OrtmkRol", None) in BODIES]
+    out["anclajes"] = []
     for o in doc.Objects:
         rol = getattr(o, "OrtmkRol", None)
         if not rol:
             continue
         sh = o.Shape
         out["solidos3d"].append(malla(o))
+        if rol not in NO_ANCLAJE and getattr(o, "OrtmkMaterial", "") and sh.Volume > 0:
+            a = anclaje(o, cuerpos)
+            if a:
+                out["anclajes"].append(a)
         if rol in BODIES:
             polys = section(sh)
             if not polys:
@@ -210,8 +392,9 @@ def main():
     else:
         out["tipo"] = "instrumento"
         # La óptica del instrumento (prisma, LED, lente, sensor) sale del motor: es la misma geometría con la que
-        # se construyó el CAD (cad/geometria_*.json, o ORTMK_GEOMETRIA). Con ella el motor simula el sensor.
-        out.update(instrumento_del_cad(os.path.dirname(os.path.abspath(doc.FileName or SRC))))
+        # se construyó el CAD (cad/geometria_*.json, o ORTMK_GEOMETRIA), corregida con la colocación real de la
+        # lente, el sensor y el LED en el CAD (optica_del_cad). Con ella el motor simula el sensor.
+        out.update(instrumento_del_cad(os.path.dirname(os.path.abspath(doc.FileName or SRC)), doc))
     dst = DST or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(doc.FileName or SRC))), "diseno.json")
     with open(dst, "w", encoding="utf-8") as f:
         json.dump(out, f, indent=1, ensure_ascii=False)

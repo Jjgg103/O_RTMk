@@ -19,24 +19,21 @@ muestra en el pocillo de una placa de aluminio), con estos cambios:
 2. El ruido del detector, ±0,6 px.
 3. El gradiente entre la NTC y la cara de medida: 0,7 °C con 28 °C de ambiente.
 
-Sin la Peltier, midiendo a la temperatura ambiente con ATC, queda en ±0,11 °Bx.
+Sin la Peltier, midiendo a la temperatura ambiente con ATC, queda en ±0,11 °Bx. Esa versión es un
+modelo aparte: `../M2_sin_peltier` (mismo CAD con `"con_peltier": false`).
 
-**Coste** (`costes.json`, comparativa en `../comparativa_costes.md`):
-
-| Versión | Coste estimado |
-|---|---|
-| Completa (detector + Peltier) | 127–235 € (típico 181 €; 480.000–888.000 COP) |
-| Sin Peltier | 99–185 € (típico 142 €; 374.000–699.000 COP) |
+**Coste** (`costes.json`, comparativa en `../comparativa_costes.md`): 130–245 € (típico 188 €;
+491.000–926.000 COP). Sin Peltier: 104–200 € (típico 152 €).
 
 ## Archivos
 
 | Archivo | Qué es |
 |---|---|
 | `cad/parametros_m2.json` | cotas, sensor, Peltier y PID |
-| `cad/m2_cad.py` | construye `M2_intermedio.FCStd` y `.step` (18 piezas; comprueba que no se solapan) |
+| `cad/m2_cad.py` | construye `M2_intermedio.FCStd` y `.step` (comprueba que no se solapan); con `"con_peltier": false`, el del M2 sin Peltier |
 | `diseno.json` | lo que lee el motor (exportado con `../comun/exportar_diseno.py`) |
 | `escenario_m2.json` | escenario térmico: 28 °C de ambiente, muestra de nevera a 8 °C, mejillas, disipador |
-| `costes.json` | lista de materiales con precios mínimo y máximo, variantes y sensibilidad |
+| `costes.json` | lista de materiales con precios mínimo y máximo y sensibilidad |
 
 ```bash
 freecad modelos/M2_intermedio/cad/m2_cad.py                     # con colores (Xvfb vale); freecadcmd: sin colores
@@ -50,7 +47,7 @@ $B termico --diseno $D --escenario modelos/M2_intermedio/escenario_m2.json [--si
 Documento: `docs/m2_intermedio.pdf` (figuras con `docs/figuras/generar_figuras_m2.py`, que también
 escribe las tablas de materiales, electrónica y cables desde `costes.json` y `electronica.json`).
 
-- `electronica.json`: qué hace cada placa, dónde va, sus pines y los 16 cables. Lo leen el CAD
+- `electronica.json`: qué hace cada placa, dónde va, sus pines y los 17 cables. Lo leen el CAD
   (que construye las placas con sus piezas y los cables con su recorrido) y la interfaz (pestaña
   Electrónica: diagrama de bloques y 3D con la placa o el cable resaltados).
 - `montaje.json`: guía de montaje en 19 pasos (pestaña Montaje de la interfaz).

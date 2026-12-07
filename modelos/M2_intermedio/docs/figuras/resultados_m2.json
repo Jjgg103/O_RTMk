@@ -37,129 +37,129 @@
  },
  "termico": {
   "28 °C, diseño corregido": {
-   "T_contacto_final": 20.769,
+   "T_contacto_final": 20.803,
    "T_ntc_final": 20.01,
    "t_ok_s": 75,
-   "P_max_W": 3.78802982381,
-   "P_elec_max_W": 1.24624076924,
-   "P_media_final_W": -3.77028939081,
-   "oscilacion_C": 0.001
+   "P_max_W": 3.98413219474,
+   "P_elec_max_W": 1.39542794888,
+   "P_media_final_W": -3.96472625848,
+   "oscilacion_C": 0.000999999999998
   },
   "28 °C, diseño anterior": {
-   "T_contacto_final": 22.104,
-   "T_ntc_final": 21.82,
+   "T_contacto_final": 22.507,
+   "T_ntc_final": 22.29,
    "t_ok_s": 75,
    "P_max_W": 6,
-   "P_elec_max_W": 3.88695839891,
+   "P_elec_max_W": 3.87023658079,
    "P_media_final_W": -6,
-   "oscilacion_C": 0.759
+   "oscilacion_C": 0.908
   },
   "22 °C, diseño corregido": {
-   "T_contacto_final": 20.027,
+   "T_contacto_final": 20.038,
    "T_ntc_final": 20,
    "t_ok_s": 79.5,
-   "P_max_W": 1.3880463429,
-   "P_elec_max_W": 0.151924668801,
-   "P_media_final_W": -1.02016871778,
+   "P_max_W": 1.42066109991,
+   "P_elec_max_W": 0.15831188013,
+   "P_media_final_W": -1.06810676568,
    "oscilacion_C": 0.013
   }
  },
  "balance": [
   {
    "caso": "22 °C",
-   "T_cara": 20.027,
+   "T_cara": 20.038,
    "sat": 0,
-   "Q": 1.02016871778,
-   "ef": 13.5452228148,
-   "T_dis": 23.592,
-   "total": 1.87575021581,
-   "A": 0.156312517984,
-   "aire": 0.650631442261,
-   "drv": 0.0189387488193
+   "Q": 1.06810676568,
+   "ef": 12.9732386488,
+   "T_dis": 23.619,
+   "total": 1.88465260651,
+   "A": 0.157054383876,
+   "aire": 0.651560242526,
+   "drv": 0.0208252181534
   },
   {
    "caso": "28 °C",
-   "T_cara": 20.769,
+   "T_cara": 20.803,
    "sat": 0,
-   "Q": 3.77028939081,
-   "ef": 3.05913196216,
-   "T_dis": 33.397,
-   "total": 3.32919632963,
-   "A": 0.277433027469,
-   "aire": 0.793206635571,
-   "drv": 0.315191036395
+   "Q": 3.96472625848,
+   "ef": 2.87454953081,
+   "T_dis": 33.675,
+   "total": 3.51530039328,
+   "A": 0.29294169944,
+   "aire": 0.812085089829,
+   "drv": 0.35450865935
   },
   {
    "caso": "30 °C",
-   "T_cara": 21.043,
+   "T_cara": 21.089,
    "sat": 0,
-   "Q": 4.93703391092,
-   "ef": 2.11233944748,
-   "T_dis": 37.923,
-   "total": 4.71999399799,
-   "A": 0.393332833166,
-   "aire": 0.926499318531,
-   "drv": 0.60112930689
+   "Q": 5.22183598258,
+   "ef": 1.94879218534,
+   "T_dis": 38.491,
+   "total": 5.15396800524,
+   "A": 0.42949733377,
+   "aire": 0.969300592021,
+   "drv": 0.69278590248
   },
   {
    "caso": "32 °C",
-   "T_cara": 21.597,
+   "T_cara": 21.964,
    "sat": 1,
    "Q": 6,
-   "ef": 1.5576998249,
-   "T_dis": 43.135,
-   "total": 6.62545971373,
-   "A": 0.552121642811,
-   "aire": 1.11891541443,
-   "drv": 0.992126450296
+   "ef": 1.56803148506,
+   "T_dis": 42.956,
+   "total": 6.59596582838,
+   "A": 0.549663819032,
+   "aire": 1.12359258105,
+   "drv": 0.988012050402
   },
   {
    "caso": "32 °C, consigna 25 °C",
-   "T_cara": 25.609,
+   "T_cara": 25.637,
    "sat": 0,
-   "Q": 3.18471249025,
-   "ef": 3.94566739222,
-   "T_dis": 36.106,
-   "total": 2.79447154988,
-   "A": 0.232872629157,
-   "aire": 0.737143981384,
-   "drv": 0.205775128725
+   "Q": 3.34538415761,
+   "ef": 3.72745632334,
+   "T_dis": 36.315,
+   "total": 2.90895454524,
+   "A": 0.24241287877,
+   "aire": 0.748569710846,
+   "drv": 0.229898252463
   },
   {
    "caso": "28 °C, sin deflector",
-   "T_cara": 20.967,
+   "T_cara": 21.018,
    "sat": 0,
-   "Q": 4.71320292826,
-   "ef": 2.2598717117,
-   "T_dis": 37.053,
-   "total": 4.40330394535,
-   "A": 0.366941995446,
-   "aire": 2.68346113718,
-   "drv": 0.536057631617
+   "Q": 5.00398657405,
+   "ef": 2.07827023882,
+   "T_dis": 37.657,
+   "total": 4.81163767196,
+   "A": 0.400969805997,
+   "aire": 2.80252958342,
+   "drv": 0.622194915261
   },
   {
    "caso": "28 °C, caja cerrada",
-   "T_cara": 22.982,
+   "T_cara": 23.424,
    "sat": 1,
    "Q": 6,
-   "ef": 1.57979210442,
-   "T_dis": 45.456,
-   "total": 6.55258196245,
-   "A": 0.546048496871,
-   "aire": 7.82193998764,
-   "drv": 0.973113873357
+   "ef": 1.59217728228,
+   "T_dis": 45.218,
+   "total": 6.51862420399,
+   "A": 0.543218683666,
+   "aire": 7.82413094782,
+   "drv": 0.96869962792
   },
   {
    "caso": "28 °C, diseño anterior",
-   "T_cara": 22.104,
+   "T_cara": 22.507,
    "sat": 1,
    "Q": 6,
-   "ef": 1.54540723924,
-   "T_dis": 49.212,
-   "total": 8.42666911186,
-   "A": 0.702222425988,
-   "aire": 5.80403762981,
-   "drv": 2.76269732861
+   "ef": 1.55517597315,
+   "T_dis": 49.1,
+   "total": 8.38839364282,
+   "A": 0.699032803568,
+   "aire": 5.86351785685,
+   "drv": 2.74880934652
   }
  ],
  "incertidumbre_m2": {
@@ -340,9 +340,9 @@
   },
   {
    "modelo": "M2_intermedio",
-   "variante": "con_peltier",
-   "nombre": "M2 completo (detector + Peltier)",
-   "resumen": "Óptica del M1 con un sensor de línea TCD1304 en lugar de la pantalla, NTC calibrada y, en la versión completa, placa estabilizada con Peltier + PID.",
+   "variante": null,
+   "nombre": "M2 — intermedio",
+   "resumen": "Óptica del M1 con un sensor de línea TCD1304 en lugar de la pantalla, NTC calibrada y placa estabilizada a 20 °C con Peltier + PID. La versión sin Peltier es un modelo aparte (modelos/M2_sin_peltier).",
    "coste_min": 130,
    "coste_max": 245,
    "coste_tipico": 188,
@@ -354,7 +354,7 @@
    "colombia_tipico_cop": 914000,
    "pedidos_importados": 2,
    "U_brix_k2": 0.1,
-   "nota": "consigna 20 °C; peor caso con 28 °C de ambiente",
+   "nota": "",
    "rango_brix": [
     0,
     78
@@ -396,30 +396,30 @@
    }
   },
   {
-   "modelo": "M2_intermedio",
-   "variante": "sin_peltier",
-   "nombre": "M2 sin Peltier (detector + NTC calibrada)",
-   "resumen": "Óptica del M1 con un sensor de línea TCD1304 en lugar de la pantalla, NTC calibrada y, en la versión completa, placa estabilizada con Peltier + PID.",
-   "coste_min": 102,
-   "coste_max": 195,
-   "coste_tipico": 148,
-   "coste_min_cop": 386000,
-   "coste_max_cop": 737000,
-   "coste_tipico_cop": 561000,
-   "colombia_min_cop": 473000,
-   "colombia_max_cop": 1039000,
-   "colombia_tipico_cop": 756000,
+   "modelo": "M2_sin_peltier",
+   "variante": null,
+   "nombre": "M2 — sin Peltier",
+   "resumen": "El M2 sin control de temperatura: misma óptica, sensor de línea TCD1304 y NTC calibrada, pero sin Peltier, disipador, ventilador, puente H ni fuente de 12 V. Mide a la temperatura ambiente con la corrección ATC y se alimenta por el USB del ordenador.",
+   "coste_min": 104,
+   "coste_max": 200,
+   "coste_tipico": 152,
+   "coste_min_cop": 393000,
+   "coste_max_cop": 756000,
+   "coste_tipico_cop": 575000,
+   "colombia_min_cop": 480000,
+   "colombia_max_cop": 1058000,
+   "colombia_tipico_cop": 769000,
    "pedidos_importados": 2,
    "U_brix_k2": 0.11,
-   "nota": "medida a la temperatura ambiente (22–28 °C) con ATC; depende más del modelo térmico de la muestra",
+   "nota": "",
    "rango_brix": [
     0,
     78
    ],
-   "dominante": "dispersión supuesta de la muestra (650 → 589 nm), ruido del detector y gradiente térmico",
+   "dominante": "corrección ATC con el dn/dT del agua (a 28 °C), dispersión supuesta de la muestra (650 → 589 nm), ruido del detector y gradiente termómetro–cara de medida",
    "horas_montaje": [
-    10,
-    20
+    8,
+    16
    ],
    "grupos": {
     "Óptica": [
@@ -431,12 +431,12 @@
      78.0
     ],
     "Electrónica": [
-     12.0,
-     28.0
+     11.0,
+     27.0
     ],
     "Temperatura": [
-     12.0,
-     24.0
+     15.0,
+     30.0
     ],
     "Mecánica": [
      9.0,
