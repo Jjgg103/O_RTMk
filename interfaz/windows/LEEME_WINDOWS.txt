@@ -8,6 +8,10 @@ Si la ventana se queda en «Iniciando…» y no responde (equipos sin tarjeta
 gráfica, máquinas virtuales), abrir «ORTMk sin OpenGL.bat»: dibuja la vista 3D
 con la CPU, más lento pero sin OpenGL.
 
+Montaje, botón «Animation»: reproduce la vista explosionada del modelo
+(videos\<modelo>.mp4) con FFmpeg (carpeta ffmpeg\, licencia LGPL en
+ffmpeg\LICENSE_FFmpeg.txt). Esc cierra el video; la barra espaciadora lo para.
+
 Funciones que necesitan programas aparte:
 - Abrir el CAD y «Exportar desde el CAD»: FreeCAD (freecad y freecadcmd en el PATH,
   o las variables FREECAD y FREECADCMD con su ruta).

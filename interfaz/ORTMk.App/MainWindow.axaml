@@ -37,6 +37,7 @@
             <Setter Property="ClipToBounds" Value="True" />
         </Style>
     </Window.Styles>
+    <Grid>
     <DockPanel>
         <!-- Barra superior: diseño y apariencia -->
         <Border DockPanel.Dock="Top" Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" Padding="8">
@@ -182,6 +183,9 @@
                     </ScrollViewer>
                     <Grid Grid.Column="1" RowDefinitions="Auto,*">
                         <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,0,0,6">
+                            <Button Content="▶ Animation" Classes="accent" Click="Animation_Click"
+                                    IsEnabled="{Binding HayVideo}" ToolTip.Tip="{Binding AyudaVideo}"
+                                    ToolTip.ShowOnDisabled="True" />
                             <CheckBox Content="Perspectiva cónica" IsChecked="{Binding Conica}" />
                             <TextBlock Classes="sec" VerticalAlignment="Center"
                                        Text="Las piezas del paso aparecen en color y con su nombre; el resto, atenuado. Arrastre para girar." />
@@ -633,4 +637,8 @@
             </TabItem>
         </TabControl>
     </DockPanel>
+        <!-- Video de Montaje («Animation») sobre toda la ventana, y la cortina negra que funde la entrada y la salida -->
+        <v:ReproductorVideo x:Name="Reproductor" IsVisible="False" />
+        <Border x:Name="Cortina" Background="Black" Opacity="0" IsVisible="False" />
+    </Grid>
 </Window>

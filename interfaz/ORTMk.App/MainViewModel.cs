@@ -203,7 +203,18 @@ public partial class MainViewModel : ObservableObject
         GuiaCabecera = g == null ? "Este modelo no tiene guía de montaje (montaje.json)." : $"{g.Resumen}\n\nTiempo: {g.Tiempo}.";
         GuiaMateriales = g == null ? "" :
             "Herramientas:\n• " + string.Join("\n• ", g.Herramientas) + "\n\nConsumibles:\n• " + string.Join("\n• ", g.Consumibles) + "\n\n" + g.Plantillas;
+        var carpeta = Path.GetDirectoryName(RutaDiseno) ?? ".";
+        RutaVideo = Video.Buscar(carpeta);
+        AyudaVideo = RutaVideo != null
+            ? "Vista explosionada del modelo, pieza a pieza (" + Path.GetFileName(RutaVideo) + ")"
+            : $"No hay video de este modelo. Se hace con «python3 docs/video/generar.py {Path.GetFileName(carpeta)}» " +
+              "(Blender), que lo deja en ../O_RTMk_videos; también se busca en videos/ del proyecto y en ORTMK_VIDEOS.";
     }
+
+    // ---- video de vista explosionada (botón «Animation» de Montaje) ----
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HayVideo))] private string? _rutaVideo;
+    [ObservableProperty] private string _ayudaVideo = "";
+    public bool HayVideo => RutaVideo != null;
 
     // Cada modelo tiene en fabricacion/ un generar_plantillas*.py que escribe plantillas_*.pdf.
     private string CarpetaFabricacion => Path.Combine(Path.GetDirectoryName(RutaDiseno) ?? ".", "fabricacion");
