@@ -1,8 +1,28 @@
 # Cómo continuar en la siguiente sesión
 
-Estado al 2026-12-07, al final de la cuarta sesión. Todo está en commits y subido a GitHub: la primera
-parte en `f01a85f` y la segunda (PDF del ultra, ventanas, Colombia, panel) en `9e8a16a`. Remoto: https://github.com/Jjgg103/O_RTMk (privado), rama `main` con seguimiento
-de `origin/main`.
+Estado al 2026-12-07, al final de la quinta sesión. Remoto: https://github.com/Jjgg103/O_RTMk (privado), rama
+`main` con seguimiento de `origin/main`. La cuarta sesión está en `f01a85f` y `9e8a16a`; la quinta, en `ae28f7d`
+(arreglos de la interfaz, subido) y en el commit de este archivo con el empaquetado para Windows.
+
+Hecho en la quinta sesión (el usuario pidió «genera un ejecutable para Windows» y luego comprobar que funcionan
+todos los modelos y funciones, sin lo que necesita otros programas):
+- **Paquete para Windows** en `../O_RTMk_windows.zip` (fuera del repositorio, ~50 MB): `ORTMk.exe` (interfaz
+  win-x64 de un solo archivo con .NET dentro, 94 MB), `engine/cmake-build-release/ortmk.exe` (motor con MinGW,
+  enlazado estático: solo KERNEL32 y msvcrt), `modelos/`, `docs/`, `LEEME_WINDOWS.txt` y `ORTMk sin OpenGL.bat`.
+  Se rehace con `./empaquetar_windows.sh` (toma modelos/ y docs/ del último commit). El usuario instaló
+  `g++-mingw-w64-x86-64-win32` para esto.
+- **Probado con Wine** (no en un Windows real): las 40 pruebas del motor pasan; las 30 órdenes que usa la interfaz
+  (5 modelos) dan lo mismo que en Linux (23 idénticas; incertidumbre y detector de los M3 difieren en la 7.ª
+  cifra por la libm de Windows dentro del Monte Carlo). En la interfaz se recorrieron todas las pestañas de los
+  cinco modelos y se pulsaron todos los botones de cálculo: todo bien. No se probó FreeCAD ni Python.
+- **Con Wine sin GPU, OpenGL cuelga la ventana** en «Iniciando…»: con `ORTMK_3D=pintor` va bien. En Windows con
+  tarjeta gráfica (ANGLE/Direct3D) no debería pasar, pero no está comprobado; por eso va el `.bat` de reserva.
+- Arreglos (`ae28f7d`): la salida del motor se lee como UTF-8 (en Windows salía «disoluciÃ³n»); al cambiar de
+  modelo se borran los resultados de Térmico y Medida del anterior; si la pestaña elegida se oculta (el ultra no
+  tiene Térmico) se pasa a la primera visible; la nota de Costes ya no cita el Decreto 1474.
+- Visto y no arreglado: `ortmk termico` con el diseño del ultra y un escenario vacío falla («cannot create
+  std::vector larger than max_size()»), también en Linux. Desde la interfaz no se llega (el ultra no tiene
+  piezas en la sección, así que no hay pestaña Térmico), pero debería dar un mensaje claro.
 
 Hecho en la segunda sesión:
 - Vista 3D en la tarjeta gráfica (OpenGL), con el dibujo antiguo como reserva (`70c1c79`).
@@ -174,6 +194,7 @@ engine/                        Motor C++20 (CMake presets). 40 pruebas en tests/
   apps/ortmk_cli.cpp             CLI `ortmk` (ver `ortmk ayuda`). Con un diseño de instrumento (M3),
                                  optica, detector e incertidumbre van a cmdOpticsInstrument,
                                  cmdDetectorInstrument y el presupuesto del instrumento
+  cmake/mingw-w64.cmake          compilación cruzada para Windows (cmake-build-win/ortmk.exe)
 modelos/
   tipo_cambio.json               EUR → COP
   importacion_colombia.json      supuestos del coste comprando desde Colombia
@@ -196,6 +217,8 @@ interfaz/                      .NET 8 + Avalonia 11.3. MainViewModel.cs (+ .M2.c
                                Vistas/Vista3D.cs (cámara, selección, superposición) + LienzoGL.cs (OpenGL)
                                + Vista3D.Pintor.cs (reserva sin OpenGL); Vistas/Escena.cs (plano 2D de
                                Óptica, también el LED, la lente y el sensor del M3); Modelos/Comparacion.cs
+  windows/                     LEEME_WINDOWS.txt y «ORTMk sin OpenGL.bat» (van al .zip)
+empaquetar_windows.sh          paquete para Windows → ../O_RTMk_windows.zip
 docs/                          modelo_fisico.pdf y guia_tecnica.pdf (motor general, anteriores al M1)
 ```
 
@@ -234,6 +257,13 @@ python3 modelos/M3_ultra/pc/adquisicion_ia.py --simulado sacarosa:20 --sin-ia --
 # Interfaz
 cd interfaz && dotnet build ORTMk.sln -c Release
 DISPLAY=:0 interfaz/ORTMk.App/bin/Release/net8.0/ORTMk          # en la pantalla del usuario
+
+# Windows (hacer commit antes: modelos/ y docs/ salen de git archive HEAD)
+./empaquetar_windows.sh                                          # → ../O_RTMk_windows.zip
+#   solo el motor: cmake -S engine -B engine/cmake-build-win -DCMAKE_TOOLCHAIN_FILE=engine/cmake/mingw-w64.cmake
+# Probar con Wine (prefijo propio en el scratchpad; interfaz con el pintor, sin OpenGL)
+WINEDEBUG=-all WINEPREFIX=<scratchpad>/wineprefix wine engine/cmake-build-win/ortmk_tests.exe
+cd <paquete>/O_RTMk && DISPLAY=:77 WINEDEBUG=-all WINEPREFIX=<scratchpad>/wineprefix ORTMK_3D=pintor wine ORTMk.exe
 ```
 
 ## Siguientes pasos posibles
@@ -245,6 +275,10 @@ DISPLAY=:0 interfaz/ORTMk.App/bin/Release/net8.0/ORTMk          # en la pantalla
 - **M3 ultra, FPGA:** la tarjeta propia `fpga/placa/` (pines DIP) existe porque el catálogo de LiteX
   no los trae. Mejoras posibles para UFBR: que `ufbr import` reconozca «## GPIO Pins» y los nombres
   `uart_*_in/_out` del XDC de Digilent. El chipdb del xc7a35t se descargó a `~/.apio/packages/openxc7/chipdb/`.
+
+- **Windows:** probar el `.zip` en un Windows real (sobre todo la vista 3D con OpenGL, que con Wine sin GPU
+  colgaba); que `ortmk termico` dé un mensaje claro en vez de «vector larger than max_size()» cuando el diseño
+  no tiene piezas en la sección (ultra).
 
 - **Precios reales:** enviar `modelos/M3_completo/fabricacion/solicitud_presupuesto.md` a talleres
   (prisma N-SF11 y montura) y poner las respuestas en `M3_completo/costes.json`. Referencia: un prisma
@@ -267,6 +301,14 @@ DISPLAY=:0 interfaz/ORTMk.App/bin/Release/net8.0/ORTMk          # en la pantalla
   `GetProcAddress` (punteros `delegate* unmanaged`). En Xvfb, Avalonia rechaza llvmpipe y la vista pasa
   al pintor; `ORTMK_GL_SOFTWARE=1` lo admite para probar. `ORTMK_TRAZA=1` escribe fps y ms por
   fotograma en la consola. M2 arrastrando: pintor < 10 fps, OpenGL por software 24 fps.
+- **Wine:** la ventana de la interfaz sale en (0,0) de :77 a 1600×1000; combo «Modelo» en (156,54) y, abierto,
+  M1 y = 88, M2 117, M2 sin Peltier 146, M3 175, ultra 204. Pestañas en y = 106, o 138 cuando la barra se parte
+  en dos filas (M2 y ultra). El panel izquierdo de Térmico se desplaza con la rueda (`xdotool click 5`) para
+  llegar a «Simular». Rutas de Linux en Wine: `Z:\…`. `wineserver` no está en el PATH: cerrar por PID.
+- **Leer la salida de procesos en .NET:** fijar `StandardOutputEncoding = UTF8`; si no, en Windows usa la
+  página de códigos de la consola.
+- **pkill con un patrón que aparece en la propia orden** mata la shell (código 144): buscar el PID y matarlo
+  aparte. Para no cerrar la copia del usuario, mirar `DISPLAY` en `/proc/<pid>/environ`.
 - **Ventana en :77:** buscarla con `xdotool search --name refract` (el título es «O_RTMk — refractómetro
   casero (…)»). Combo «Modelo» en (152,34); M2 en (147,88), M3 en (147,117); pestañas en y = 86.
 

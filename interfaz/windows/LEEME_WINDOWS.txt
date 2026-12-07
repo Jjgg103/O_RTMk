@@ -1,0 +1,17 @@
+O_RTMk para Windows (64 bits)
+
+Abrir ORTMk.exe. No hace falta instalar .NET: viene dentro del ejecutable.
+No mover ORTMk.exe fuera de esta carpeta: busca a su lado las carpetas
+engine\ (motor de cálculo, engine\cmake-build-release\ortmk.exe) y modelos\.
+
+Si la ventana se queda en «Iniciando…» y no responde (equipos sin tarjeta
+gráfica, máquinas virtuales), abrir «ORTMk sin OpenGL.bat»: dibuja la vista 3D
+con la CPU, más lento pero sin OpenGL.
+
+Funciones que necesitan programas aparte:
+- Abrir el CAD y «Exportar desde el CAD»: FreeCAD (freecad y freecadcmd en el PATH,
+  o las variables FREECAD y FREECADCMD con su ruta).
+- Regenerar figuras: Python 3 (python3 en el PATH).
+
+El motor también se puede usar solo desde la consola:
+  engine\cmake-build-release\ortmk.exe ayuda
