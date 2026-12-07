@@ -1,8 +1,7 @@
 # Cómo continuar en la siguiente sesión
 
-Estado al 2026-12-07, al final de la cuarta sesión. La primera parte de la sesión está en el commit
-`f01a85f`, subido; la segunda (PDF del ultra, ventanas, Colombia, panel) está en un commit local que
-**no se ha subido** (cada push necesita permiso del usuario). Remoto: https://github.com/Jjgg103/O_RTMk (privado), rama `main` con seguimiento
+Estado al 2026-12-07, al final de la cuarta sesión. Todo está en commits y subido a GitHub: la primera
+parte en `f01a85f` y la segunda (PDF del ultra, ventanas, Colombia, panel) en `9e8a16a`. Remoto: https://github.com/Jjgg103/O_RTMk (privado), rama `main` con seguimiento
 de `origin/main`.
 
 Hecho en la segunda sesión:
