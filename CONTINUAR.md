@@ -1,12 +1,36 @@
 # Cómo continuar en la siguiente sesión
 
-Estado al 2026-12-07, al final de la quinta sesión. Remoto: https://github.com/Jjgg103/O_RTMk (privado), rama
-`main` con seguimiento de `origin/main`. La cuarta sesión está en `f01a85f` y `9e8a16a`; la quinta, en `ae28f7d`
-(arreglos de la interfaz, subido) y en el commit de este archivo con el empaquetado para Windows.
+Estado al 2026-12-07, al final de la sexta sesión. Remoto: https://github.com/Jjgg103/O_RTMk (privado), rama
+`main` con seguimiento de `origin/main`. La cuarta sesión está en `f01a85f` y `9e8a16a`; la quinta, en `ae28f7d` y
+`e8a8b49`; la sexta, en `e1ca638` (scripts del video) y `fd69a52` (botón «Animation»), las dos subidas, y en el
+commit de este archivo.
+
+Hecho en la sexta sesión (el usuario pidió los videos de cada modelo en Montaje: un botón «Animation» que los
+muestre y que, al acabar, en vez de cortar de golpe, oscurezca la pantalla y vuelva a aclararse ya en Montaje):
+- **Videos de vista explosionada** (`docs/video/`, commit `e1ca638`): `generar.py [modelos…]` los renderiza con
+  Blender (`plan.py` línea de tiempo, giros, cámara y etiquetas; `escena.py` Blender; `componer.py` etiquetas con
+  Inter; `codificar.py` MP4 H.264). Salen a `../O_RTMk_videos/<carpeta del modelo>.mp4`, fuera del repositorio
+  (~280 MB): M1 79 s, M2 166 s, M2 sin Peltier 123 s, M3 154 s, ultra 166 s; 1920×1080 a 30 fps. Estos scripts se
+  escribieron antes de esta sesión y no los revisé: solo los subí.
+- **Botón «▶ Animation»** en Montaje (arriba de la vista 3D, `fd69a52`): el video ocupa toda la ventana
+  (`Vistas/ReproductorVideo.cs`, barra con pausa, avance, tiempo y «Cerrar ✕»; Esc cierra, espacio pausa). Entrada:
+  fundido a negro 0,5 s y video 0,6 s. Salida (al acabar o al cerrar): el video se oscurece 1,6 s, negro 0,3 s y
+  Montaje vuelve en 1,2 s (`Cortina` en `MainWindow.axaml`, `Fundido()` en `MainWindow.axaml.cs`). Sin video del
+  modelo, el botón sale desactivado con la explicación en su ayuda.
+- **Decodificación con FFmpeg 8** (`Servicios/Video.cs`, NuGet `FFmpeg.AutoGen` 8.1.0): en Linux, las bibliotecas
+  del sistema (libavcodec.so.62, ya instaladas); en Windows, las DLL de `ffmpeg\` junto a `ORTMk.exe`
+  (`ORTMK_FFMPEG` cambia la carpeta). Tres mapas de bits que se turnan; decodifica ~600 fps a 1080p. Sin FFmpeg,
+  abre el MP4 con el reproductor del sistema (sin fundido). Busca los videos en `ORTMK_VIDEOS`, `videos/` del
+  proyecto y `../O_RTMk_videos`.
+- **Paquete de Windows** rehecho (`../O_RTMk_windows.zip`, ahora 385 MB): lleva `ffmpeg/` (avcodec-62, avformat-62,
+  avutil-60, swscale-9, swresample-6 de la compilación LGPL de BtbN 8.1, descargada una vez a
+  `~/.cache/ortmk/ffmpeg-win64-8.1.zip`, con su licencia) y `videos/`. `ORTMK_SIN_VIDEOS=1` los deja fuera (~90 MB).
+- Probado en Xvfb :77: entrada, M3, pausa, Esc y final natural del M1 en Linux; con Wine, el paquete reproduce y
+  cierra con «Cerrar». No probado en un Windows real.
 
 Hecho en la quinta sesión (el usuario pidió «genera un ejecutable para Windows» y luego comprobar que funcionan
 todos los modelos y funciones, sin lo que necesita otros programas):
-- **Paquete para Windows** en `../O_RTMk_windows.zip` (fuera del repositorio, ~50 MB): `ORTMk.exe` (interfaz
+- **Paquete para Windows** en `../O_RTMk_windows.zip` (fuera del repositorio, ~50 MB; desde la sexta sesión, 385 MB con FFmpeg y videos): `ORTMk.exe` (interfaz
   win-x64 de un solo archivo con .NET dentro, 94 MB), `engine/cmake-build-release/ortmk.exe` (motor con MinGW,
   enlazado estático: solo KERNEL32 y msvcrt), `modelos/`, `docs/`, `LEEME_WINDOWS.txt` y `ORTMk sin OpenGL.bat`.
   Se rehace con `./empaquetar_windows.sh` (toma modelos/ y docs/ del último commit). El usuario instaló
@@ -216,9 +240,11 @@ interfaz/                      .NET 8 + Avalonia 11.3. MainViewModel.cs (+ .M2.c
                                costes, escenario del modelo), MainWindow.axaml, Servicios/Motor.cs
                                Vistas/Vista3D.cs (cámara, selección, superposición) + LienzoGL.cs (OpenGL)
                                + Vista3D.Pintor.cs (reserva sin OpenGL); Vistas/Escena.cs (plano 2D de
-                               Óptica, también el LED, la lente y el sensor del M3); Modelos/Comparacion.cs
+                               Óptica, también el LED, la lente y el sensor del M3); Modelos/Comparacion.cs;
+                               Servicios/Video.cs (FFmpeg) + Vistas/ReproductorVideo.cs (botón «Animation»)
   windows/                     LEEME_WINDOWS.txt y «ORTMk sin OpenGL.bat» (van al .zip)
-empaquetar_windows.sh          paquete para Windows → ../O_RTMk_windows.zip
+empaquetar_windows.sh          paquete para Windows → ../O_RTMk_windows.zip (con ffmpeg/ y videos/)
+docs/video/                    videos de vista explosionada con Blender → ../O_RTMk_videos/*.mp4
 docs/                          modelo_fisico.pdf y guia_tecnica.pdf (motor general, anteriores al M1)
 ```
 
@@ -258,8 +284,12 @@ python3 modelos/M3_ultra/pc/adquisicion_ia.py --simulado sacarosa:20 --sin-ia --
 cd interfaz && dotnet build ORTMk.sln -c Release
 DISPLAY=:0 interfaz/ORTMk.App/bin/Release/net8.0/ORTMk          # en la pantalla del usuario
 
+# Videos de Montaje (Blender; se puede interrumpir y relanzar)
+python3 docs/video/generar.py [M3_completo ...]                  # → ../O_RTMk_videos/<modelo>.mp4
+
 # Windows (hacer commit antes: modelos/ y docs/ salen de git archive HEAD)
-./empaquetar_windows.sh                                          # → ../O_RTMk_windows.zip
+./empaquetar_windows.sh                                          # → ../O_RTMk_windows.zip (~30 s; 385 MB)
+ORTMK_SIN_VIDEOS=1 ./empaquetar_windows.sh                       # sin los MP4 (~90 MB)
 #   solo el motor: cmake -S engine -B engine/cmake-build-win -DCMAKE_TOOLCHAIN_FILE=engine/cmake/mingw-w64.cmake
 # Probar con Wine (prefijo propio en el scratchpad; interfaz con el pintor, sin OpenGL)
 WINEDEBUG=-all WINEPREFIX=<scratchpad>/wineprefix wine engine/cmake-build-win/ortmk_tests.exe
@@ -279,6 +309,9 @@ cd <paquete>/O_RTMk && DISPLAY=:77 WINEDEBUG=-all WINEPREFIX=<scratchpad>/winepr
 - **Windows:** probar el `.zip` en un Windows real (sobre todo la vista 3D con OpenGL, que con Wine sin GPU
   colgaba); que `ortmk termico` dé un mensaje claro en vez de «vector larger than max_size()» cuando el diseño
   no tiene piezas en la sección (ultra).
+- **Videos:** si cambia un CAD, rehacer su video con `docs/video/generar.py` y volver a empaquetar. El paquete
+  pesa 385 MB por los MP4; si estorba, se podrían recodificar más ligeros (720p o CRF más alto) o descargarlos
+  aparte. No hay avance arrastrable en el reproductor (solo pausa): se haría con `av_seek_frame`.
 
 - **Precios reales:** enviar `modelos/M3_completo/fabricacion/solicitud_presupuesto.md` a talleres
   (prisma N-SF11 y montura) y poner las respuestas en `M3_completo/costes.json`. Referencia: un prisma
@@ -342,6 +375,16 @@ cd <paquete>/O_RTMk && DISPLAY=:77 WINEDEBUG=-all WINEPREFIX=<scratchpad>/winepr
   hace dos pasadas.
 - **LaTeX:** Unicode como Ω, ⁻⁵ o ‰ hay que traducirlo (función `tex()` de los generadores).
 - **zsh:** `for x in "a b"` no parte palabras; para barridos, un bucle en Python.
+- **Video en Avalonia:** no trae reproductor. `WriteableBitmap.Lock()` desde el hilo del decodificador y
+  `Image.Source` en el hilo de la interfaz; con tres mapas que se turnan nunca se escribe el que está en pantalla.
+  `sws_scale` de FFmpeg.AutoGen 8 recibe arrays (`fr->data.ToArray()`), no `byte_ptr4`.
+- **Fuente Inter de la interfaz:** no tiene ⏸ ni ▶ de reproductor (salen como cuadrados): iconos con `PathIcon`.
+- **Fundidos:** la cortina negra (`Border` con opacidad) tiene que ocultarse al llegar a 0, si no tapa los clics.
+- **Pruebas en Xvfb:** en esta sesión Xvfb no arrancó con `&` dentro de un subshell; sí con `run_in_background`.
+  Con Wine la ventana sale igual que en Linux: Montaje (225,104) y «Animation» (530,148); en Linux, «Animation»
+  en (536,128). «Cerrar ✕» del video en (1395,926).
+- **Python y CRLF:** `open().read()`/`write()` convierte los CRLF de `LEEME_WINDOWS.txt` en LF; restaurar con
+  `sed -i 's/$/\r/'`.
 
 ## Convenciones
 
