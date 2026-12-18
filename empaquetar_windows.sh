@@ -9,18 +9,23 @@
 set -euo pipefail
 RAIZ="$(cd "$(dirname "$0")" && pwd)"
 SALIDA="$(realpath -m "${1:-$RAIZ/../O_RTMk_windows.zip}")"
-TMP="$(mktemp -d)"
+# Carpeta de trabajo en disco, no en /tmp: en este equipo /tmp está en la RAM (tmpfs) y el paquete, con los videos,
+# ocupa cientos de MB. Compilación con pocos procesos (HILOS, 4 por defecto) para no agotar la memoria.
+mkdir -p "$HOME/.cache/ortmk"
+TMP="$(mktemp -d "$HOME/.cache/ortmk/empaquetar.XXXXXX")"
+HILOS="${HILOS:-4}"
 trap 'rm -rf "$TMP"' EXIT
 P="$TMP/O_RTMk"
 
 echo "== motor (MinGW) =="
 cmake -S "$RAIZ/engine" -B "$RAIZ/engine/cmake-build-win" -DCMAKE_TOOLCHAIN_FILE="$RAIZ/engine/cmake/mingw-w64.cmake" \
       -DCMAKE_BUILD_TYPE=Release > /dev/null
-cmake --build "$RAIZ/engine/cmake-build-win" -j"$(nproc)" --target ortmk
+cmake --build "$RAIZ/engine/cmake-build-win" -j"$HILOS" --target ortmk
 
 echo "== interfaz (win-x64, un solo archivo con .NET dentro) =="
 dotnet publish "$RAIZ/interfaz/ORTMk.App/ORTMk.App.csproj" -c Release -r win-x64 --self-contained true \
-       -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o "$TMP/app" | tail -1
+       -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -m:1 -nodeReuse:false -o "$TMP/app" | tail -1
+dotnet build-server shutdown > /dev/null 2>&1 || true
 
 echo "== FFmpeg 8.1 (win64, LGPL) =="
 CACHE="$HOME/.cache/ortmk"

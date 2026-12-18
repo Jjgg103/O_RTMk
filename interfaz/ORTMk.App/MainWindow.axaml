@@ -9,7 +9,7 @@
         x:Class="ORTMk.MainWindow"
         x:DataType="local:MainViewModel"
         Title="{Binding Titulo}"
-        Width="1440" Height="920">
+        Width="1440" Height="920" MinWidth="960" MinHeight="560">
     <Window.Styles>
         <Style Selector="TextBlock.sec">
             <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
@@ -325,7 +325,14 @@
                                        Text="{Binding OptExplicacion}" />
                         </StackPanel>
                     </ScrollViewer>
-                    <Grid Grid.Column="1" RowDefinitions="Auto,*,220">
+                    <!-- Alturas en proporción, no fijas: con una ventana más baja (Windows con escalado al 125–150 %) el perfil fijo
+                         de 220 px dejaba la vista en una línea. A 920 px de alto salen las mismas que antes. -->
+                    <Grid Grid.Column="1">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="2*" MinHeight="180" />
+                            <RowDefinition Height="*" MinHeight="120" />
+                        </Grid.RowDefinitions>
                         <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,0,0,6">
                             <TextBlock Classes="etq" Text="Vista" />
                             <ComboBox ItemsSource="{Binding Vistas}" SelectedItem="{Binding OptVista}" Width="160" />
@@ -402,7 +409,16 @@
                             <TextBlock Text="{Binding ResumenTermico}" TextWrapping="Wrap" FontSize="12" />
                         </StackPanel>
                     </ScrollViewer>
-                    <Grid Grid.Column="1" ColumnDefinitions="*,*" RowDefinitions="Auto,*,Auto,215,215">
+                    <!-- Igual que en Óptica: las dos filas de gráficas eran de 215 px fijos y, con poca altura, la vista se quedaba
+                         en una línea. Ahora van en proporción 5:4:4 (a 920 px de alto, ~265 / 212 / 212, como antes). -->
+                    <Grid Grid.Column="1" ColumnDefinitions="*,*">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="5*" MinHeight="120" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="4*" MinHeight="80" />
+                            <RowDefinition Height="4*" MinHeight="80" />
+                        </Grid.RowDefinitions>
                         <WrapPanel Grid.ColumnSpan="2" Orientation="Horizontal" Margin="4">
                             <ComboBox ItemsSource="{Binding Vistas}" SelectedItem="{Binding TerVista}" Width="150" Margin="0,0,8,4" />
                             <CheckBox Content="Cónica" IsChecked="{Binding Conica}" IsVisible="{Binding Ter3D}" Margin="0,0,8,4" />

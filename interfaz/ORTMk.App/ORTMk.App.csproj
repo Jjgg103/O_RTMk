@@ -10,6 +10,11 @@
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     </PropertyGroup>
     <ItemGroup>
+        <!-- DejaVu va dentro del programa: es la fuente por defecto en Linux, y sin ella Windows dibujaba gráficas y
+             diagramas con Segoe UI y el texto monoespaciado con Consolas. Licencia en Assets/Fuentes/LICENCIA_DejaVu.txt. -->
+        <AvaloniaResource Include="Assets\Fuentes\*.ttf" />
+    </ItemGroup>
+    <ItemGroup>
         <PackageReference Include="Avalonia" Version="11.3.11" />
         <PackageReference Include="Avalonia.Desktop" Version="11.3.11" />
         <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.11" />

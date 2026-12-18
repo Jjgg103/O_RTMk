@@ -5,6 +5,17 @@ Estado al 2026-12-07, al final de la sexta sesión. Remoto: https://github.com/J
 `e8a8b49`; la sexta, en `e1ca638` (scripts del video) y `fd69a52` (botón «Animation»), las dos subidas, y en el
 commit de este archivo.
 
+Hecho en la séptima sesión (el usuario dijo que en Windows «algunas ventanas son prácticamente líneas rectas» y
+pidió que se viera como en Linux; la primera vez el PC se quedó sin memoria y reinició):
+- Óptica y Térmico: filas de gráficas en proporción (antes 220/215 px fijos, que con escalado de Windows dejaban la
+  vista en una línea). La ventana se maximiza si 1440×920 no cabe (`AjustarAPantalla`) y tiene tamaño mínimo.
+- DejaVu Sans y Sans Mono dentro del programa (`Assets/Fuentes/`, fuente por defecto en `Program.cs`): en Windows
+  las gráficas salían con Segoe UI y lo monoespaciado con Consolas.
+- Probado con Wine a 1920×1080 y 144 ppp (150 %): igual que Linux. No probado en un Windows real.
+- `/tmp` es tmpfs (RAM): `empaquetar_windows.sh` trabaja ahora en `~/.cache/ortmk/` con 4 hilos (`HILOS`) y un solo
+  proceso de dotnet; el prefijo de Wine está en `~/.cache/ortmk/wineprefix`. Procesos pesados con
+  `systemd-run --user --scope -p MemoryMax=…`, uno a la vez.
+
 Hecho en la sexta sesión (el usuario pidió los videos de cada modelo en Montaje: un botón «Animation» que los
 muestre y que, al acabar, en vez de cortar de golpe, oscurezca la pantalla y vuelva a aclararse ya en Montaje):
 - **Videos de vista explosionada** (`docs/video/`, commit `e1ca638`): `generar.py [modelos…]` los renderiza con

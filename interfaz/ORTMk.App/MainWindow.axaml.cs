@@ -32,6 +32,21 @@ public partial class MainWindow : Window
         // En túnel, para que la barra espaciadora no la coja antes el botón que tenga el foco.
         AddHandler(KeyDownEvent, TeclaVideo, RoutingStrategies.Tunnel);
         Closing += (_, _) => Reproductor.Detener();
+        Opened += (_, _) => AjustarAPantalla();
+    }
+
+    /// <summary>
+    /// La ventana pide 1440×920 unidades. En Windows con escalado al 125–150 % eso no cabe en la pantalla (a 150 %,
+    /// 1920×1080 son 1280×720 unidades) y el sistema la recorta: la barra de estado y parte de las vistas quedan
+    /// fuera. Si no cabe en la zona útil de la pantalla, se maximiza.
+    /// </summary>
+    private void AjustarAPantalla()
+    {
+        var pantalla = Screens.ScreenFromWindow(this) ?? Screens.Primary;
+        if (pantalla == null) return;
+        var util = pantalla.WorkingArea.Size.ToSize(pantalla.Scaling);
+        if (Width > util.Width || Height + 40 > util.Height)  // + barra de título
+            WindowState = WindowState.Maximized;
     }
 
     // ---- video de Montaje: entra y sale fundiendo a negro ----

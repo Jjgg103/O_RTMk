@@ -21,7 +21,7 @@
             <Setter Property="MinWidth" Value="80" />
         </Style>
         <Style Selector="TextBlock.mono">
-            <Setter Property="FontFamily" Value="DejaVu Sans Mono, Consolas, monospace" />
+            <Setter Property="FontFamily" Value="avares://ORTMk/Assets/Fuentes#DejaVu Sans Mono" />
             <Setter Property="FontSize" Value="12" />
         </Style>
     </Application.Styles>
