@@ -1,5 +1,30 @@
 # O_RTMk — refractómetro digital de ángulo crítico
 
+![Trazado de rayos del diseño de referencia: el LED ilumina el prisma, y la luz reflejada en el ángulo crítico llega a un píxel distinto del sensor según el índice de la muestra](docs/figuras/geometria.png)
+
+Diseño completo, simulado en software, de un refractómetro digital que mide el índice de refracción y los grados Brix de un líquido, como los que usan la industria de alimentos y bebidas y los laboratorios.
+
+- **Cómo mide:** unas gotas de muestra sobre un prisma de vidrio. La luz que llega por encima del ángulo crítico se refleja por completo, y una lente lleva cada ángulo a un píxel de un sensor lineal. El borde entre zona clara y oscura da el índice, que se corrige a 20 °C y se pasa a °Brix.
+- **Qué hace el programa:** un motor en C++20 simula la óptica, el sensor, el calor y la incertidumbre de la medida sobre la geometría que sale del CAD de FreeCAD. Una interfaz en C# muestra el diseño en 3D y lo que calcula el motor.
+- **Resultado:** en una medida simulada de sacarosa a 20 °Bx, el motor recupera el índice con un error de 2·10⁻⁶. El presupuesto de incertidumbre da ±0,02 °Bx (k = 2) para el modelo de referencia (M3), y el estudio de costos compara cinco versiones, de 24 € a 2.218 €.
+
+Es un diseño simulado: ninguno de los modelos se ha construido todavía.
+
+> **In English:** a complete, software-simulated design of a critical-angle digital refractometer (refractive index and °Brix). A C++20 engine models the optics, line sensor, heat transfer and measurement uncertainty on geometry exported from FreeCAD; a C#/Avalonia app shows the design in 3D. Includes a cost study of five versions. Not yet built in hardware.
+
+**Compilar, probar y medir** (CMake y un compilador de C++20):
+
+```bash
+cd engine
+cmake --preset release && cmake --build --preset release -j
+./cmake-build-release/ortmk_tests                                   # 40 pruebas
+./cmake-build-release/ortmk medir --muestra sacarosa:20 --T 25 --metodo modelo
+```
+
+---
+
+## Detalle del proyecto
+
 Autor: Juan José García Gil. Desarrollado con la ayuda de Claude (Anthropic), asistente de
 inteligencia artificial, a través de Claude Code.
 
