@@ -39,7 +39,7 @@ unzip -q -o "$FFZIP" -d "$TMP/ff"
 
 echo "== paquete =="
 mkdir -p "$P/engine/cmake-build-release"
-git -C "$RAIZ" archive HEAD modelos docs README.md | tar -x -C "$P"
+git -C "$RAIZ" archive HEAD modelos docs README.md LICENSE AVISOS_TERCEROS.md | tar -x -C "$P"
 cp "$TMP/app/ORTMk.exe" "$P/"
 cp "$RAIZ/engine/cmake-build-win/ortmk.exe" "$P/engine/cmake-build-release/"  # la interfaz lo busca ahí
 cp "$RAIZ/interfaz/windows/"* "$P/"

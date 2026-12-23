@@ -219,3 +219,7 @@ termostatado a 20 °C (coeficientes térmicos de la hoja de datos de Schott para
 medidos en la colada); la sacarosa hereda la dispersión y el coeficiente térmico del agua, y la tabla ICUMSA
 (cada 5 °Bx) debe contrastarse con la norma SPS-3 antes de un uso metrológico. Detalles en
 `docs/modelo_fisico.pdf`, sección «Hipótesis y limitaciones».
+
+## Licencia
+
+[MIT](LICENSE) © 2026 Juan José García Gil. Los componentes y datos de terceros conservan su propia licencia: ver [`AVISOS_TERCEROS.md`](AVISOS_TERCEROS.md).
