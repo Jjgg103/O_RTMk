@@ -1,0 +1,23 @@
+# Compila el motor C++20 y corre sus pruebas (las 40 de ortmk_tests y las tres
+# medidas de ejemplo de la CLI) en cada push y en cada pull request.
+name: Pruebas
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  motor:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: engine
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar
+        run: |
+          cmake --preset release
+          cmake --build --preset release -j
+      - name: Pruebas (ctest)
+        run: ctest --preset release
